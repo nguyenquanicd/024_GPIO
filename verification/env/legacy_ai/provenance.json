@@ -1,0 +1,77 @@
+{
+ "artifact_id": "gpio_verification_environment",
+ "artifact_path": "verification/ (tb, models, tests, scripts, formal, plan)",
+ "artifact_sha256": "5a0fc92b1fbb937608839c52ad4f0f625f98de28ee3ee171a13be53738467f9d",
+ "files_hashed": 45,
+ "model": {
+  "provider": "Anthropic",
+  "id": "claude-sonnet-5-5",
+  "version": "session of 2026-11-21",
+  "temperature": "not controlled",
+  "seed": "not applicable"
+ },
+ "prompt": {
+  "template_id": "vlsit-verification-generator skill (SKILL.md, rule.md) and the session conversation",
+  "sha256": "not recorded",
+  "context_files": [
+   {
+    "path": "spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.6.docx",
+    "sha256": "55c2e58ad0814fd4f584e9c3811faafb16f59dd2f42fb661d4fd24020e28c685"
+   },
+   {
+    "path": "verification/env/regs_description.json",
+    "sha256": "46e2a693602dad8f876ec1f85b97fa6179d15745796fa91834772e048c560775"
+   }
+  ],
+  "spec_ids": [
+   "REQ-GPIO-001..033"
+  ],
+  "protocol_clauses": [
+   "APB 3.1",
+   "APB 3.2",
+   "APB 3.3",
+   "APB 3.4"
+  ]
+ },
+ "tool_runs": [
+  {
+   "command": "run_sim.py --all --seeds 5 (c006_base)",
+   "version": "Icarus Verilog (OSS CAD Suite)",
+   "result": "pass (195 runs)",
+   "log": "sim/runs/c006_base/"
+  },
+  {
+   "command": "run_mutants.py (c006_mut)",
+   "version": "same",
+   "result": "see verification/reports/verification_report.md 5.3",
+   "log": "sim/runs/c006_mut_mutants/"
+  },
+  {
+   "command": "sby bmc/cover (wrapper and register bank)",
+   "version": "SymbiYosys with Z3 (OSS CAD Suite)",
+   "result": "pass (bounded, rerun c006); induction step inconclusive (c003)",
+   "log": "sim/runs/formal_*_c006/"
+  }
+ ],
+ "validation": {
+  "compile": "pass",
+  "simulation": "pass (F-001/F-002 fixed in RTL, F-003 closed as oracle error)",
+  "assertions": {
+   "total": 4,
+   "fired": 4,
+   "failed": 0
+  },
+  "mutation": "see verification_report.md section 5.3",
+  "coverage": {
+   "functional": "partial, instrumented bins only",
+   "code": "not measured"
+  }
+ },
+ "review": {
+  "reviewer": "not reviewed",
+  "date": "",
+  "decision": "pending",
+  "notes": "an engineer or an independent agent must review (R-244)"
+ },
+ "label": "AI-generated; independence limited: the author knows the RTL (plan RISK-001)"
+}

@@ -1,0 +1,11 @@
+{
+ "AU1_capdata_read_pops": "KILLED by t_apb_proto_random, t_apb_timing, t_cap_abort, t_cap_disabled, t_cap_dly, t_cap_fifo_full, t_cap_regs, t_cap_stream, t_combined_apb_background, t_combined_pixel_stream, t_combined_reset_in_flight, t_dma_4phase, t_dma_pop_ack, t_dma_stall_stream, t_reg_map_generated",
+ "AU2_event_one_cycle_later": "SURVIVED (all 39 tests pass)",
+ "AU3_count_lost_after_clear": "KILLED by t_cnt_clear_race",
+ "AU4_rawint_clear_wins": "KILLED by t_raw_int_race",
+ "AU5_ovr_clear_wins": "KILLED by t_ovr_w1c_race",
+ "AU6_address_alias_9bit": "KILLED by t_apb_alias_high",
+ "AU7_count_clear_low_byte_only": "SURVIVED (all 39 tests pass)",
+ "AU8_req_high_in_wait_low": "KILLED by t_cap_abort, t_cap_disabled, t_cap_dly, t_cap_fifo_full, t_cap_stream, t_combined_apb_background, t_combined_pixel_stream, t_combined_reset_in_flight, t_dma_4phase, t_dma_pop_ack, t_dma_stall_stream",
+ "AU9_counter_wrap_saturates": "SURVIVED (all 39 tests pass)"
+}
