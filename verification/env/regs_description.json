@@ -1,0 +1,417 @@
+{
+ "module": "m_vlsit_csr_gpio",
+ "prefix": "gpio",
+ "async": 0,
+ "registers": [
+  {
+   "name": "gpio_version",
+   "offset": "0x000",
+   "description": "GPIO version register. Reports the version of the IP.",
+   "fields": [
+    {
+     "name": "major",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Major version number of the IP. The wrapper ties its value to a constant.\n\nUsage: read by software to identify the IP.\n\nValues:\n0x0001 version 1.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "minor",
+     "bits": "[15:0]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Minor version number of the IP. The wrapper ties its value to a constant.\n\nUsage: read by software to identify the IP.\n\nValues:\n0x0001 version 1.\n\nUnit: none.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_oe",
+   "offset": "0x010",
+   "description": "GPIO output enable register. Selects which pins are driven.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Output enable per pin. Bit i drives o_gpio_pad_oe[i].\n\nUsage: software writes it in the configuration step.\n\nValues:\n0x0 pin is an input;\n0x1 pin output is enabled.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_out",
+   "offset": "0x014",
+   "description": "GPIO output data register. Holds the value driven on the pins.",
+   "fields": [
+    {
+     "name": "out",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Output data per pin. Bit i drives o_gpio_pad_out[i].\n\nUsage: software writes it before it enables the pin output.\n\nValues:\n0x0 drive low;\n0x1 drive high.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_in",
+   "offset": "0x018",
+   "description": "GPIO input readback register. Shows the registered pin input.",
+   "fields": [
+    {
+     "name": "in",
+     "bits": "[7:0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Registered input of pin i. The source depends on sync_en of gpio_ctl.\n\nUsage: read by software to get the pin level.\n\nValues:\n0x0 pin low;\n0x1 pin high.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_ctl",
+   "offset": "0x01C",
+   "description": "GPIO control register. Selects the input path of each pin.",
+   "fields": [
+    {
+     "name": "sync_en",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0xFF",
+     "description": "Input synchronizer select per pin; it affects gpio_in only.\n\nUsage: the reset value is 1 for every pin (synchronized); software clears a bit only when it needs the direct, unsynchronized sample.\n\nValues:\n0x0 gpio_in samples the pad directly;\n0x1 gpio_in uses the 2-flop synchronizer.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_raw_int",
+   "offset": "0x020",
+   "description": "GPIO raw interrupt register. Holds the interrupt events set by hardware.",
+   "fields": [
+    {
+     "name": "intr7",
+     "bits": "[7]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 7. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr6",
+     "bits": "[6]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 6. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr5",
+     "bits": "[5]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 5. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr4",
+     "bits": "[4]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 4. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr3",
+     "bits": "[3]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 3. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr2",
+     "bits": "[2]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 2. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr1",
+     "bits": "[1]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 1. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "intr0",
+     "bits": "[0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt of pin 0. Hardware sets it on the selected event or on injection; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it after it removes the cause.\n\nValues:\n0x0 no event;\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_sta",
+   "offset": "0x024",
+   "description": "GPIO interrupt status register. Shows the masked raw interrupts.",
+   "fields": [
+    {
+     "name": "intr_a",
+     "bits": "[7:0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Raw interrupt AND interrupt enable per pin.\n\nUsage: read by the interrupt handler to find the pin.\n\nValues:\n0x0 not pending;\n0x1 pending and enabled.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_en",
+   "offset": "0x028",
+   "description": "GPIO interrupt enable register. Masks the interrupt output per pin.",
+   "fields": [
+    {
+     "name": "intr_a",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt enable per pin; it masks the output only, not the raw interrupt.\n\nUsage: software sets it after it clears stale events.\n\nValues:\n0x0 masked;\n0x1 passed to the output.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_inj",
+   "offset": "0x02C",
+   "description": "GPIO interrupt injection register. Forces raw interrupts for test.",
+   "fields": [
+    {
+     "name": "intr_a",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Injection per pin; the raw interrupt is set in every cycle while the bit is 1.\n\nUsage: software clears it before it clears the raw interrupt.\n\nValues:\n0x0 no injection;\n0x1 inject.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_mode",
+   "offset": "0x030",
+   "description": "GPIO interrupt mode register. Selects the event of each pin.",
+   "fields": [
+    {
+     "name": "mode",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Two bits per pin: bits [2i+1:2i] select the event of pin i.\n\nUsage: software writes it in the configuration step.\n\nValues:\n0x0 rising edge;\n0x1 falling edge;\n0x2 high level;\n0x3 low level.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cnt_en",
+   "offset": "0x034",
+   "description": "GPIO counter enable register. Enables the edge counters.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Edge counter enable per pin. A pin counts the selected filtered edge while its bit is 1.\n\nUsage: software sets it after it clears the counter.\n\nValues:\n0x0 counter stopped;\n0x1 counter counts.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cnt_fall",
+   "offset": "0x038",
+   "description": "GPIO counter edge register. Selects the counted edge.",
+   "fields": [
+    {
+     "name": "fall",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Counted edge select per pin. It chooses which filtered edge increments the counter of that pin.\n\nUsage: software writes it in the configuration step.\n\nValues:\n0x0 rising edge;\n0x1 falling edge.\n\nUnit: pin.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_ctl",
+   "offset": "0x03C",
+   "description": "GPIO capture control register. Enables the pixel capture into the FIFO and sets the strobe delay.",
+   "fields": [
+    {
+     "name": "dly",
+     "bits": "[3:2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Extra strobe delay in PCLK cycles added to the fixed delay of one cycle; it moves the sampling instant of the pin data later.\n\nUsage: software writes it before it sets en, according to the delay between the capture strobe and the data pins.\n\nValues:\n0x0 no extra delay;\n0x1 one cycle;\n0x2 two cycles;\n0x3 three cycles.\n\nUnit: PCLK cycle.\n\nLimits: none."
+    },
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture enable. The falling edge of the capture strobe writes the data pins into the FIFO while the bit is 1; clearing it flushes the FIFO and the DMA request.\n\nUsage: software sets it after it programs the DMA channel and clears it after the DMA is done and empty of gpio_cap_sts is 1.\n\nValues:\n0x0 capture and DMA request off;\n0x1 capture on.\n\nUnit: none.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_sts",
+   "offset": "0x040",
+   "description": "GPIO capture status register. Shows the DMA request and the FIFO state.",
+   "fields": [
+    {
+     "name": "full",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "FIFO full flag. A pixel that arrives while it is 1 is dropped and sets ovr.\n\nUsage: read by software to see the fill level.\n\nValues:\n0x0 not full;\n0x1 full.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "empty",
+     "bits": "[2]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "FIFO empty flag. It is 1 when no pixel waits for the DMA.\n\nUsage: software waits for it before it clears en.\n\nValues:\n0x0 pixels waiting;\n0x1 empty.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ovr",
+     "bits": "[1]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Overrun flag. Hardware sets it when a pixel is dropped because the FIFO is full; hardware set wins over a software clear.\n\nUsage: software writes 1 to clear it.\n\nValues:\n0x0 no pixel lost;\n0x1 a pixel was lost.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "req",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "DMA request level. It shows the output o_gpio_dma_req of the 4-phase handshake.\n\nUsage: read by software for debug.\n\nValues:\n0x0 no request;\n0x1 request open.\n\nUnit: none.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_data",
+   "offset": "0x044",
+   "description": "GPIO capture data register. Shows the oldest pixel of the FIFO.",
+   "fields": [
+    {
+     "name": "data",
+     "bits": "[7:0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Head entry of the FIFO; 0 when the FIFO is empty. The IP removes the entry when the DMA acknowledge rises, a read has no side effect.\n\nUsage: read by the DMA engine during a request.\n\nValues:\n0x00 to 0xFF pixel value.\n\nUnit: pixel.\n\nLimits: none."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_0",
+   "offset": "0x100",
+   "description": "GPIO edge counter 0 register. Counts the filtered edges of pin 0.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 0; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_1",
+   "offset": "0x104",
+   "description": "GPIO edge counter 1 register. Counts the filtered edges of pin 1.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 1; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_2",
+   "offset": "0x108",
+   "description": "GPIO edge counter 2 register. Counts the filtered edges of pin 2.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 2; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_3",
+   "offset": "0x10C",
+   "description": "GPIO edge counter 3 register. Counts the filtered edges of pin 3.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 3; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_4",
+   "offset": "0x110",
+   "description": "GPIO edge counter 4 register. Counts the filtered edges of pin 4.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 4; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_5",
+   "offset": "0x114",
+   "description": "GPIO edge counter 5 register. Counts the filtered edges of pin 5.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 5; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_6",
+   "offset": "0x118",
+   "description": "GPIO edge counter 6 register. Counts the filtered edges of pin 6.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 6; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  },
+  {
+   "name": "gpio_edge_count_7",
+   "offset": "0x11C",
+   "description": "GPIO edge counter 7 register. Counts the filtered edges of pin 7.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Edge count of pin 7; hardware increments it, software clears bits with a write of 1. A count event and a clear in the same cycle: the count wins.\n\nUsage: software writes 0xFFFFFFFF to clear it.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: edge.\n\nLimits: It wraps at 32 bits and has no overflow flag."
+    }
+   ]
+  }
+ ],
+ "ip_version": {
+  "major": 1,
+  "minor": 1
+ }
+}

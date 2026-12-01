@@ -1,0 +1,83 @@
+[
+  {
+    "name": "basic_reset_event",
+    "kind": "basic",
+    "tb": "tb_basic_reset_event.sv",
+    "tb_top": "tb_basic_reset_event",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "basic_modes",
+    "kind": "basic",
+    "tb": "tb_basic_modes.sv",
+    "tb_top": "tb_basic_modes",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "basic_reset_regs",
+    "kind": "basic",
+    "tb": "../dma_gpio_to_mem/tb_basic_reset_regs.sv",
+    "tb_top": "tb_basic_reset_regs",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "basic_io_path",
+    "kind": "basic",
+    "tb": "../dma_gpio_to_mem/tb_basic_io_path.sv",
+    "tb_top": "tb_basic_io_path",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "basic_int_count",
+    "kind": "basic",
+    "tb": "../dma_gpio_to_mem/tb_basic_int_count.sv",
+    "tb_top": "tb_basic_int_count",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_osc_reset_no_false_event",
+    "kind": "feature",
+    "tb": "tb_feature_osc_reset_no_false_event.sv",
+    "tb_top": "tb_feature_osc_reset_no_false_event",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_osc_reset_level_mode",
+    "kind": "feature",
+    "tb": "tb_feature_osc_reset_level_mode.sv",
+    "tb_top": "tb_feature_osc_reset_level_mode",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_sync_en_default",
+    "kind": "feature",
+    "tb": "tb_feature_sync_en_default.sv",
+    "tb_top": "tb_feature_sync_en_default",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_async_csr",
+    "kind": "feature",
+    "tb": "tb_feature_async_csr.sv",
+    "tb_top": "tb_feature_async_csr",
+    "defines": [
+      "HAS_CAP"
+    ]
+  }
+]
