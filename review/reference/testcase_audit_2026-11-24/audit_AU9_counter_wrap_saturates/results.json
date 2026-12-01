@@ -1,0 +1,630 @@
+{
+ "run_id": "audit_AU9_counter_wrap_saturates",
+ "rtl": "C:\\Users\\PC\\AppData\\Local\\Temp\\gpio_audit\\tree\\mut\\AU9_counter_wrap_saturates",
+ "tests": [
+  {
+   "test": "t_apb_prdata_hold",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.14,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_prdata_hold",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.12,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_proto_random",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.34,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_proto_random",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.56,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_pslverr_pprot",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.25,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_pslverr_pprot",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.41,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_strobe",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.76,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_strobe",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.7,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_timing",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.2,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_timing",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.28,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_unmapped",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.4,
+   "first_fail": ""
+  },
+  {
+   "test": "t_apb_unmapped",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.42,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_abort",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.18,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_abort",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_disable_pipe",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.97,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_disable_pipe",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.83,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_disabled",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.14,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_disabled",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.15,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_dly",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.57,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_dly",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.52,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_enable_levels",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.13,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_enable_levels",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.16,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_fifo_full",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.22,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_fifo_full",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.27,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_regs",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.27,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_regs",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.15,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_stream",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.35,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cap_stream",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cnt_basic",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.28,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cnt_basic",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.31,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cnt_clear_race",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 3.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_cnt_clear_race",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 5.35,
+   "first_fail": ""
+  },
+  {
+   "test": "t_combined_apb_background",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.41,
+   "first_fail": ""
+  },
+  {
+   "test": "t_combined_apb_background",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.41,
+   "first_fail": ""
+  },
+  {
+   "test": "t_combined_pixel_stream",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.57,
+   "first_fail": ""
+  },
+  {
+   "test": "t_combined_pixel_stream",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.46,
+   "first_fail": ""
+  },
+  {
+   "test": "t_combined_reset_in_flight",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.33,
+   "first_fail": ""
+  },
+  {
+   "test": "t_combined_reset_in_flight",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.25,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_4phase",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.24,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_4phase",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.16,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_fault_ack",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.15,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_fault_ack",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.2,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_pop_ack",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_pop_ack",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.25,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_stall_stream",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.28,
+   "first_fail": ""
+  },
+  {
+   "test": "t_dma_stall_stream",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.25,
+   "first_fail": ""
+  },
+  {
+   "test": "t_event_filter_pulse",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.68,
+   "first_fail": ""
+  },
+  {
+   "test": "t_event_filter_pulse",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.38,
+   "first_fail": ""
+  },
+  {
+   "test": "t_event_latency",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.68,
+   "first_fail": ""
+  },
+  {
+   "test": "t_event_latency",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.53,
+   "first_fail": ""
+  },
+  {
+   "test": "t_gpio_in_path",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.39,
+   "first_fail": ""
+  },
+  {
+   "test": "t_gpio_in_path",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.43,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_inject",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.22,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_inject",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.26,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_level",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.22,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_level",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.21,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_mask",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.33,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_mask",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.28,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_modes",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.28,
+   "first_fail": ""
+  },
+  {
+   "test": "t_int_modes",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_osc_reset_only",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.36,
+   "first_fail": ""
+  },
+  {
+   "test": "t_osc_reset_only",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.29,
+   "first_fail": ""
+  },
+  {
+   "test": "t_pad_out_oe",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.3,
+   "first_fail": ""
+  },
+  {
+   "test": "t_pad_out_oe",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.27,
+   "first_fail": ""
+  },
+  {
+   "test": "t_raw_int_w1c",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.36,
+   "first_fail": ""
+  },
+  {
+   "test": "t_raw_int_w1c",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_reg_map_generated",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.43,
+   "first_fail": ""
+  },
+  {
+   "test": "t_reg_map_generated",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.42,
+   "first_fail": ""
+  },
+  {
+   "test": "t_reg_reset_reserved",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.24,
+   "first_fail": ""
+  },
+  {
+   "test": "t_reg_reset_reserved",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.2,
+   "first_fail": ""
+  },
+  {
+   "test": "t_reset_event",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.27,
+   "first_fail": ""
+  },
+  {
+   "test": "t_reset_event",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.27,
+   "first_fail": ""
+  },
+  {
+   "test": "t_version",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.13,
+   "first_fail": ""
+  },
+  {
+   "test": "t_version",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.14,
+   "first_fail": ""
+  },
+  {
+   "test": "t_wake_alias",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.32,
+   "first_fail": ""
+  },
+  {
+   "test": "t_wake_alias",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.27,
+   "first_fail": ""
+  },
+  {
+   "test": "t_csr_async_access",
+   "seed": 1,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.33,
+   "first_fail": ""
+  },
+  {
+   "test": "t_csr_async_access",
+   "seed": 2,
+   "status": "pass",
+   "rc": 0,
+   "seconds": 0.3,
+   "first_fail": ""
+  }
+ ]
+}

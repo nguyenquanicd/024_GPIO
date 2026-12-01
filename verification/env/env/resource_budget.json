@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "status": "approved",
+  "campaign_id": "gpio_v26_requalification_20261124",
+  "measured_at": "2026-11-24T04:05:00+07:00",
+  "host": {
+    "os": "Windows",
+    "ram_total_bytes": 16357158912,
+    "ram_available_bytes": 1336483840,
+    "ram_status": "measured",
+    "disk_path_or_volume": "C:",
+    "disk_free_bytes": 31922982912,
+    "disk_status": "measured",
+    "measurement_method": "Windows GlobalMemoryStatusEx and Python shutil.disk_usage. Recheck immediately before launch."
+  },
+  "limits": {
+    "reserved_host_ram_bytes": 1073741824,
+    "simulation_ram_budget_bytes": 134217728,
+    "max_concurrent_jobs": 1,
+    "disk_stop_free_bytes": 2147483648,
+    "expected_max_run_output_bytes": 67108864,
+    "output_estimation_method": "Retained c006_base output total was 1252533 bytes for 195 cases. 64 MiB is the proposed hard pilot output limit, with no waveform. Pilot cap covers Icarus compile and execution only; formal needs its own measured admission limit."
+  },
+  "waveform_policy": {
+    "default_capture": "only_when_required_by_test_or_review",
+    "planned_signal_scope": "None for the pilot. For failure debug, APB and capture/DMA ports involved in the failed scenario.",
+    "planned_time_windows": "None for the pilot. For failure debug, bracket the first mismatch in a fresh run.",
+    "failure_diagnostic": "rerun_same_configuration_and_seed_with_targeted_capture"
+  },
+  "compression": {
+    "method": "none",
+    "round_trip_hash_required": true
+  },
+  "review": {
+    "reviewer": "Project user (current conversation)",
+    "decision": "approved",
+    "date": "2026-11-24",
+    "record": "docs/00_plan/pilot_approval_2026-11-24.md"
+  }
+}

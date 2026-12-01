@@ -1,0 +1,110 @@
+[
+  {
+    "name": "basic_reset_regs",
+    "kind": "basic",
+    "tb": "tb_basic_reset_regs.sv",
+    "tb_top": "tb_basic_reset_regs"
+  },
+  {
+    "name": "basic_io_path",
+    "kind": "basic",
+    "tb": "tb_basic_io_path.sv",
+    "tb_top": "tb_basic_io_path"
+  },
+  {
+    "name": "basic_int_count",
+    "kind": "basic",
+    "tb": "tb_basic_int_count.sv",
+    "tb_top": "tb_basic_int_count"
+  },
+  {
+    "name": "feature_version_minor",
+    "kind": "feature",
+    "tb": "tb_feature_version_minor.sv",
+    "tb_top": "tb_feature_version_minor",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_default_idle",
+    "kind": "feature",
+    "tb": "tb_feature_default_idle.sv",
+    "tb_top": "tb_feature_default_idle",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_regs",
+    "kind": "feature",
+    "tb": "tb_feature_regs.sv",
+    "tb_top": "tb_feature_regs",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_pixel_stream",
+    "kind": "feature",
+    "tb": "tb_feature_pixel_stream.sv",
+    "tb_top": "tb_feature_pixel_stream",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_4phase",
+    "kind": "feature",
+    "tb": "tb_feature_4phase.sv",
+    "tb_top": "tb_feature_4phase",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_fifo_decouple",
+    "kind": "feature",
+    "tb": "tb_feature_fifo_decouple.sv",
+    "tb_top": "tb_feature_fifo_decouple",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_overrun",
+    "kind": "feature",
+    "tb": "tb_feature_overrun.sv",
+    "tb_top": "tb_feature_overrun",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_abort_enable",
+    "kind": "feature",
+    "tb": "tb_feature_abort_enable.sv",
+    "tb_top": "tb_feature_abort_enable",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_dly",
+    "kind": "feature",
+    "tb": "tb_feature_dly.sv",
+    "tb_top": "tb_feature_dly",
+    "defines": [
+      "HAS_CAP"
+    ]
+  },
+  {
+    "name": "feature_pop_on_ack",
+    "kind": "feature",
+    "tb": "tb_feature_pop_on_ack.sv",
+    "tb_top": "tb_feature_pop_on_ack",
+    "defines": [
+      "HAS_CAP"
+    ]
+  }
+]
