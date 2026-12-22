@@ -14,7 +14,7 @@ Each record shows the requirement, the evidence, the candidate causes and the de
 | Classification | specification ambiguity with a DUT robustness weakness; not a testbench fault (the BFM only drives the input port) |
 | Impact | one pixel can be lost silently when the acknowledge is high at the moment a request would start (see F-002 for a case with a legal DMA) |
 | Proposed decision (owner) | require "acknowledge low" in the IDLE-to-REQUEST transition; or declare the case illegal in the specification and drop the test |
-| Status | **closed 2026-11-22**: fixed in `rtl/m_fpt_gpio_wrap.sv`, state IDLE: `if (!w_gpio_cap_empty && !i_gpio_dma_ack)` (the specification, DMA handshake paragraph, already says the request rises only after the acknowledge is low). `t_dma_fault_ack` passes 5/5 seeds (`c003_base`); lint difference empty; reviewer: none yet |
+| Status | **closed 2026-11-22**: fixed in `rtl/m_gpio_wrap.sv`, state IDLE: `if (!w_gpio_cap_empty && !i_gpio_dma_ack)` (the specification, DMA handshake paragraph, already says the request rises only after the acknowledge is low). `t_dma_fault_ack` passes 5/5 seeds (`c003_base`); lint difference empty; reviewer: none yet |
 
 ## F-002 Formal counterexample with a legal DMA: abort during the handshake, quick re-enable (formal)
 

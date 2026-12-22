@@ -1,0 +1,11 @@
+deliverable_id,kind,status,version,path,sha256,supersedes,reason,updated_utc
+u1_extract,data,final,1,u1_reference_feature_extract.md,30e28e85583eadea4f35301d053ee2d000dbe6502415dccf1cdab14fab773abf,,,2026-12-22T13:36:21+00:00
+report,report,superseded,1,gpio_dma_feature_research_report.md,0ed01d79d9daa53be323497e97bd7fee6ff7a6121b99d8de0237cc99302ae92f,,,2026-12-22T13:47:33+00:00
+report,report,superseded,2,gpio_dma_capture_research_report_2026-12-22.md,4a4d46a3c8e4775f85f16550f39f9b21af3c8cf4932efa4473809e43ca3c0e75,gpio_dma_feature_research_report.md,,2026-12-22T13:48:04+00:00
+manifest,manifest,superseded,1,vlsit_source_manifest.csv,672216536beb641ce7afbe87e684cf15e593c2fbf2aac7ba3c91c727e97cafaa,,,2026-12-22T13:57:25+00:00
+superseded_sources,data,final,1,vlsit_superseded_sources.csv,6aff926ffbbe432503f16840fc7d94f79e157ee55314ac984f2db9f81de71eb9,,,2026-12-22T13:47:34+00:00
+architecture_diagram,diagram,final,1,gpio_dma_architecture.drawio,bd459a1e798edd5ec7ab3ca419f99dbdff7f2bec39c258dff3a4c0248ab08bed,,,2026-12-22T13:47:35+00:00
+capture_diagram,diagram,not-produced,1,,,,024_GPIO spec already documents its capture path; no counted source documents a GPIO-integrated capture block to draw from,2026-12-22T13:47:35+00:00
+report,report,superseded,3,gpio_dma_capture_research_report_2026-12-22_v2.md,9108128e67c1037eae72a60c0b5aa8711e1e2b61dc004ea74ffacb9bce4d9b73,gpio_dma_capture_research_report_2026-12-22.md,,2026-12-22T13:57:24+00:00
+report,report,final,4,gpio_dma_capture_research_report_2026-12-22_v3.md,6af5a076fdafe9bb579a0f72025e09a4cf93dab83b91c4e4d235ba4ce9f51b8f,gpio_dma_capture_research_report_2026-12-22_v2.md,,2026-12-22T13:57:24+00:00
+manifest,manifest,final,2,vlsit_source_manifest_2026-12-22_v2.csv,032a65faa79fd7343f1c45529cd1e33f0acee149b746c767b66bfdfd653978a6,vlsit_source_manifest.csv,,2026-12-22T13:57:25+00:00

@@ -1,0 +1,12 @@
+{
+  "profile": "full",
+  "mode": "search",
+  "history": [
+    {
+      "profile": "full",
+      "mode": "search",
+      "utc": "2026-12-22T13:18:37+00:00",
+      "note": "2026-12-22: extend the 2026-11-21 GPIO+DMA study (add parallel/pixel capture, close the paper gap, add RTL references); user chose full profile and search-for-everything mode"
+    }
+  ]
+}

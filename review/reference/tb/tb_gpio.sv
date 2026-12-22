@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-// Review testbench (not part of the project): checks the statements of the FTEL GPIO HDS v2.4 against the RTL.
+// Review testbench (not part of the project): checks the statements of the GPIO HDS v2.4 against the RTL.
 module tb_gpio;
   logic pclk = 0, osc = 0, prst_n = 0, orst_n = 0;
   always #5 pclk = ~pclk;           // 100 MHz
@@ -9,7 +9,7 @@ module tb_gpio;
   logic [7:0] pad_in = 0; logic [7:0] pad_out, pad_oe; logic gint, gwake;
   int fails = 0;
 
-  m_fpt_gpio_wrap dut (
+  m_gpio_wrap dut (
     .i_gpio_osc_clk(osc), .i_gpio_osc_clk_rst_n(orst_n), .i_gpio_pclk(pclk), .i_gpio_pclk_rst_n(prst_n),
     .i_gpio_apb_paddr(paddr), .i_gpio_apb_penable(penable), .i_gpio_apb_pprot(3'b000), .i_gpio_apb_psel(psel),
     .i_gpio_apb_pstrb(pstrb), .i_gpio_apb_pwdata(pwdata), .i_gpio_apb_pwrite(pwrite), .o_gpio_apb_prdata(prdata),

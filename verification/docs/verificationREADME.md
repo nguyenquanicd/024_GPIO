@@ -1,6 +1,6 @@
 # GPIO IP verification / Kiểm chứng GPIO IP
 
-DUT: `m_fpt_gpio_wrap` (and `m_fpt_gpio_csr` alone for the asynchronous CSR mode), RTL in `../rtl`, specification `../spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx`. Layout follows the standard tree of the repository README (2026-11-23). / Cấu trúc theo cây chuẩn của README gốc.
+DUT: `m_gpio_wrap` (and `m_gpio_csr` alone for the asynchronous CSR mode), RTL in `../rtl`, specification `../../spec/GPIO_HDS_legacy_v2.8.docx` (the RTL implements v2.7; the new GPIO 2.0 specification `../../spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` is not implemented yet). Layout follows the standard tree of the repository README (2026-11-23). / Cấu trúc theo cây chuẩn của README gốc.
 
 ## Layout / Cấu trúc
 

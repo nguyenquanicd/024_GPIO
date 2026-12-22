@@ -1,0 +1,93 @@
+{
+  "page_name": "FSM_HS",
+  "out_name": "gpio_fsm_hs.drawio",
+  "function": "hs",
+  "initial": "ENUM_ST_HS_IDLE",
+  "state_pattern": "^ENUM_ST_HS_[A-Z0-9_]+$",
+  "reset": {
+    "signal": "i_rst_n_apb",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_HS_IDLE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_HS_REQ",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_HS_WAIT_LOW",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_HS_IDLE",
+      "dst": "ENUM_ST_HS_REQ",
+      "label": "work pending",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HS_REQ",
+      "dst": "ENUM_ST_HS_WAIT_LOW",
+      "label": "ack high",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_HS_REQ",
+      "dst": "ENUM_ST_HS_IDLE",
+      "label": "disabled",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HS_WAIT_LOW",
+      "dst": "ENUM_ST_HS_IDLE",
+      "label": "ack low or disabled",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HS_IDLE",
+      "dst": "ENUM_ST_HS_IDLE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HS_REQ",
+      "dst": "ENUM_ST_HS_REQ",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HS_WAIT_LOW",
+      "dst": "ENUM_ST_HS_WAIT_LOW",
+      "label": "",
+      "route_type": "curved"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "work pending",
+      "expression": "i_en & i_pend & !i_ack"
+    },
+    {
+      "label": "ack high",
+      "expression": "i_en & i_ack"
+    },
+    {
+      "label": "disabled",
+      "expression": "!i_en"
+    },
+    {
+      "label": "ack low or disabled",
+      "expression": "!i_ack | !i_en"
+    }
+  ],
+  "layout": {
+    "margin": 40
+  }
+}

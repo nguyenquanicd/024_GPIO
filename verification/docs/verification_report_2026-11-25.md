@@ -1,6 +1,6 @@
 # GPIO verification report after the testcase audit (campaigns c007 and c008)
 
-Date 2026-11-25. Block level, DUT `m_fpt_gpio_wrap` (and `m_fpt_gpio_csr` alone for `cfg_async_csr`), RTL `../../rtl` (unchanged by this work), specification `../../spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx` (v2.7 of 2026-11-25 adds the exact DMA request timing and the counter update cycle; v2.6 deleted). This report supersedes the result tables of `legacy_reportsverification_report.md` (campaigns up to c006), which were produced before the audit and overstate several checks. AI-generated (Claude); no engineer has reviewed these results yet.
+Date 2026-11-25. Block level, DUT `m_gpio_wrap` (and `m_gpio_csr` alone for `cfg_async_csr`), RTL `../../rtl` (unchanged by this work), specification `../../spec/GPIO_HDS_legacy_v2.7.docx` (v2.7 of 2026-11-25 adds the exact DMA request timing and the counter update cycle; v2.6 deleted). This report supersedes the result tables of `legacy_reportsverification_report.md` (campaigns up to c006), which were produced before the audit and overstate several checks. AI-generated (Claude); no engineer has reviewed these results yet.
 
 ## 1. Why this campaign exists
 

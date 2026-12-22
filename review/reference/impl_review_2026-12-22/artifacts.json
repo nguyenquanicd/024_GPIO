@@ -1,0 +1,326 @@
+{
+  "folder": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO",
+  "newest_code": "2026-12-21T07:03:30",
+  "artefacts": [
+    {
+      "path": "research\\vlsit_source_manifest.csv",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "1.2",
+      "date": "2026-11-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit2_summary.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_summary.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU1_capdata_read_pops\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU2_event_one_cycle_later\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU3_count_lost_after_clear\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU4_rawint_clear_wins\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU5_ovr_clear_wins\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU6_address_alias_9bit\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU7_count_clear_low_byte_only\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU8_req_high_in_wait_low\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\testcase_audit_2026-11-24\\audit_AU9_counter_wrap_saturates\\results.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\legacy_planrequirements.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\legacy_planvplan.csv",
+      "kind": "sdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\sim_docsg3_run_index_2026-11-24.json",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\build_inputs.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\regs_description.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\replay_manifest.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\env\\resource_budget.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-24",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\legacy_ai\\provenance.json",
+      "kind": "cdc",
+      "tool": "yosys",
+      "version": "unknown",
+      "date": "2026-11-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\directed\\bugfix\\tests.json",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\directed\\dma_gpio_to_mem\\tests.json",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    }
+  ],
+  "kinds": {
+    "timing": 16,
+    "other": 1,
+    "sdc": 1,
+    "verification": 3,
+    "cdc": 1
+  },
+  "missing": [
+    "lint",
+    "rdc",
+    "synthesis"
+  ]
+}

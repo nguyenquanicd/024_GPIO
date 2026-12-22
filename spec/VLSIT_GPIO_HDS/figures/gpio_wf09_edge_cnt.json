@@ -1,0 +1,65 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p..........."
+  },
+  {
+   "name": "w_evt_cnt[0]",
+   "wave": "0.1.1..1...."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "0....1.....0"
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.....1.0.10"
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x....1.....x"
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x....=.....x",
+    "data": [
+     "0x200"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x....=.....x",
+    "data": [
+     "0xFFFFFFFF"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0......10.10"
+   }
+  ],
+  {
+   "name": "gpio_edge_cnt_0.cnt",
+   "wave": "=..=.=..=..=",
+   "data": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "0"
+   ]
+  }
+ ],
+ "head": {
+  "text": "WF-009 Edge counter with a clear in the cycle of an increment"
+ },
+ "foot": {
+  "text": "Clear and increment in cycle 7: increment wins (8). Clear in cycle 10 without an edge: 0"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

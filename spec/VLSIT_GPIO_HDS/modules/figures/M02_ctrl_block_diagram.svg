@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="780" viewBox="390 280 1400 780" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="390" y="280" width="1400" height="780" fill="#FFFFFF"/>
+<rect x="580" y="410" width="1040" height="520" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="920" y="830" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="980" y="856" text-anchor="middle">Readback</text>
+<text x="980" y="878" text-anchor="middle">(function)</text>
+<rect x="1180" y="830" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1260" y="856" text-anchor="middle">Output and lock</text>
+<text x="1260" y="878" text-anchor="middle">(function)</text>
+<rect x="620" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="536" text-anchor="middle">u_sync_lvl</text>
+<text x="700" y="558" text-anchor="middle">(m_vlsit_sync)</text>
+<rect x="910" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="980" y="536" text-anchor="middle">Event detect</text>
+<text x="980" y="558" text-anchor="middle">(function)</text>
+<rect x="1200" y="510" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1260" y="536" text-anchor="middle">Interrupts</text>
+<text x="1260" y="558" text-anchor="middle">(function)</text>
+<rect x="640" y="670" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="696" text-anchor="middle">Wake clear</text>
+<text x="700" y="718" text-anchor="middle">(function)</text>
+<rect x="900" y="670" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="980" y="696" text-anchor="middle">Count and match</text>
+<text x="980" y="718" text-anchor="middle">(function)</text>
+<rect x="1200" y="670" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1260" y="696" text-anchor="middle">DMA control</text>
+<text x="1260" y="718" text-anchor="middle">(function)</text>
+<rect x="1460" y="670" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1520" y="696" text-anchor="middle">u_hs_dma</text>
+<text x="1520" y="718" text-anchor="middle">(m_gpio_hs)</text>
+<rect x="620" y="830" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="856" text-anchor="middle">u_sync_rb</text>
+<text x="700" y="878" text-anchor="middle">(m_vlsit_sync)</text>
+<text x="1715" y="696" text-anchor="middle">DMA</text>
+<text x="1715" y="718" text-anchor="middle">*_dma_*</text>
+<text x="885" y="356" text-anchor="middle">FLD</text>
+<text x="885" y="378" text-anchor="middle">i_reg_*</text>
+<text x="1095" y="367" text-anchor="middle">o_evt_pin</text>
+<text x="1260" y="331" text-anchor="middle">INT</text>
+<text x="1260" y="353" text-anchor="middle">o_int_*</text>
+<text x="475" y="536" text-anchor="middle">LVL</text>
+<text x="475" y="558" text-anchor="middle">i_lvl_aon</text>
+<text x="1260" y="1001" text-anchor="middle">PADO</text>
+<text x="1260" y="1023" text-anchor="middle">o_pad_*</text>
+<text x="980" y="1001" text-anchor="middle">RBO</text>
+<text x="980" y="1023" text-anchor="middle">o_in_*</text>
+<text x="480" y="867" text-anchor="middle">i_pad_in</text>
+<text x="485" y="696" text-anchor="middle">CREQ</text>
+<text x="485" y="718" text-anchor="middle">o_clr_*</text>
+<text x="1598" y="451" text-anchor="end">CTRL</text>
+<text x="1598" y="473" text-anchor="end">(m_gpio_ctrl)</text>
+<text x="800" y="526" text-anchor="middle">LV</text>
+<text x="733" y="602" text-anchor="middle">ACK</text>
+<text x="1075" y="526" text-anchor="middle">EVI</text>
+<text x="973" y="602" text-anchor="middle">EVC</text>
+<text x="1075" y="636" text-anchor="middle">TRG</text>
+<text x="1100" y="686" text-anchor="middle">CMEV</text>
+<text x="1262" y="622" text-anchor="middle">MISS</text>
+<text x="1420" y="686" text-anchor="middle">PEND</text>
+<text x="805" y="846" text-anchor="middle">RSY</text>
+<text x="1393" y="552" text-anchor="middle">LKV</text>
+<path d="M 1580 700 L 1670 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1670,700 1658,706 1658,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 940 360 L 940 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="940,510 934,498 946,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1030 510 L 1030 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1030,360 1036,372 1024,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1260 510 L 1260 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1260,360 1266,372 1254,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 540 L 620 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,540 608,546 608,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1260 890 L 1260 980" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1260,980 1254,968 1266,968" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 980 890 L 980 980" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,980 974,968 986,968" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 860 L 620 860" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,860 608,866 608,854" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 640 700 L 530 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="530,700 542,694 542,706" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 540 L 910 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="910,540 898,546 898,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 570 L 700 670" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,670 694,658 706,658" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 540 L 1200 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1200,540 1188,546 1188,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 940 570 L 940 670" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="940,670 934,658 946,658" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1300 670 L 1300 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1300,570 1306,582 1294,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1320 700 L 1460 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1460,700 1448,706 1448,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 860 L 920 860" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="920,860 908,866 908,854" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1030 570 L 1030 650 L 1220 650 L 1220 670" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1220,670 1214,658 1226,658" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1060 700 L 1180 700 L 1180 656 A 6 6 0 0 1 1180 644 L 1180 590 L 1220 590 L 1220 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1220,570 1226,582 1214,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1340 860 L 1360 860 L 1360 706 A 6 6 0 0 1 1360 694 L 1360 540 L 1320 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1320,540 1332,534 1332,546" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

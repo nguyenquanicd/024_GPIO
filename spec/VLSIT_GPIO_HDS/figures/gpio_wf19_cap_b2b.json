@@ -1,0 +1,33 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p.........."
+  },
+  {
+   "name": "w_cap_edge",
+   "wave": "0.1..1..1.."
+  },
+  {
+   "name": "reg_dly_busy",
+   "wave": "0..1.01.01."
+  },
+  {
+   "name": "w_cap_we",
+   "wave": "0...10.10.1"
+  },
+  {
+   "name": "gpio_sraw.cap_err",
+   "wave": "0.........."
+  }
+ ],
+ "head": {
+  "text": "WF-019 Capture edges at the minimum spacing"
+ },
+ "foot": {
+  "text": "dly = 1: edges 2 + dly = 3 cycles apart are all captured, no cap_err"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

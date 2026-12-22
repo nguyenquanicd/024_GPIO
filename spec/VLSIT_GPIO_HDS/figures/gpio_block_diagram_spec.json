@@ -1,0 +1,454 @@
+{
+ "page_name": "BLOCK_DIAGRAM",
+ "out_name": "gpio_block_diagram.drawio",
+ "table_suffix": "",
+ "layout": {
+  "gap_h": 140,
+  "gap_v": 110,
+  "margin": 40,
+  "block_h": 60
+ },
+ "top": {
+  "frame_label": [
+   "TOP",
+   "(m_gpio_top)"
+  ],
+  "block_label": [
+   "TOP",
+   "(m_gpio_top)"
+  ],
+  "block_row": [
+   "TOP (m_gpio_top)",
+   "Structural top of the GPIO IP: ports, parameters, instances and interconnect.",
+   "Section 14.2"
+  ]
+ },
+ "frame_row": [
+  "TOP (m_gpio_top) frame",
+  "Structural top of the GPIO IP.",
+  "Section 14.2"
+ ],
+ "frame_interfaces": [
+  "APB",
+  "CTLS",
+  "PADI",
+  "PADO",
+  "INT",
+  "WAKE",
+  "CAPS",
+  "CDMA",
+  "DMA",
+  "CRAPB",
+  "CRAON"
+ ],
+ "blocks": [
+  {
+   "key": "RSTN",
+   "label": [
+    "u_rst_sync_aon",
+    "(m_vlsit_rst_sync)"
+   ],
+   "width": 220,
+   "row": 0,
+   "col": 0,
+   "row_name": "u_rst_sync_aon (m_vlsit_rst_sync)",
+   "function": "Releases the always-on reset synchronously to the always-on clock; bypassed in scan mode.",
+   "source": "Section 14.2"
+  },
+  {
+   "key": "CSR",
+   "label": [
+    "u_csr",
+    "(m_vlsit_csr_gpio)"
+   ],
+   "width": 220,
+   "row": 0,
+   "col": 1,
+   "row_name": "u_csr (m_vlsit_csr_gpio)",
+   "function": "Generated APB slave: stores every register field, decodes reads and writes and reports write and read events.",
+   "source": "Section 14.2"
+  },
+  {
+   "key": "TIE",
+   "label": [
+    "u_dont_touch_tie",
+    "(m_vlsit_tie)"
+   ],
+   "width": 220,
+   "row": 0,
+   "col": 2,
+   "row_name": "u_dont_touch_tie (m_vlsit_tie)",
+   "function": "Library tie cells that drive the version number and the configuration report.",
+   "source": "Section 14.2"
+  },
+  {
+   "key": "AON",
+   "label": [
+    "u_aon",
+    "(m_gpio_aon)"
+   ],
+   "width": 180,
+   "row": 1,
+   "col": 0,
+   "row_name": "u_aon (m_gpio_aon)",
+   "function": "Always-on input path: pad synchronizer, glitch filter, debounce, wake-up detection and sticky wake status.",
+   "source": "Section 14.2"
+  },
+  {
+   "key": "CTRL",
+   "label": [
+    "u_ctrl",
+    "(m_gpio_ctrl)"
+   ],
+   "width": 180,
+   "row": 1,
+   "col": 1,
+   "row_name": "u_ctrl (m_gpio_ctrl)",
+   "function": "Register-clock pin logic: readback, event detection, interrupts, output drive, lock, counters, pattern match, event output and two DMA requesters.",
+   "source": "Section 14.2"
+  },
+  {
+   "key": "CAP",
+   "label": [
+    "u_cap",
+    "(m_gpio_cap)"
+   ],
+   "width": 180,
+   "row": 1,
+   "col": 2,
+   "row_name": "u_cap (m_gpio_cap)",
+   "function": "Optional parallel capture: strobe synchronizer, strobe delay, capture buffer and capture DMA requester.",
+   "source": "Section 14.2"
+  },
+  {
+   "key": "RSTA",
+   "label": [
+    "u_rst_sync_apb",
+    "(m_vlsit_rst_sync)"
+   ],
+   "width": 220,
+   "row": 2,
+   "col": 0,
+   "row_name": "u_rst_sync_apb (m_vlsit_rst_sync)",
+   "function": "Releases the register-clock reset synchronously to the register clock; bypassed in scan mode.",
+   "source": "Section 14.2"
+  }
+ ],
+ "connectors": [
+  {
+   "id": "RAON",
+   "src": "RSTN",
+   "src_side": "B",
+   "dst": "AON",
+   "dst_side": "T"
+  },
+  {
+   "id": "ACFG",
+   "src": "CSR",
+   "src_side": "L",
+   "dst": "AON",
+   "dst_side": "R"
+  },
+  {
+   "id": "VER",
+   "src": "TIE",
+   "src_side": "L",
+   "dst": "CSR",
+   "dst_side": "R"
+  },
+  {
+   "id": "FLD",
+   "src": "CSR",
+   "src_side": "B",
+   "dst": "CTRL",
+   "dst_side": "T"
+  },
+  {
+   "id": "CFLD",
+   "src": "CSR",
+   "src_side": "R",
+   "dst": "CAP",
+   "dst_side": "T"
+  },
+  {
+   "id": "LVL",
+   "src": "AON",
+   "src_side": "B",
+   "dst": "CTRL",
+   "dst_side": "L"
+  },
+  {
+   "id": "CDAT",
+   "src": "CTRL",
+   "src_side": "R",
+   "dst": "CAP",
+   "dst_side": "L"
+  },
+  {
+   "id": "RAPB",
+   "src": "RSTA",
+   "src_side": "R",
+   "dst": "CTRL",
+   "dst_side": "B"
+  }
+ ],
+ "externals": [
+  {
+   "id": "APB",
+   "block": "CSR",
+   "side": "T",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "APB",
+    "i_apb_*, o_apb_*"
+   ]
+  },
+  {
+   "id": "CTLS",
+   "block": "CSR",
+   "side": "T",
+   "dir": "in",
+   "pos": 1,
+   "text": [
+    "CTLS",
+    "i_ctrl_*"
+   ]
+  },
+  {
+   "id": "CRAON",
+   "block": "RSTN",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "CRAON",
+    "i_clk_aon, i_rst_n_aon"
+   ]
+  },
+  {
+   "id": "PADI",
+   "block": "AON",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "PADI",
+    "i_pad_in"
+   ]
+  },
+  {
+   "id": "WAKE",
+   "block": "AON",
+   "side": "L",
+   "dir": "out",
+   "pos": 1,
+   "text": [
+    "o_int_wake"
+   ]
+  },
+  {
+   "id": "PADO",
+   "block": "CTRL",
+   "side": "B",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "PADO",
+    "o_pad_out, o_pad_oe"
+   ]
+  },
+  {
+   "id": "INT",
+   "block": "CTRL",
+   "side": "B",
+   "dir": "out",
+   "pos": 1,
+   "text": [
+    "INT",
+    "o_int_gpio, o_int_pin,",
+    "o_int_sys, o_evt_pin"
+   ]
+  },
+  {
+   "id": "DMA",
+   "block": "CTRL",
+   "side": "B",
+   "dir": "out",
+   "pos": 3,
+   "text": [
+    "DMA",
+    "*_dma_out_*, *_dma_pin_*"
+   ]
+  },
+  {
+   "id": "CAPS",
+   "block": "CAP",
+   "side": "R",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "i_cap_strb"
+   ]
+  },
+  {
+   "id": "CDMA",
+   "block": "CAP",
+   "side": "R",
+   "dir": "out",
+   "pos": 1,
+   "text": [
+    "CDMA",
+    "*_dma_cap_*"
+   ]
+  },
+  {
+   "id": "CRAPB",
+   "block": "RSTA",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "CRAPB",
+    "i_clk_apb, i_rst_n_apb"
+   ]
+  }
+ ],
+ "nets": [],
+ "interfaces": [
+  {
+   "id": "APB",
+   "name": "APB4 completer",
+   "category": "handshake",
+   "active": "external -> TOP",
+   "signals": "external -> TOP: i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot; TOP -> external: o_apb_pready, o_apb_prdata, o_apb_pslverr"
+  },
+  {
+   "id": "CTLS",
+   "name": "Static controls",
+   "category": "custom",
+   "active": "external -> TOP",
+   "signals": "i_ctrl_protect_en, i_ctrl_slverr_en, i_dft_scan_mode"
+  },
+  {
+   "id": "CRAON",
+   "name": "Always-on clock and reset",
+   "category": "custom",
+   "active": "SoC -> TOP",
+   "signals": "i_clk_aon, i_rst_n_aon"
+  },
+  {
+   "id": "CRAPB",
+   "name": "Register clock and reset",
+   "category": "custom",
+   "active": "SoC -> TOP",
+   "signals": "i_clk_apb, i_rst_n_apb"
+  },
+  {
+   "id": "PADI",
+   "name": "Pad inputs",
+   "category": "custom",
+   "active": "pad ring -> TOP",
+   "signals": "i_pad_in (to u_aon and to the readback synchronizers of u_ctrl)"
+  },
+  {
+   "id": "WAKE",
+   "name": "Wake-up request",
+   "category": "custom",
+   "active": "TOP -> power controller",
+   "signals": "o_int_wake"
+  },
+  {
+   "id": "PADO",
+   "name": "Pad outputs",
+   "category": "custom",
+   "active": "TOP -> pad ring",
+   "signals": "o_pad_out, o_pad_oe"
+  },
+  {
+   "id": "INT",
+   "name": "Interrupts and events",
+   "category": "custom",
+   "active": "TOP -> interrupt controller and event fabric",
+   "signals": "o_int_gpio, o_int_pin, o_int_sys, o_evt_pin"
+  },
+  {
+   "id": "DMA",
+   "name": "Output and pin DMA handshakes",
+   "category": "handshake",
+   "active": "TOP -> DMA",
+   "signals": "TOP -> DMA: o_dma_out_req, o_dma_pin_req; DMA -> TOP: i_dma_out_ack, i_dout_trig, i_dma_pin_ack"
+  },
+  {
+   "id": "CAPS",
+   "name": "Capture strobe",
+   "category": "custom",
+   "active": "camera -> TOP",
+   "signals": "i_cap_strb"
+  },
+  {
+   "id": "CDMA",
+   "name": "Capture DMA handshake",
+   "category": "handshake",
+   "active": "TOP -> DMA",
+   "signals": "TOP -> DMA: o_dma_cap_req; DMA -> TOP: i_dma_cap_ack"
+  },
+  {
+   "id": "RAON",
+   "name": "Synchronized always-on reset",
+   "category": "custom",
+   "active": "u_rst_sync_aon -> u_aon",
+   "signals": "w_rst_n_aon"
+  },
+  {
+   "id": "RAPB",
+   "name": "Synchronized register reset",
+   "category": "custom",
+   "active": "u_rst_sync_apb -> u_ctrl, u_csr, u_cap",
+   "signals": "w_rst_n_apb"
+  },
+  {
+   "id": "ACFG",
+   "name": "Always-on settings",
+   "category": "custom",
+   "active": "u_csr -> u_aon",
+   "signals": "o_gpio_dbnc_en_en, o_gpio_dbnc_cfg_presc, o_gpio_dbnc_cfg_len, o_gpio_wake_en_en, o_gpio_wake_fall_fall, o_gpio_wake_both_both"
+  },
+  {
+   "id": "VER",
+   "name": "Version and configuration ties",
+   "category": "custom",
+   "active": "u_dont_touch_tie -> u_csr",
+   "signals": "i_gpio_version_ver_major, i_gpio_version_ver_minor, i_gpio_hwcfg_pin_num, i_gpio_hwcfg_cnt_en, i_gpio_hwcfg_dbnc_en, i_gpio_hwcfg_wake_en, i_gpio_hwcfg_evt_en, i_gpio_hwcfg_pm_num, i_gpio_hwcfg_cap_en, i_gpio_hwcfg_cap_w16, i_gpio_hwcfg_cap_dpth, i_gpio_hwcfg_dout_en, i_gpio_hwcfg_pdma_num, i_gpio_hwcfg_lock_en"
+  },
+  {
+   "id": "CFLD",
+   "name": "Capture register fields",
+   "category": "custom",
+   "active": "u_csr -> u_cap",
+   "signals": "o_gpio_cap_ctrl_en, o_gpio_cap_ctrl_rise, o_gpio_cap_ctrl_dly, i_gpio_cap_sts_req, i_gpio_cap_sts_empty, i_gpio_cap_sts_full, i_gpio_cap_sts_level, i_gpio_cap_data_data, o_gpio_cap_pop_pop, i_hw_clr_gpio_cap_pop_pop, o_reg_wr_en, o_reg_wr_addr"
+  },
+  {
+   "id": "FLD",
+   "name": "Register fields and events",
+   "category": "custom",
+   "active": "u_csr -> u_ctrl",
+   "signals": "o_reg_rd_en, o_reg_rd_addr, o_reg_wr_en, o_reg_wr_addr, o_gpio_oe_oe, i_hw_wdata_gpio_oe_oe, i_hw_we_gpio_oe_oe, o_gpio_out_out, i_hw_wdata_gpio_out_out, i_hw_we_gpio_out_out, o_gpio_out_set_set, i_hw_clr_gpio_out_set_set, o_gpio_out_clr_clr, i_hw_clr_gpio_out_clr_clr, o_gpio_out_tgl_tgl, i_hw_clr_gpio_out_tgl_tgl, o_gpio_od_od, i_hw_wdata_gpio_od_od, i_hw_we_gpio_od_od, i_gpio_in_in, o_gpio_sync_en_sync, o_gpio_irq_raw_p0, i_hw_wdata_gpio_irq_raw_p0, i_hw_we_gpio_irq_raw_p0, o_gpio_irq_raw_p1, i_hw_wdata_gpio_irq_raw_p1, i_hw_we_gpio_irq_raw_p1, o_gpio_irq_raw_p2, i_hw_wdata_gpio_irq_raw_p2, i_hw_we_gpio_irq_raw_p2, o_gpio_irq_raw_p3, i_hw_wdata_gpio_irq_raw_p3, i_hw_we_gpio_irq_raw_p3, o_gpio_irq_raw_p4, i_hw_wdata_gpio_irq_raw_p4, i_hw_we_gpio_irq_raw_p4, o_gpio_irq_raw_p5, i_hw_wdata_gpio_irq_raw_p5, i_hw_we_gpio_irq_raw_p5, o_gpio_irq_raw_p6, i_hw_wdata_gpio_irq_raw_p6, i_hw_we_gpio_irq_raw_p6, o_gpio_irq_raw_p7, i_hw_wdata_gpio_irq_raw_p7, i_hw_we_gpio_irq_raw_p7, o_gpio_irq_raw_p8, i_hw_wdata_gpio_irq_raw_p8, i_hw_we_gpio_irq_raw_p8, o_gpio_irq_raw_p9, i_hw_wdata_gpio_irq_raw_p9, i_hw_we_gpio_irq_raw_p9, o_gpio_irq_raw_p10, i_hw_wdata_gpio_irq_raw_p10, i_hw_we_gpio_irq_raw_p10, o_gpio_irq_raw_p11, i_hw_wdata_gpio_irq_raw_p11, i_hw_we_gpio_irq_raw_p11, o_gpio_irq_raw_p12, i_hw_wdata_gpio_irq_raw_p12, i_hw_we_gpio_irq_raw_p12, o_gpio_irq_raw_p13, i_hw_wdata_gpio_irq_raw_p13, i_hw_we_gpio_irq_raw_p13, o_gpio_irq_raw_p14, i_hw_wdata_gpio_irq_raw_p14, i_hw_we_gpio_irq_raw_p14, o_gpio_irq_raw_p15, i_hw_wdata_gpio_irq_raw_p15, i_hw_we_gpio_irq_raw_p15, o_gpio_irq_raw_p16, i_hw_wdata_gpio_irq_raw_p16, i_hw_we_gpio_irq_raw_p16, o_gpio_irq_raw_p17, i_hw_wdata_gpio_irq_raw_p17, i_hw_we_gpio_irq_raw_p17, o_gpio_irq_raw_p18, i_hw_wdata_gpio_irq_raw_p18, i_hw_we_gpio_irq_raw_p18, o_gpio_irq_raw_p19, i_hw_wdata_gpio_irq_raw_p19, i_hw_we_gpio_irq_raw_p19, o_gpio_irq_raw_p20, i_hw_wdata_gpio_irq_raw_p20, i_hw_we_gpio_irq_raw_p20, o_gpio_irq_raw_p21, i_hw_wdata_gpio_irq_raw_p21, i_hw_we_gpio_irq_raw_p21, o_gpio_irq_raw_p22, i_hw_wdata_gpio_irq_raw_p22, i_hw_we_gpio_irq_raw_p22, o_gpio_irq_raw_p23, i_hw_wdata_gpio_irq_raw_p23, i_hw_we_gpio_irq_raw_p23, o_gpio_irq_raw_p24, i_hw_wdata_gpio_irq_raw_p24, i_hw_we_gpio_irq_raw_p24, o_gpio_irq_raw_p25, i_hw_wdata_gpio_irq_raw_p25, i_hw_we_gpio_irq_raw_p25, o_gpio_irq_raw_p26, i_hw_wdata_gpio_irq_raw_p26, i_hw_we_gpio_irq_raw_p26, o_gpio_irq_raw_p27, i_hw_wdata_gpio_irq_raw_p27, i_hw_we_gpio_irq_raw_p27, o_gpio_irq_raw_p28, i_hw_wdata_gpio_irq_raw_p28, i_hw_we_gpio_irq_raw_p28, o_gpio_irq_raw_p29, i_hw_wdata_gpio_irq_raw_p29, i_hw_we_gpio_irq_raw_p29, o_gpio_irq_raw_p30, i_hw_wdata_gpio_irq_raw_p30, i_hw_we_gpio_irq_raw_p30, o_gpio_irq_raw_p31, i_hw_wdata_gpio_irq_raw_p31, i_hw_we_gpio_irq_raw_p31, o_gpio_irq_en_p0, o_gpio_irq_en_p1, o_gpio_irq_en_p2, o_gpio_irq_en_p3, o_gpio_irq_en_p4, o_gpio_irq_en_p5, o_gpio_irq_en_p6, o_gpio_irq_en_p7, o_gpio_irq_en_p8, o_gpio_irq_en_p9, o_gpio_irq_en_p10, o_gpio_irq_en_p11, o_gpio_irq_en_p12, o_gpio_irq_en_p13, o_gpio_irq_en_p14, o_gpio_irq_en_p15, o_gpio_irq_en_p16, o_gpio_irq_en_p17, o_gpio_irq_en_p18, o_gpio_irq_en_p19, o_gpio_irq_en_p20, o_gpio_irq_en_p21, o_gpio_irq_en_p22, o_gpio_irq_en_p23, o_gpio_irq_en_p24, o_gpio_irq_en_p25, o_gpio_irq_en_p26, o_gpio_irq_en_p27, o_gpio_irq_en_p28, o_gpio_irq_en_p29, o_gpio_irq_en_p30, o_gpio_irq_en_p31, o_gpio_irq_inj_p0, o_gpio_irq_inj_p1, o_gpio_irq_inj_p2, o_gpio_irq_inj_p3, o_gpio_irq_inj_p4, o_gpio_irq_inj_p5, o_gpio_irq_inj_p6, o_gpio_irq_inj_p7, o_gpio_irq_inj_p8, o_gpio_irq_inj_p9, o_gpio_irq_inj_p10, o_gpio_irq_inj_p11, o_gpio_irq_inj_p12, o_gpio_irq_inj_p13, o_gpio_irq_inj_p14, o_gpio_irq_inj_p15, o_gpio_irq_inj_p16, o_gpio_irq_inj_p17, o_gpio_irq_inj_p18, o_gpio_irq_inj_p19, o_gpio_irq_inj_p20, o_gpio_irq_inj_p21, o_gpio_irq_inj_p22, o_gpio_irq_inj_p23, o_gpio_irq_inj_p24, o_gpio_irq_inj_p25, o_gpio_irq_inj_p26, o_gpio_irq_inj_p27, o_gpio_irq_inj_p28, o_gpio_irq_inj_p29, o_gpio_irq_inj_p30, o_gpio_irq_inj_p31, i_gpio_irq_sts_p0, i_gpio_irq_sts_p1, i_gpio_irq_sts_p2, i_gpio_irq_sts_p3, i_gpio_irq_sts_p4, i_gpio_irq_sts_p5, i_gpio_irq_sts_p6, i_gpio_irq_sts_p7, i_gpio_irq_sts_p8, i_gpio_irq_sts_p9, i_gpio_irq_sts_p10, i_gpio_irq_sts_p11, i_gpio_irq_sts_p12, i_gpio_irq_sts_p13, i_gpio_irq_sts_p14, i_gpio_irq_sts_p15, i_gpio_irq_sts_p16, i_gpio_irq_sts_p17, i_gpio_irq_sts_p18, i_gpio_irq_sts_p19, i_gpio_irq_sts_p20, i_gpio_irq_sts_p21, i_gpio_irq_sts_p22, i_gpio_irq_sts_p23, i_gpio_irq_sts_p24, i_gpio_irq_sts_p25, i_gpio_irq_sts_p26, i_gpio_irq_sts_p27, i_gpio_irq_sts_p28, i_gpio_irq_sts_p29, i_gpio_irq_sts_p30, i_gpio_irq_sts_p31, o_gpio_det_en_det, o_gpio_int_lvl_lvl, o_gpio_int_pol_pol, o_gpio_int_both_both, o_gpio_sraw_cap_ovf, i_hw_wdata_gpio_sraw_cap_ovf, i_hw_we_gpio_sraw_cap_ovf, o_gpio_sraw_cap_err, i_hw_wdata_gpio_sraw_cap_err, i_hw_we_gpio_sraw_cap_err, o_gpio_sraw_pm0, i_hw_wdata_gpio_sraw_pm0, i_hw_we_gpio_sraw_pm0, o_gpio_sraw_pm1, i_hw_wdata_gpio_sraw_pm1, i_hw_we_gpio_sraw_pm1, o_gpio_sraw_lck_viol, i_hw_wdata_gpio_sraw_lck_viol, i_hw_we_gpio_sraw_lck_viol, o_gpio_sraw_pd0_miss, i_hw_wdata_gpio_sraw_pd0_miss, i_hw_we_gpio_sraw_pd0_miss, o_gpio_sraw_pd1_miss, i_hw_wdata_gpio_sraw_pd1_miss, i_hw_we_gpio_sraw_pd1_miss, o_gpio_sraw_dout_mis, i_hw_wdata_gpio_sraw_dout_mis, i_hw_we_gpio_sraw_dout_mis, o_gpio_sen_cap_ovf, o_gpio_sen_cap_err, o_gpio_sen_pm0, o_gpio_sen_pm1, o_gpio_sen_lck_viol, o_gpio_sen_pd0_miss, o_gpio_sen_pd1_miss, o_gpio_sen_dout_mis, o_gpio_sinj_cap_ovf, o_gpio_sinj_cap_err, o_gpio_sinj_pm0, o_gpio_sinj_pm1, o_gpio_sinj_lck_viol, o_gpio_sinj_pd0_miss, o_gpio_sinj_pd1_miss, o_gpio_sinj_dout_mis, i_gpio_ssts_cap_ovf, i_gpio_ssts_cap_err, i_gpio_ssts_pm0, i_gpio_ssts_pm1, i_gpio_ssts_lck_viol, i_gpio_ssts_pd0_miss, i_gpio_ssts_pd1_miss, i_gpio_ssts_dout_mis, o_gpio_cnt_en_en, o_gpio_cnt_fall_fall, o_gpio_cnt_both_both, i_gpio_wake_sts_pin, o_gpio_wake_clr_clr, i_hw_clr_gpio_wake_clr_clr, o_gpio_evt_en_en, o_gpio_pm_mask_0_mask, o_gpio_pm_mask_1_mask, o_gpio_pm_val_0_val, o_gpio_pm_val_1_val, o_gpio_pm_ctrl_0_en, o_gpio_pm_ctrl_0_any, o_gpio_pm_ctrl_1_en, o_gpio_pm_ctrl_1_any, i_gpio_pm_sts_m0, i_gpio_pm_sts_m1, o_gpio_lock_key_key, i_hw_clr_gpio_lock_key_key, o_gpio_lock_set_pin, i_hw_clr_gpio_lock_set_pin, i_gpio_lock_sts_pin, o_gpio_dout_ctrl_en, o_gpio_dout_ctrl_trig, o_gpio_dout_mask_mask, o_gpio_dout_data_data, i_hw_clr_gpio_dout_data_data, o_gpio_pdma_ctrl_0_en, o_gpio_pdma_ctrl_0_fall, o_gpio_pdma_ctrl_0_pin, o_gpio_pdma_ctrl_1_en, o_gpio_pdma_ctrl_1_fall, o_gpio_pdma_ctrl_1_pin, o_gpio_edge_cnt_cnt, i_hw_wdata_gpio_edge_cnt_cnt, i_hw_we_gpio_edge_cnt_cnt"
+  },
+  {
+   "id": "LVL",
+   "name": "Filtered levels and wake status",
+   "category": "custom",
+   "active": "u_aon -> u_ctrl",
+   "signals": "u_aon -> u_ctrl: w_lvl_aon, w_vld_aon, w_wake_sts_aon, w_clr_ack_tgl; u_ctrl -> u_aon: w_clr_req_tgl, w_clr_mask"
+  },
+  {
+   "id": "CDAT",
+   "name": "Capture data and events",
+   "category": "custom",
+   "active": "u_ctrl -> u_cap",
+   "signals": "u_ctrl -> u_cap: w_in_apb (readback levels); u_cap -> u_ctrl: w_cap_ovf, w_cap_err"
+  }
+ ],
+ "legend_note": "The enclosing frame is the top module; blocks inside are its instances. u_cap exists only when PARA_CAP_EN = 1."
+}

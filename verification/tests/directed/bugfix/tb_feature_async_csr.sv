@@ -2,7 +2,7 @@
 // Testcase     : tb_feature_async_csr
 // Purpose      : BUG-001: the CSR in asynchronous mode (PARA_ASYNCHRONOUS = 1) elaborates with the shipped synchronizer and its APB access works.
 // Software flow:
-//   1. Instantiate m_fpt_gpio_csr with PARA_ASYNCHRONOUS = 1, APB clock 100 MHz and register clock about 38 MHz.
+//   1. Instantiate m_gpio_csr with PARA_ASYNCHRONOUS = 1, APB clock 100 MHz and register clock about 38 MHz.
 //   2. Write GPIO_OUT = 0xA5 and GPIO_OE = 0x3C over APB; observe the register outputs; read both back.
 // Checkpoints  :
 //   - register outputs in the register clock domain hold 0xA5 and 0x3C
@@ -19,7 +19,7 @@ module tb_feature_async_csr;
   logic psel = 0, penable = 0, pwrite = 0; logic [15:0] paddr = 0; logic [31:0] pwdata = 0; logic [3:0] pstrb = 4'hF;
   logic pready, pslverr; logic [31:0] prdata; logic [7:0] out_q, oe_q;
   int fails = 0, checks = 0;
-  m_fpt_gpio_csr #(.PARA_ASYNCHRONOUS(32'd1)) dut (
+  m_gpio_csr #(.PARA_ASYNCHRONOUS(32'd1)) dut (
     .i_clk_apb(apb_clk), .i_rst_n_apb(apb_rst_n), .i_clk_reg(reg_clk), .i_rst_n_reg(reg_rst_n),
     .i_apb_psel(psel), .i_apb_penable(penable), .i_apb_pwrite(pwrite), .i_apb_paddr(paddr), .i_apb_pwdata(pwdata),
     .i_apb_pstrb(pstrb), .i_apb_pprot(3'b000), .o_apb_pready(pready), .o_apb_pslverr(pslverr), .o_apb_prdata(prdata),

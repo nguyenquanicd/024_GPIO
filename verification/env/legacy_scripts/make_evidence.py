@@ -37,7 +37,7 @@ res = json.load(open(os.path.join(run, 'results.json')))['tests']
 iv = shutil.which('iverilog') or r'C:\Tools\oss-cad-suite\bin\iverilog.exe'
 env = dict(os.environ)
 env['PATH'] = os.path.dirname(iv) + os.pathsep + r'C:\Tools\oss-cad-suite\lib' + os.pathsep + env.get('PATH', '')
-files = ['m_fpt_lib_dff_rising_edge_async_reset_n.sv', 'm_fpt_lib_sync_rising_edge_async_reset_n.sv', 'm_fpt_gpio_misc.sv', 'm_fpt_gpio_int.sv', 'm_fpt_gpio_csr.sv', 'm_fpt_gpio_wrap.sv']
+files = ['m_lib_dff_rising_edge_async_reset_n.sv', 'm_lib_sync_rising_edge_async_reset_n.sv', 'm_gpio_misc.sv', 'm_gpio_int.sv', 'm_gpio_csr.sv', 'm_gpio_wrap.sv']
 cmd = [iv, '-g2012', '-s', 'tb_gpio_replay', '-o', os.path.join(ev, 'sim.vvp')] + [os.path.join('rtl', f) for f in files] + [os.path.join(VR, 'tb', 'tb_gpio_replay.sv')]
 ver = subprocess.run([iv, '-V'], capture_output=True, text=True, env=env)
 ver_line = (ver.stdout or ver.stderr).splitlines()[0] if (ver.stdout or ver.stderr) else 'unknown'
@@ -91,8 +91,8 @@ if a.mut:
             f.write(NL + 'Killed %d of %d.' % (k, len(mj)) + NL)
 n_fail = sum(1 for t in res if t['status'] != 'pass')
 sk = os.path.join(a.skill, 'scripts', 'vlsit_verify_evidence.py')
-m = [a.python, sk, 'manifest', ev, '--level', 'block', '--project', 'VLSIT_OPEN_IP_CORE GPIO', '--artifact', 'm_fpt_gpio_wrap', '--version', '2.5',
-     '--spec', 'spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx', '--test', 'regression_' + a.run, '--simulator', 'Icarus Verilog',
+m = [a.python, sk, 'manifest', ev, '--level', 'block', '--project', 'VLSIT_OPEN_IP_CORE GPIO', '--artifact', 'm_gpio_wrap', '--version', '2.5',
+     '--spec', 'spec/GPIO_HDS_legacy_v2.7.docx', '--test', 'regression_' + a.run, '--simulator', 'Icarus Verilog',
      '--simulator-version', ver_line, '--uvm', 'N/A (no UVM)', '--os', 'Windows 11 (10.0.26300)', '--compile-option=-g2012', '--run-option=+VEC', '--run-option=+NAME',
      '--run-option=+OSCHALF', '--no-vip-reason', 'no qualified APB or DMA VIP available; local BFMs and an independent Python model (reference/vlsit_large_ip_verification.md)',
      '--seed', '1..5 per test', '--timeout-s', '300', '--compile', 'pass' if r.returncode == 0 else 'fail', '--simulation', 'fail' if n_fail else 'pass',

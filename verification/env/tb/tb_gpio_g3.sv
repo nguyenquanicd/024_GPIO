@@ -16,7 +16,7 @@ module tb_gpio_g3;
   int cycle=0;
   logic previous_completion=0;
 
-  m_fpt_gpio_wrap dut (
+  m_gpio_wrap dut (
     .i_gpio_osc_clk(osc), .i_gpio_osc_clk_rst_n(rst),
     .i_gpio_pclk(pclk), .i_gpio_pclk_rst_n(rst),
     .i_gpio_apb_psel(sel), .i_gpio_apb_penable(en), .i_gpio_apb_pwrite(wr),

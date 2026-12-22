@@ -2,7 +2,7 @@
 // Testcase     : t_csr_async_access (configuration cfg_async_csr)
 // Purpose      : the CSR in asynchronous mode (PARA_ASYNCHRONOUS = 1) is accessible over APB across an asynchronous register clock.
 // Software flow:
-//   1. Instantiate m_fpt_gpio_csr alone; APB clock 100 MHz, register clock from +REGHALF (asynchronous); reset both.
+//   1. Instantiate m_gpio_csr alone; APB clock 100 MHz, register clock from +REGHALF (asynchronous); reset both.
 //   2. Read every read/write register (reset values).
 //   3. 80 times: write a random word with a random PSTRB to a random read/write register, wait 0..6 cycles, read it back.
 // Checkpoints  :
@@ -21,7 +21,7 @@ module tb_csr_async;
   logic psel = 0, penable = 0, pwrite = 0; logic [15:0] paddr = 0; logic [31:0] pwdata = 0; logic [3:0] pstrb = 4'hF;
   logic pready, pslverr; logic [31:0] prdata;
   logic [7:0] oe_q, out_q, ctl_q, en_q, inj_q, cnt_en_q, cnt_fall_q; logic [15:0] mode_q; logic [1:0] dly_q; logic cap_en_q;
-  m_fpt_gpio_csr #(.PARA_ASYNCHRONOUS(32'd1)) dut (
+  m_gpio_csr #(.PARA_ASYNCHRONOUS(32'd1)) dut (
     .i_clk_apb(apb_clk), .i_rst_n_apb(apb_rst_n), .i_clk_reg(reg_clk), .i_rst_n_reg(reg_rst_n),
     .i_apb_psel(psel), .i_apb_penable(penable), .i_apb_pwrite(pwrite), .i_apb_paddr(paddr), .i_apb_pwdata(pwdata),
     .i_apb_pstrb(pstrb), .i_apb_pprot(3'b000), .o_apb_pready(pready), .o_apb_pslverr(pslverr), .o_apb_prdata(prdata),

@@ -4,7 +4,7 @@
 
 ## 1. DUT, architecture and baseline
 
-Block verification. Candidate qualification scope keeps `cfg_default` (`m_fpt_gpio_wrap`, synchronous Control and Status Register (CSR) path) and `cfg_async_csr` (`m_fpt_gpio_csr` with `PARA_ASYNCHRONOUS=1`, standalone). The Hardware Design Specification (HDS) v2.6 is the oracle authority for General-Purpose Input/Output (GPIO), First In, First Out (FIFO), and Direct Memory Access (DMA) behavior. Advanced Peripheral Bus (APB) IHI 0024D §§3.1–3.4 is the authority for bus transactions. The HDS §6.7 specifies the synchronous wait state, ignored PPROT, and constant zero PSLVERR.
+Block verification. Candidate qualification scope keeps `cfg_default` (`m_gpio_wrap`, synchronous Control and Status Register (CSR) path) and `cfg_async_csr` (`m_gpio_csr` with `PARA_ASYNCHRONOUS=1`, standalone). The Hardware Design Specification (HDS) v2.6 is the oracle authority for General-Purpose Input/Output (GPIO), First In, First Out (FIFO), and Direct Memory Access (DMA) behavior. Advanced Peripheral Bus (APB) IHI 0024D §§3.1–3.4 is the authority for bus transactions. The HDS §6.7 specifies the synchronous wait state, ignored PPROT, and constant zero PSLVERR.
 
 ```text
  APB Bus Functional Model ──> GPIO Device Under Test ──> interrupt / wake / pads

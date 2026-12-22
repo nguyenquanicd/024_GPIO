@@ -1,4 +1,4 @@
-// Formal properties for the capture FIFO and the DMA handshake (plan section 7). Inserted into a copy of m_fpt_gpio_wrap.sv.
+// Formal properties for the capture FIFO and the DMA handshake (plan section 7). Inserted into a copy of m_gpio_wrap.sv.
 // Statements come from REQ-GPIO-026..032; internal names are used only to observe the state (white-box view for formal).
   reg f_past_valid = 1'b0;
   always @(posedge i_gpio_pclk) f_past_valid <= 1'b1;

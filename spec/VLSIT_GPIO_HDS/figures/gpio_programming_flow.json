@@ -1,0 +1,190 @@
+{
+ "title": "GPIO programming and use flow",
+ "out_name": "gpio_programming_flow.drawio",
+ "nodes": [
+  {
+   "id": "B",
+   "kind": "start",
+   "text": "Start"
+  },
+  {
+   "id": "S01",
+   "kind": "step",
+   "option": "M",
+   "text": "Release resets"
+  },
+  {
+   "id": "S02",
+   "kind": "step",
+   "option": "M",
+   "text": "Read gpio_version and gpio_hwcfg"
+  },
+  {
+   "id": "D01",
+   "kind": "decision",
+   "option": "M",
+   "text": "Pins used as outputs?"
+  },
+  {
+   "id": "S03",
+   "kind": "step",
+   "option": "O",
+   "text": "Write gpio_out, gpio_od, then gpio_oe"
+  },
+  {
+   "id": "D02",
+   "kind": "decision",
+   "option": "M",
+   "text": "Debounce present and needed?"
+  },
+  {
+   "id": "S04",
+   "kind": "step",
+   "option": "O",
+   "text": "Write gpio_dbnc_cfg and gpio_dbnc_en"
+  },
+  {
+   "id": "S05",
+   "kind": "step",
+   "option": "O",
+   "text": "Program trigger type, clear raw, enable interrupts"
+  },
+  {
+   "id": "S06",
+   "kind": "step",
+   "option": "O",
+   "text": "Start options (sequences 11.2.5 to 11.2.15)"
+  },
+  {
+   "id": "D03",
+   "kind": "decision",
+   "option": "M",
+   "text": "Lock the pin configuration?"
+  },
+  {
+   "id": "S07",
+   "kind": "step",
+   "option": "O",
+   "text": "Write gpio_lock_key, then gpio_lock_set"
+  },
+  {
+   "id": "S08",
+   "kind": "step",
+   "option": "M",
+   "text": "Operate: data, interrupts, DMA"
+  },
+  {
+   "id": "E",
+   "kind": "end",
+   "text": "End"
+  }
+ ],
+ "edges": [
+  {
+   "src": "B",
+   "dst": "S01"
+  },
+  {
+   "src": "S01",
+   "dst": "S02"
+  },
+  {
+   "src": "S02",
+   "dst": "D01"
+  },
+  {
+   "src": "D01",
+   "dst": "S03",
+   "label": "yes",
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "src": "D01",
+   "dst": "D02",
+   "label": "no",
+   "exit": "bottom",
+   "entry": "top"
+  },
+  {
+   "src": "S03",
+   "dst": "D02",
+   "exit": "bottom",
+   "entry": "right"
+  },
+  {
+   "src": "D02",
+   "dst": "S04",
+   "label": "yes",
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "src": "D02",
+   "dst": "S05",
+   "label": "no",
+   "exit": "bottom",
+   "entry": "top"
+  },
+  {
+   "src": "S04",
+   "dst": "S05",
+   "exit": "bottom",
+   "entry": "right"
+  },
+  {
+   "src": "S05",
+   "dst": "S06"
+  },
+  {
+   "src": "S06",
+   "dst": "D03"
+  },
+  {
+   "src": "D03",
+   "dst": "S07",
+   "label": "yes",
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "src": "D03",
+   "dst": "S08",
+   "label": "no",
+   "exit": "bottom",
+   "entry": "top"
+  },
+  {
+   "src": "S07",
+   "dst": "S08",
+   "exit": "bottom",
+   "entry": "right"
+  },
+  {
+   "src": "S08",
+   "dst": "E"
+  }
+ ],
+ "layout": {
+  "columns": {
+   "S03": 1,
+   "S04": 1,
+   "S07": 1
+  },
+  "ranks": {
+   "B": 0,
+   "S01": 1,
+   "S02": 2,
+   "D01": 3,
+   "S03": 3,
+   "D02": 4,
+   "S04": 4,
+   "S05": 5,
+   "S06": 6,
+   "D03": 7,
+   "S07": 7,
+   "S08": 8,
+   "E": 9
+  }
+ }
+}

@@ -1,0 +1,219 @@
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "High",
+      "verdict": "fix HAS",
+      "root_cause": "evidence-missing",
+      "evidence": "verification_report_2026-11-25.md s2",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-002",
+      "severity": "High",
+      "verdict": "fix SDC",
+      "root_cause": "sdc-missing",
+      "evidence": "spec s11.2",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-003",
+      "severity": "High",
+      "verdict": "fix HAS",
+      "root_cause": "evidence-missing",
+      "evidence": "m_gpio_wrap.sv:19",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-004",
+      "severity": "High",
+      "verdict": "fix HAS",
+      "root_cause": "spec-unbounded-timing",
+      "evidence": "m_gpio_misc.sv:107",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-005",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "spec-text",
+      "evidence": "m_gpio_misc.sv:176",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-006",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "spec-text",
+      "evidence": "m_gpio_misc.sv:147",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-007",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "spec-text",
+      "evidence": "m_gpio_csr.sv:588",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-008",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "spec-text",
+      "evidence": "spec s2 s5 s10",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-009",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "capture-corner-rule",
+      "evidence": "m_gpio_wrap.sv:446",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-010",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "capture-corner-rule",
+      "evidence": "m_gpio_wrap.sv:482",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-011",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "spec-unbounded-timing",
+      "evidence": "m_gpio_wrap.sv:417",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-012",
+      "severity": "Medium",
+      "verdict": "fix RTL",
+      "root_cause": "signoff-cell",
+      "evidence": "m_lib_dff_rising_edge_async_reset_n.sv:29",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-013",
+      "severity": "Low",
+      "verdict": "fix HAS",
+      "root_cause": "specified-behaviour",
+      "evidence": "m_gpio_csr.sv:852",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-014",
+      "severity": "Low",
+      "verdict": "waive",
+      "root_cause": "specified-behaviour",
+      "evidence": "m_gpio_wrap.sv:451",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true,
+      "owner": "design owner (to be named)",
+      "invalidation": "specification changes the documented rule, or the product needs the feature"
+    },
+    {
+      "id": "F-015",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "evidence-missing",
+      "evidence": "verification_report_2026-11-25.md s4",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-016",
+      "severity": "Low",
+      "verdict": "fix HAS",
+      "root_cause": "spec-text",
+      "evidence": "m_gpio_misc.sv:168",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-017",
+      "severity": "Medium",
+      "verdict": "fix HAS",
+      "root_cause": "dft-missing",
+      "evidence": "m_gpio_misc.sv:96",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true
+    },
+    {
+      "id": "F-018",
+      "severity": "Low",
+      "verdict": "waive",
+      "root_cause": "specified-behaviour",
+      "evidence": "m_gpio_wrap.sv:176",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true,
+      "owner": "design owner (to be named)",
+      "invalidation": "specification changes the documented rule, or the product needs the feature"
+    },
+    {
+      "id": "F-019",
+      "severity": "Low",
+      "verdict": "waive",
+      "root_cause": "evidence-missing",
+      "evidence": "review_2026-11-21 s1",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "traced": true,
+      "owner": "design owner (to be named)",
+      "invalidation": "specification changes the documented rule, or the product needs the feature"
+    }
+  ]
+}

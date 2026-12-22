@@ -1,4 +1,4 @@
-# FTEL/FPT GPIO IP: consolidated change and review record
+# GPIO IP: consolidated change and review record
 
 Date of this record: 2026-11-22. One file that merges, in time order, everything that is recorded in the folders `review/`, `change_dma/`, `change_bugfix/` and `change_fix_f001_f003/`, and points to the verification work in `sim/` and `verification/`. It is a synthesis: where a detail matters, the source file named in each section holds the full text, logs and numbers. Nothing was deleted or moved when this record was written; the source folders stay as the evidence behind it.
 
@@ -37,7 +37,7 @@ Scope: spec v2.4 (23 pages) and the six RTL files; Verilator `-Wall`, a rule che
 | ID | Severity | Finding | Later status |
 |---|---|---|---|
 | G1 | High | CSR instantiates the synchronizer with parameter `PARA_LEVELS` and ports `i_clk_dst, i_rst_n_dst, i_d, o_q`; the shipped cell has none of them. Verilator: 20 errors even in synchronous mode | **Fixed** (BUG-001, section 5) |
-| G2 | High | Names differ between spec and RTL (`m_ftel_*` / `FTEL_SIGNOFF` against `m_fpt_*` / `FPT_SIGNOFF`); polarity of the `RESET` pin of the signoff flop cell unconfirmed | **Open**, not part of any step; the names were kept |
+| G2 | High | Names differ between spec and RTL (`m_gpio_*` / `SIGNOFF` against `m_gpio_* and m_lib_*` / `GPIO_SIGNOFF`); polarity of the `RESET` pin of the signoff flop cell unconfirmed | **Open**, not part of any step; the names were kept |
 | G3 | Medium | Three version numbers and several dates (document V2.4, wrapper header 2.0, `GPIO_VERSION` 0x0001_0000) | **Partly**: `GPIO_VERSION` minor is now 1 (0x0001_0001) and the wrapper header row is 2.1; dates and naming not reconciled |
 | G4 | Medium | Spec unfinished (copied text, broken bookmarks, section 10 template text, empty SDC and acronym sections, clock ratio and `o_gpio_pad_oe` polarity TBD, no maximum event rate) | **Open** (v2.5 adds the new function; the unfinished parts were not completed). Later review item S-1: the v2.5 text still says 0x03C to 0x0FC is unmapped although 0x03C, 0x040, 0x044 are now mapped |
 | V1 | Medium to high | A reset of the OSC domain alone creates a false rising and a false falling count | **Fixed** (BUG-002, section 5) |
@@ -59,12 +59,12 @@ Section 7 of the review proposed DMA mechanisms for the GPIO output (mask-guarde
 
 **Decisions at the gate (2026-11-21, "APPROVE plan version 3").** D-1 FIFO depth 4 bytes; D-2 the entry is removed when the acknowledge rises (a register read has no side effect); D-3 programmable strobe delay `dly` (0 to 3 PCLK cycles) included. Assumptions ASM-1 to ASM-5 accepted (G on its own port; acknowledge synchronous to PCLK; DMA reads `gpio_cap_data` at 0x044 and the acknowledge means transfer complete, `SYNC_EN` = 1 for the data pins; sustained DMA rate at least the pixel rate; software starts and stops capture, disabling flushes the FIFO). The numeric inputs (pixel clock, PCLK, DMA latency, longest stall, line and frame size) were not supplied, so ASM-4 stays an acceptance condition at system level and is not claimed as verified.
 
-### 4.1 Design as implemented (all in `m_fpt_gpio_wrap.sv`, registers in `m_fpt_gpio_csr.sv`)
+### 4.1 Design as implemented (all in `m_gpio_wrap.sv`, registers in `m_gpio_csr.sv`)
 
 * `G` goes through an instance of the existing 2-flop synchronizer on PCLK (`u_cap_strb_sync`); a delayed copy gives the falling-edge strobe. The write strobe passes a pipeline of four stages cleared while `en` = 0; the stage selected by `dly` writes the FIFO, so the byte is `w_gpio_in[7:0]`, the pin sample taken at the same clock edge as the sample of `G` (hence `SYNC_EN` = 1 for the data pins).
 * FIFO: 4 entries of 8 bits, pointers with a wrap bit, write dropped when full and `ovr` set (sticky, W1C, hardware set wins), flushed when `en` = 0.
 * Handshake: three states IDLE, REQ, WAIT_LOW; `o_gpio_dma_req` is a flop output (state bit 0); pop = state bit 0 AND acknowledge; request while the FIFO is not empty. (Step 8 later added the "acknowledge low" condition on the IDLE to REQ transition.)
-* Not touched: `m_fpt_gpio_misc.sv` (in this step), `m_fpt_gpio_int.sv`, both library cells, every existing register and field, the interrupt and counter behaviour.
+* Not touched: `m_gpio_misc.sv` (in this step), `m_gpio_int.sv`, both library cells, every existing register and field, the interrupt and counter behaviour.
 
 ### 4.2 Interface and register delta
 
@@ -81,7 +81,7 @@ Section 7 of the review proposed DMA mechanisms for the GPIO output (mask-guarde
 
 | Item | Value |
 |---|---|
-| Change size | +165 -1 lines of 1132 baseline code lines = 14.66 % (budget 18 %); `m_fpt_gpio_wrap.sv` +98 -1, `m_fpt_gpio_csr.sv` +67 |
+| Change size | +165 -1 lines of 1132 baseline code lines = 14.66 % (budget 18 %); `m_gpio_wrap.sv` +98 -1, `m_gpio_csr.sv` +67 |
 | Lint (Verilator, slang, Icarus) | no new diagnostic against the baseline (43/43, 5/5, 0/0) |
 | Tests | 13 self-contained testbenches in `verification/tests/directed/dma_gpio_to_mem/`: 3 basic (pass on baseline and modified), 10 feature tests (compile error on the baseline, pass on the modified): version minor, default idle, 4-phase at ACK_LAT 1/3/6, 16-pixel stream (FF D8 FF E0 ...), FIFO decoupling (stall of 3 pixel periods), overrun, abort on enable clear, `dly` against data lag 0 to 3, register access, pop on acknowledge |
 | Extra evidence | eight deliberate faults applied to copies of the RTL (delay ignored, overwrite when full, pop after the acknowledge falls, combinational request, rising instead of falling edge, no flush, overrun never set, data from the pad instead of the synchronized readback); each made at least one test fail |
@@ -95,9 +95,9 @@ The four defects of the review stayed PENDING in step 1. On 2026-11-21 the user 
 
 | Item | File | Change |
 |---|---|---|
-| BUG-001 | `m_fpt_gpio_csr.sv` | the four synchronizer instances of the asynchronous branch use the ports of the shipped cell (`.i_clk`, `.i_async_reset_n`, `.i_async`, `.o_sync`), parameter dropped; unused `LPARA_SYNC_STAGES` removed |
-| BUG-002 | `m_fpt_gpio_misc.sv` | OSC domain: warm-up shift register (3 cycles) and valid flag `reg_event_vld`; bus domain: synchronizer and two flops of the valid flag, `w_event_run` = all three valid bits, a third event flop `reg_event_in_sync2` that holds its value while the event path is not valid; edges and levels from E1/E2 gated by `w_event_run`; header row 2.1 |
-| BUG-003 | `m_fpt_gpio_csr.sv` | `reg_gpio_ctl_sync_en` resets to `8'hff` |
+| BUG-001 | `m_gpio_csr.sv` | the four synchronizer instances of the asynchronous branch use the ports of the shipped cell (`.i_clk`, `.i_async_reset_n`, `.i_async`, `.o_sync`), parameter dropped; unused `LPARA_SYNC_STAGES` removed |
+| BUG-002 | `m_gpio_misc.sv` | OSC domain: warm-up shift register (3 cycles) and valid flag `reg_event_vld`; bus domain: synchronizer and two flops of the valid flag, `w_event_run` = all three valid bits, a third event flop `reg_event_in_sync2` that holds its value while the event path is not valid; edges and levels from E1/E2 gated by `w_event_run`; header row 2.1 |
+| BUG-003 | `m_gpio_csr.sv` | `reg_gpio_ctl_sync_en` resets to `8'hff` |
 | BUG-004 | none | spec v2.5 defines `o_gpio_wake_int` as an alias of `o_gpio_int` in the PCLK domain, not usable while PCLK is gated |
 
 ### 5.2 Effects software and integration must know
@@ -115,7 +115,7 @@ The four defects of the review stayed PENDING in step 1. On 2026-11-21 the user 
 | Baseline code lines | 1296 | 1132 |
 | Added / deleted | 68 / 35 | 232 / 35 |
 | Change percentage | 7.95 % | 23.59 % (above the 18 % budget of step 1; each step has its own figure) |
-| Files | `m_fpt_gpio_csr.sv` +21 -30, `m_fpt_gpio_misc.sv` +45 -4, `m_fpt_gpio_wrap.sv` +2 -1 | `m_fpt_gpio_wrap.sv` +99 -1, `m_fpt_gpio_csr.sv` +88 -30, `m_fpt_gpio_misc.sv` +45 -4 |
+| Files | `m_gpio_csr.sv` +21 -30, `m_gpio_misc.sv` +45 -4, `m_gpio_wrap.sv` +2 -1 | `m_gpio_wrap.sv` +99 -1, `m_gpio_csr.sv` +88 -30, `m_gpio_misc.sv` +45 -4 |
 
 Tests (`verification/tests/directed/bugfix/`): 9 tests, 0 expectations not met; the five basic tests pass before and after; `feature_osc_reset_no_false_event`, `feature_osc_reset_level_mode`, `feature_sync_en_default` and `feature_async_csr` fail before and pass after. The 13 DMA tests were rerun against the final RTL and pass (`basic_reset_regs` no longer checks the `GPIO_CTL` reset value). A first version of the valid flag was set too early; the test caught it and the warm-up stage was added. Lint: Verilator baseline 43 diagnostics with 21 errors, modified 4 with 0 errors (new 0); slang 5/5.
 
@@ -129,7 +129,7 @@ After the errors were fixed Verilator finished and showed three unused-signal wa
 
 | Deliverable | Content |
 |---|---|
-| Specification v2.5 (now replaced by `spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.6.docx`) | New section Pixel Capture and DMA Request, ports, registers, sequence, version history, alias definition of `o_gpio_wake_int`, `SYNC_EN` reset 0xFF; v2.4 kept; the PDF was not regenerated; table of contents and list of figures need a field update in Word |
+| Specification v2.5 (now replaced by `spec/GPIO_HDS_legacy_v2.6.docx`) | New section Pixel Capture and DMA Request, ports, registers, sequence, version history, alias definition of `o_gpio_wake_int`, `SYNC_EN` reset 0xFF; v2.4 kept; the PDF was not regenerated; table of contents and list of figures need a field update in Word |
 | `change_dma/SoC_DMA_mux_proposal.md` | Proposal only (SoC spec not edited): one request/acknowledge pair in the SoC DMA map, acknowledge synchronous to PCLK, channel setup (source base+0x044, 8 bit, no increment), route G to `i_gpio_cap_strb` through the pad mux (G needs its own pad), `COM10[5]` = 1, rate check (about 5 PCLK per pixel plus DMA latency; FIFO tolerates 3 pixel periods), constraints for `i_gpio_cap_strb` like `i_gpio_pad_in`, frame-done interrupt from the DMA count |
 | Register workbooks | `GPIO_CSR_baseline.xlsx`, `GPIO_CSR_dma_step.xlsx`, final `GPIO_CSR_modified.xlsx` (built from `regs_bugfix.json`; `gpio_ctl.sync_en` reset 0xFF) |
 | Skill changes (mirrored to `.claude`, `.codex`, `.dsh`) | rule `RSC-121` (defects stay pending until the user decides), checker `vlsit_ip_report_check.py`, analysis guide and improvement log |
@@ -174,7 +174,7 @@ Other review outputs, not worked on: weaknesses W-02 to W-10 (an extra latency f
 
 ## 8. Change step 3: request fix (2026-11-22)
 
-State IDLE of the DMA handshake in `m_fpt_gpio_wrap.sv`:
+State IDLE of the DMA handshake in `m_gpio_wrap.sv`:
 
 ```systemverilog
 // before
@@ -198,10 +198,10 @@ if (!w_gpio_cap_empty && !i_gpio_dma_ack)
 
 | File | State against the delivered package |
 |---|---|
-| `m_fpt_gpio_wrap.sv` | + capture, FIFO, handshake (with the acknowledge-low condition), 3 ports, version tie 1, lint pragma |
-| `m_fpt_gpio_csr.sv` | + 3 registers, async-branch synchronizer ports fixed, `SYNC_EN` reset 0xFF, lint pragmas |
-| `m_fpt_gpio_misc.sv` | event-valid hold (BUG-002) |
-| `m_fpt_gpio_int.sv`, two library cells | unchanged |
+| `m_gpio_wrap.sv` | + capture, FIFO, handshake (with the acknowledge-low condition), 3 ports, version tie 1, lint pragma |
+| `m_gpio_csr.sv` | + 3 registers, async-branch synchronizer ports fixed, `SYNC_EN` reset 0xFF, lint pragmas |
+| `m_gpio_misc.sv` | event-valid hold (BUG-002) |
+| `m_gpio_int.sv`, two library cells | unchanged |
 
 Snapshots for diffs: `change_dma/snapshot` (delivered), `change_bugfix/snapshot` (after step 1), `change_fix_f001_f003/snapshot` (before step 3 for the wrapper and CSR). Nothing is committed (the folder is not a git repository).
 
@@ -231,17 +231,17 @@ Snapshots for diffs: `change_dma/snapshot` (delivered), `change_bugfix/snapshot`
 | Verification plan, findings, report | `verification/plan/`, `verification/reports/findings.md`, `verification/reports/verification_report.md` |
 | Independent review | `review/GPIO_independent_verification_review_2026-11-22.md` |
 | Closure attempt | `verification/closure/README.md` |
-| Specification | `spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx` (the only version kept; v2.4 and v2.5 were deleted on 2026-11-23 and v2.6 on 2026-11-25, see sections 12 and 13); delivered package `archive/source_packages/GPIO.zip` |
+| Specification | `spec/GPIO_HDS_legacy_v2.7.docx` (the only version kept; v2.4 and v2.5 were deleted on 2026-11-23 and v2.6 on 2026-11-25, see sections 12 and 13); delivered package `archive/source_packages/GPIO.zip` |
 
 ## 12. Specification v2.6 (2026-11-23)
 
-The specification check of 2026-11-23 found five text defects in v2.5; they are corrected in `spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.6.docx` (SHA-256 `55c2e58ad0814fd4f584e9c3811faafb16f59dd2f42fb661d4fd24020e28c685`):
+The specification check of 2026-11-23 found five text defects in v2.5; they are corrected in `spec/GPIO_HDS_legacy_v2.6.docx` (SHA-256 `55c2e58ad0814fd4f584e9c3811faafb16f59dd2f42fb661d4fd24020e28c685`):
 
 | # | v2.5 text | v2.6 text |
 |---|---|---|
 | 1 | Unmapped offsets include 0x03C to 0x0FC (contradicts the capture registers at 0x03C, 0x040, 0x044) | Unmapped offsets include 0x048 to 0x0FC and 0x120 and above |
 | 2 | "The UART IP complies with the following standards" (copied text, review G4) | "The GPIO IP complies with the following standards" |
-| 3 | Module and define names `m_ftel_*`, `FTEL_SIGNOFF`, `ftel_gpio` (review G2) | `m_fpt_*`, `FPT_SIGNOFF` as in the RTL; "the GPIO IP" in prose |
+| 3 | Module and define names `m_gpio_*`, `SIGNOFF`, `gpio` (review G2) | `m_gpio_* and m_lib_*`, `GPIO_SIGNOFF` as in the RTL; "the GPIO IP" in prose |
 | 4 | Flush rule silent about an event in the strobe pipeline (EX-001) | A strobe event still in the strobe pipeline when EN is cleared is flushed: not written, not a drop, does not set OVR |
 | 5 | Acknowledge-low rule stated only for the next request (S-2, F-001) | The rule also holds for the first request after reset and after EN is set again; an acknowledge without a pending request is ignored and keeps the FIFO, so a stuck acknowledge fills the FIFO and sets OVR |
 
@@ -249,7 +249,7 @@ Also corrected: the page header carried the title and version of another documen
 
 ## 13. Specification v2.7 (2026-11-25)
 
-Two statements were added so that the two remaining "specification is silent" mutants of the testcase audit become checkable (`spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx`, SHA-256 `c29359a7e3c563234d92d8482fcef92d83c055cfa98ededb5bf97af6575bc768`; v2.6 deleted):
+Two statements were added so that the two remaining "specification is silent" mutants of the testcase audit become checkable (`spec/GPIO_HDS_legacy_v2.7.docx`, SHA-256 `c29359a7e3c563234d92d8482fcef92d83c055cfa98ededb5bf97af6575bc768`; v2.6 deleted):
 
 | Section | Added statement | Checked by | Mutant now killed |
 |---|---|---|---|

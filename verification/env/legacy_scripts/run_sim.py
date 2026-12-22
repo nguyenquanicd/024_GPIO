@@ -23,8 +23,8 @@ IP = os.path.abspath(os.path.join(VER, '..'))                # the IP folder
 TESTS = os.path.join(VER, 'tests')                           # testcase generators
 TBDIR = os.path.join(VER, 'env', 'legacy_tb')                # testbenches
 RUNS = os.path.join(VER, 'sim', 'runs')                      # run outputs
-RTL_FILES = ['m_fpt_lib_dff_rising_edge_async_reset_n.sv', 'm_fpt_lib_sync_rising_edge_async_reset_n.sv', 'm_fpt_gpio_misc.sv',
-             'm_fpt_gpio_int.sv', 'm_fpt_gpio_csr.sv', 'm_fpt_gpio_wrap.sv']
+RTL_FILES = ['m_lib_dff_rising_edge_async_reset_n.sv', 'm_lib_sync_rising_edge_async_reset_n.sv', 'm_gpio_misc.sv',
+             'm_gpio_int.sv', 'm_gpio_csr.sv', 'm_gpio_wrap.sv']
 
 
 def tool(name):
@@ -81,7 +81,7 @@ def main():
     results, cov = [], []
     async_vvp = os.path.join(run_dir, 'async.vvp')
     if ASYNC in tests:
-        c2 = [iv, '-g2012', '-s', 'tb_csr_async', '-o', async_vvp] + [os.path.join(a.rtl, f) for f in ('m_fpt_lib_dff_rising_edge_async_reset_n.sv', 'm_fpt_lib_sync_rising_edge_async_reset_n.sv', 'm_fpt_gpio_csr.sv')] + [os.path.join(TBDIR, 'tb_csr_async.sv')]
+        c2 = [iv, '-g2012', '-s', 'tb_csr_async', '-o', async_vvp] + [os.path.join(a.rtl, f) for f in ('m_lib_dff_rising_edge_async_reset_n.sv', 'm_lib_sync_rising_edge_async_reset_n.sv', 'm_gpio_csr.sv')] + [os.path.join(TBDIR, 'tb_csr_async.sv')]
         cmds.append(' '.join(c2))
         r2 = subprocess.run(c2, capture_output=True, text=True, env=env)
         if r2.returncode != 0:

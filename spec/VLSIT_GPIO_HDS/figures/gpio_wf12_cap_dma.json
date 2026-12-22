@@ -1,0 +1,59 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p....................."
+  },
+  {
+   "name": "i_cap_strb",
+   "wave": "0.1.0.1.0.1.0........."
+  },
+  {
+   "name": "w_strb_sync",
+   "wave": "0...1.0.1.0.1.0......."
+  },
+  {
+   "name": "w_cap_we",
+   "wave": "0....10..10..10......."
+  },
+  {
+   "name": "reg_fifo_cnt",
+   "wave": "=.....=.......==....=.",
+   "data": [
+    "0",
+    "1",
+    "2",
+    "1",
+    "0"
+   ]
+  },
+  {
+   "name": "gpio_cap_data.data",
+   "wave": "=.....=...=....=....=.",
+   "data": [
+    "0",
+    "D0",
+    "D1",
+    "D2",
+    "0"
+   ]
+  },
+  {
+   "name": "o_dma_cap_req",
+   "wave": "0......1..0.1..0.1..0."
+  },
+  {
+   "name": "i_dma_cap_ack",
+   "wave": "0........10...10...10."
+  }
+ ],
+ "head": {
+  "text": "WF-012 Capture of three words with the DMA handshake"
+ },
+ "foot": {
+  "text": "rise = 1, dly = 0; D0 to D2 are gpio_in[7:0] in the w_cap_we cycles"
+ },
+ "config": {
+  "hscale": 1
+ }
+}

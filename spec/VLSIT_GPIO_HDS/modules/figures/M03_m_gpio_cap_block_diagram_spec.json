@@ -1,0 +1,233 @@
+{
+ "page_name": "BLOCK_DIAGRAM",
+ "out_name": "M03_cap_block_diagram.drawio",
+ "table_suffix": "",
+ "layout": {
+  "gap_h": 120,
+  "gap_v": 100,
+  "margin": 40,
+  "block_h": 60
+ },
+ "top": {
+  "frame_label": [
+   "CAP",
+   "(m_gpio_cap)"
+  ],
+  "block_label": [
+   "CAP",
+   "(m_gpio_cap)"
+  ],
+  "block_row": [
+   "m_gpio_cap",
+   "Module drawn in this figure.",
+   "Section 1"
+  ]
+ },
+ "frame_row": [
+  "m_gpio_cap frame",
+  "Module drawn in this figure.",
+  "Section 1"
+ ],
+ "frame_interfaces": [
+  "STRB",
+  "CCFG",
+  "CIN",
+  "CSTS",
+  "CDMA"
+ ],
+ "blocks": [
+  {
+   "key": "SSYN",
+   "label": [
+    "u_sync_strb",
+    "(m_vlsit_sync)"
+   ],
+   "width": 160,
+   "row": 0,
+   "col": 0,
+   "row_name": "u_sync_strb (m_vlsit_sync)",
+   "function": "Synchronizes the capture strobe to the register clock.",
+   "source": "Section 4.1"
+  },
+  {
+   "key": "EDG",
+   "label": [
+    "Strobe delay",
+    "(function)"
+   ],
+   "width": 140,
+   "row": 0,
+   "col": 1,
+   "row_name": "Strobe delay (function)",
+   "function": "Detects the selected strobe edge, runs the delay pipeline and flags a strobe that arrives while it is busy.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  },
+  {
+   "key": "FIFO",
+   "label": [
+    "Capture buffer",
+    "(function)"
+   ],
+   "width": 160,
+   "row": 1,
+   "col": 1,
+   "row_name": "Capture buffer (function)",
+   "function": "Stores captured words, counts the fill level and flags a write on a full buffer.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  },
+  {
+   "key": "HS",
+   "label": [
+    "u_hs_cap",
+    "(m_gpio_hs)"
+   ],
+   "width": 120,
+   "row": 1,
+   "col": 2,
+   "row_name": "u_hs_cap (m_gpio_hs)",
+   "function": "Raises the capture DMA request with the four-phase handshake and reports when the acknowledge arrives.",
+   "source": "Section 4.1"
+  }
+ ],
+ "connectors": [
+  {
+   "id": "SST",
+   "src": "SSYN",
+   "src_side": "R",
+   "dst": "EDG",
+   "dst_side": "L"
+  },
+  {
+   "id": "WE",
+   "src": "EDG",
+   "src_side": "B",
+   "dst": "FIFO",
+   "dst_side": "T"
+  },
+  {
+   "id": "PND",
+   "src": "FIFO",
+   "src_side": "R",
+   "dst": "HS",
+   "dst_side": "L"
+  }
+ ],
+ "externals": [
+  {
+   "id": "STRB",
+   "block": "SSYN",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "i_cap_strb"
+   ]
+  },
+  {
+   "id": "CCFG",
+   "block": "EDG",
+   "side": "T",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "CCFG",
+    "i_cap_en, i_cap_rise, i_cap_dly"
+   ]
+  },
+  {
+   "id": "CIN",
+   "block": "FIFO",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "CIN",
+    "i_cap_in, i_cap_pop"
+   ]
+  },
+  {
+   "id": "CSTS",
+   "block": "FIFO",
+   "side": "B",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "CSTS",
+    "o_cap_sts_*, o_cap_data, o_cap_ovf, o_cap_err"
+   ]
+  },
+  {
+   "id": "CDMA",
+   "block": "HS",
+   "side": "R",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "CDMA",
+    "*_dma_cap_*"
+   ]
+  }
+ ],
+ "nets": [],
+ "interfaces": [
+  {
+   "id": "STRB",
+   "name": "Capture strobe",
+   "category": "custom",
+   "active": "camera -> u_cap",
+   "signals": "i_cap_strb"
+  },
+  {
+   "id": "CCFG",
+   "name": "Capture control",
+   "category": "custom",
+   "active": "u_csr -> u_cap",
+   "signals": "i_cap_en, i_cap_rise, i_cap_dly"
+  },
+  {
+   "id": "CIN",
+   "name": "Capture data and pop",
+   "category": "custom",
+   "active": "u_ctrl, u_csr -> u_cap",
+   "signals": "i_cap_in, i_cap_pop, i_reg_wr_en, i_reg_wr_addr"
+  },
+  {
+   "id": "CSTS",
+   "name": "Capture status and errors",
+   "category": "custom",
+   "active": "u_cap -> u_csr, u_ctrl",
+   "signals": "o_cap_sts_req, o_cap_sts_empty, o_cap_sts_full, o_cap_sts_level, o_cap_data, o_cap_ovf, o_cap_err"
+  },
+  {
+   "id": "CDMA",
+   "name": "Capture DMA handshake",
+   "category": "handshake",
+   "active": "u_cap -> DMA",
+   "signals": "o_dma_cap_req, i_dma_cap_ack"
+  },
+  {
+   "id": "SST",
+   "name": "Synchronized strobe",
+   "category": "custom",
+   "active": "u_sync_strb -> Strobe delay",
+   "signals": "w_strb_sync"
+  },
+  {
+   "id": "WE",
+   "name": "Capture write",
+   "category": "custom",
+   "active": "Strobe delay -> Capture buffer",
+   "signals": "w_cap_we, w_cap_err"
+  },
+  {
+   "id": "PND",
+   "name": "Pending word and completion",
+   "category": "custom",
+   "active": "Capture buffer -> u_hs_cap",
+   "signals": "Capture buffer -> u_hs_cap: w_cap_pend; u_hs_cap -> Capture buffer: w_cap_done"
+  }
+ ],
+ "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances."
+}

@@ -49,7 +49,7 @@ if TASK.startswith("formal_"):
 sources = sorted((ROOT / "rtl").glob("*.sv"))
 mutations = {
     "mutant_fifo": (
-        "m_fpt_gpio_wrap.sv",
+        "m_gpio_wrap.sv",
         {
             "w_gpio_cap_wr & ~w_gpio_cap_full;":
                 "w_gpio_cap_wr & (~w_gpio_cap_full | w_gpio_dma_pop);",
@@ -59,19 +59,19 @@ mutations = {
         "CHECK_FAIL post-collision status",
     ),
     "mutant_ovr": (
-        "m_fpt_gpio_csr.sv",
+        "m_gpio_csr.sv",
         {"assign w_gpio_cap_sts_ovr_nxt = ":
          "assign w_gpio_cap_sts_ovr_nxt = (w_we_gpio_cap_sts && reg_wmask[1] && reg_wdata[1]) ? 1'b0 : "},
         "CHECK_FAIL overrun must win over concurrent W1C",
     ),
     "mutant_irq": (
-        "m_fpt_gpio_csr.sv",
+        "m_gpio_csr.sv",
         {"assign w_gpio_raw_int_intr0_nxt = ":
          "assign w_gpio_raw_int_intr0_nxt = (w_we_gpio_raw_int && reg_wmask[0] && reg_wdata[0]) ? 1'b0 : "},
         "CHECK_FAIL IRQ remains set while injection is active",
     ),
     "mutant_apb": (
-        "m_fpt_gpio_csr.sv",
+        "m_gpio_csr.sv",
         {"assign o_apb_pready = reg_pready;\n\n    end\n  endgenerate":
          "assign o_apb_pready = i_apb_psel && i_apb_penable;\n\n    end\n  endgenerate"},
         "CHECK_FAIL APB first ACCESS is wait",

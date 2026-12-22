@@ -1,0 +1,117 @@
+{
+  "schema": "vlsit-gate-groups/1",
+  "groups": [
+    {
+      "id": "G-01",
+      "root_cause": "capture-corner-rule",
+      "members": [
+        "F-009",
+        "F-010"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-02",
+      "root_cause": "dft-missing",
+      "members": [
+        "F-017"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-03",
+      "root_cause": "evidence-missing",
+      "members": [
+        "F-001",
+        "F-003",
+        "F-015",
+        "F-019"
+      ],
+      "severities": [
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "count": 4,
+      "merged": true
+    },
+    {
+      "id": "G-04",
+      "root_cause": "sdc-missing",
+      "members": [
+        "F-002"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-05",
+      "root_cause": "signoff-cell",
+      "members": [
+        "F-012"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-06",
+      "root_cause": "spec-text",
+      "members": [
+        "F-005",
+        "F-006",
+        "F-007",
+        "F-008",
+        "F-016"
+      ],
+      "severities": [
+        "Low",
+        "Medium"
+      ],
+      "count": 5,
+      "merged": true
+    },
+    {
+      "id": "G-07",
+      "root_cause": "spec-unbounded-timing",
+      "members": [
+        "F-004",
+        "F-011"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-08",
+      "root_cause": "specified-behaviour",
+      "members": [
+        "F-013",
+        "F-014",
+        "F-018"
+      ],
+      "severities": [
+        "Low"
+      ],
+      "count": 3,
+      "merged": true
+    }
+  ],
+  "count": 8
+}

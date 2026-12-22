@@ -33,7 +33,7 @@ VR = 'verification'                                         # plan, tests, model
 RR = 'sim/runs'                                             # run outputs
 CL = os.path.join(VR, 'closure')
 os.makedirs(CL, exist_ok=True)
-SPEC = os.path.join('spec', 'FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx')
+SPEC = os.path.join('spec', 'GPIO_HDS_legacy_v2.7.docx')
 
 
 def sha(path):
@@ -66,7 +66,7 @@ files += [(VR + '/tb/tb_gpio_replay.sv', 'verification'), (VR + '/tb/tb_csr_asyn
           (VR + '/tests/gen_vectors.py', 'verification'), (VR + '/tests/gen_events.py', 'verification'), (VR + '/scripts/run_sim.py', 'verification'),
           (VR + '/env/regs_description.json', 'configuration')]
 tool = 'Icarus Verilog (OSS CAD Suite)'
-manifest = {'schema_version': 2, 'source_root': os.path.relpath(IP, os.path.join(IP, CL)).replace(os.sep, '/'), 'top': 'm_fpt_gpio_wrap',
+manifest = {'schema_version': 2, 'source_root': os.path.relpath(IP, os.path.join(IP, CL)).replace(os.sep, '/'), 'top': 'm_gpio_wrap',
             'files': [{'path': p, 'sha256': sha(p), 'role': r} for p, r in files],
             'configurations': [{'id': c, 'parameters': {}, 'defines': {}, 'options': ['-g2012'], 'tool': tool} for c in configs]}
 dump('rtl_manifest.json', manifest)

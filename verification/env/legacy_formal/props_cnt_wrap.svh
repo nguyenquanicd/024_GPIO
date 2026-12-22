@@ -1,5 +1,5 @@
 // Formal property for the 32-bit edge counter of pin 0 (REQ-GPIO-018 wrap, REQ-GPIO-019 priority). Inserted into a copy of
-// m_fpt_gpio_wrap.sv by run_formal.py --props. Added 2026-11-24 after the testcase audit (mutant AU9: a counter that
+// m_gpio_wrap.sv by run_formal.py --props. Added 2026-11-24 after the testcase audit (mutant AU9: a counter that
 // saturates instead of wrapping survived every simulation test, because 2^32 events cannot be simulated).
 // Statement from HDS v2.6: "The counter is 32 bits and wraps from 0xFFFF_FFFF to 0" and "If a count event and a software
 // clear happen in the same cycle, the count event wins and the new value is old value + 1".

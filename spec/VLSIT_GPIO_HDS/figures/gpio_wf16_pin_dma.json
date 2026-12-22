@@ -1,0 +1,33 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p............."
+  },
+  {
+   "name": "w_lvl_apb[3]",
+   "wave": "1.0.10....10.."
+  },
+  {
+   "name": "o_dma_pin_req[0]",
+   "wave": "0..1...0....1."
+  },
+  {
+   "name": "i_dma_pin_ack[0]",
+   "wave": "0.....10......"
+  },
+  {
+   "name": "gpio_sraw.pd0_miss",
+   "wave": "0.....1......."
+  }
+ ],
+ "head": {
+  "text": "WF-016 Pin DMA channel 0 on falling edges of pin 3"
+ },
+ "foot": {
+  "text": "gpio_pdma_ctrl_0: en = 1, fall = 1, pin = 3; the edge in cycle 5 finds a pending request"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

@@ -1,5 +1,5 @@
 // Formal properties for the register bank (plan section 7): hardware priority and write-1-to-clear semantics.
-// Inserted into a copy of m_fpt_gpio_csr.sv (PARA_ASYNCHRONOUS = 0). REQ-GPIO-013 (RAW_INT), REQ-GPIO-019 (counter), REQ-GPIO-027 (OVR).
+// Inserted into a copy of m_gpio_csr.sv (PARA_ASYNCHRONOUS = 0). REQ-GPIO-013 (RAW_INT), REQ-GPIO-019 (counter), REQ-GPIO-027 (OVR).
   reg f_past_valid = 1'b0;
   always @(posedge i_clk_apb) f_past_valid <= 1'b1;
 

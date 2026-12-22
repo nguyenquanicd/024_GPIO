@@ -1,0 +1,85 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p..................."
+  },
+  {
+   "name": "i_clk_aon",
+   "wave": "p..................."
+  },
+  {
+   "name": "i_pad_in[0]",
+   "wave": "0.1.......0........."
+  },
+  {
+   "name": "w_lvl_aon[0]",
+   "wave": "0.....1.......0....."
+  },
+  {
+   "name": "w_lvl_apb[0]",
+   "wave": "0.......1.......0..."
+  },
+  {
+   "name": "w_evt[0]",
+   "wave": "0.......10......10.."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "0.........1..0......"
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0..........1.0......"
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x.........1..x......"
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x.........=..x......",
+    "data": [
+     "0x040"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x.........=..x......",
+    "data": [
+     "0x01"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0...........10......"
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "gpio_irq_raw.p0",
+    "wave": "0........1...0...1.."
+   },
+   {
+    "name": "o_int_pin[0]",
+    "wave": "0.........1...0...1."
+   },
+   {
+    "name": "o_int_gpio",
+    "wave": "0.........1...0...1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-004 Both-edge interrupt of pin 0 and its clear"
+ },
+ "foot": {
+  "text": "gpio_int_both[0] = 1, gpio_det_en[0] = 1, gpio_irq_en[0] = 1; clocks drawn at the same rate"
+ },
+ "config": {
+  "hscale": 1
+ }
+}

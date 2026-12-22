@@ -138,8 +138,8 @@ def main():
                    for name in ("iverilog", "vvp")}
     write_json(run / "invocation.json", {
         "argv": cmd, "cwd": str(ROOT), "timeout_seconds": 120, "seed": 1,
-        "configuration": {"cfg_default": {"dut": "m_fpt_gpio_wrap", "tests": list(CASES[:3])},
-                          "cfg_async_csr": {"dut": "m_fpt_gpio_csr", "PARA_ASYNCHRONOUS": 1,
+        "configuration": {"cfg_default": {"dut": "m_gpio_wrap", "tests": list(CASES[:3])},
+                          "cfg_async_csr": {"dut": "m_gpio_csr", "PARA_ASYNCHRONOUS": 1,
                                             "tests": [CASES[3]]}},
         "environment": {"PATH_prefix": [str(tool_bin), str(tool_bin.parent / "lib")],
                         "PYTHONDONTWRITEBYTECODE": "1", "TMP": str(scratch), "TEMP": str(scratch)},

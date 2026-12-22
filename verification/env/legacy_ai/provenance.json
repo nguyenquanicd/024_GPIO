@@ -15,7 +15,7 @@
   "sha256": "not recorded",
   "context_files": [
    {
-    "path": "spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.6.docx",
+    "path": "spec/GPIO_HDS_legacy_v2.6.docx",
     "sha256": "55c2e58ad0814fd4f584e9c3811faafb16f59dd2f42fb661d4fd24020e28c685"
    },
    {

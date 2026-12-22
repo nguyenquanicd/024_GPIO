@@ -23,7 +23,7 @@ module tb_gpio_replay;
   logic cap_strb = 1'b1, dma_ack = 1'b0, dma_req;
   logic [2:0] pprot = 3'b000;
 
-  m_fpt_gpio_wrap dut (
+  m_gpio_wrap dut (
     .i_gpio_osc_clk(osc), .i_gpio_osc_clk_rst_n(orst_n), .i_gpio_pclk(pclk), .i_gpio_pclk_rst_n(prst_n),
     .i_gpio_apb_paddr(paddr), .i_gpio_apb_penable(penable), .i_gpio_apb_pprot(pprot), .i_gpio_apb_psel(psel),
     .i_gpio_apb_pstrb(pstrb), .i_gpio_apb_pwdata(pwdata), .i_gpio_apb_pwrite(pwrite), .o_gpio_apb_prdata(prdata),

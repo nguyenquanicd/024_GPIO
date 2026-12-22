@@ -1,0 +1,49 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p..........."
+  },
+  {
+   "name": "i_rst_n_aon",
+   "wave": "0.1........."
+  },
+  {
+   "name": "i_rst_n_apb",
+   "wave": "0.1........."
+  },
+  {
+   "name": "i_pad_in[0]",
+   "wave": "1..........."
+  },
+  {
+   "name": "w_lvl_aon[0]",
+   "wave": "0......1...."
+  },
+  {
+   "name": "reg_aon_vld",
+   "wave": "0......1...."
+  },
+  {
+   "name": "w_lvl_apb[0]",
+   "wave": "0........1.."
+  },
+  {
+   "name": "w_vld_apb",
+   "wave": "0........1.."
+  },
+  {
+   "name": "gpio_irq_raw.p0",
+   "wave": "0..........."
+  }
+ ],
+ "head": {
+  "text": "WF-018 Reset release with a pad already high"
+ },
+ "foot": {
+  "text": "The first valid level loads the delayed copy without an event; clocks drawn at the same rate"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

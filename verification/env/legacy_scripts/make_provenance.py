@@ -38,7 +38,7 @@ prov = {
     'model': {'provider': 'Anthropic', 'id': 'claude-sonnet-5-5', 'version': 'session of 2026-11-21', 'temperature': 'not controlled', 'seed': 'not applicable'},
     'prompt': {'template_id': 'vlsit-verification-generator skill (SKILL.md, rule.md) and the session conversation', 'sha256': 'not recorded',
                'context_files': [
-                   {'path': 'spec/FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.7.docx', 'sha256': 'c29359a7e3c563234d92d8482fcef92d83c055cfa98ededb5bf97af6575bc768'},
+                   {'path': 'spec/GPIO_HDS_legacy_v2.7.docx', 'sha256': 'c29359a7e3c563234d92d8482fcef92d83c055cfa98ededb5bf97af6575bc768'},
                    {'path': VR + '/env/regs_description.json', 'sha256': hashlib.sha256(open(VR + '/env/regs_description.json', 'rb').read()).hexdigest()}],
                'spec_ids': ['REQ-GPIO-001..033'], 'protocol_clauses': ['APB 3.1', 'APB 3.2', 'APB 3.3', 'APB 3.4']},
     'tool_runs': [

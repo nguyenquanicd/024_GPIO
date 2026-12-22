@@ -1,0 +1,38 @@
+requirement,rql_module,rtl_location,test_or_property,status,comment
+REQ-GPIO-001,m_gpio_csr,rtl/m_gpio_csr.sv:492,t_apb_timing;a_apb_timing,match,RTL read RI-02; c008 log absent (F-001)
+REQ-GPIO-002,m_gpio_csr,rtl/m_gpio_csr.sv:535,t_apb_strobe,match,RI-03; c008 log absent (F-001)
+REQ-GPIO-003,m_gpio_csr,rtl/m_gpio_csr.sv:367,t_apb_unmapped;t_apb_alias_high,match,full 16-bit compare RI-03
+REQ-GPIO-004,m_gpio_csr;m_gpio_wrap,rtl/m_gpio_wrap.sv:176,t_apb_pslverr_pprot,match,tie-offs; formal part never written (vplan implemented)
+REQ-GPIO-005,m_gpio_csr,rtl/m_gpio_csr.sv:1085,t_apb_prdata_hold,match,RI-02
+REQ-GPIO-006,m_gpio_csr,rtl/m_gpio_csr.sv:538,t_reg_reset_reserved;t_reg_map_generated;a_reg_reset,match,RI-14
+REQ-GPIO-007,m_gpio_wrap,rtl/m_gpio_wrap.sv:178,t_version,match,0x0001_0001
+REQ-GPIO-008,m_gpio_csr;m_gpio_misc,rtl/m_gpio_csr.sv:547,t_pad_out_oe,match,RI-04; OE polarity TBD (F-008)
+REQ-GPIO-009,m_gpio_misc,rtl/m_gpio_misc.sv:79,t_gpio_in_path,match,RI-05
+REQ-GPIO-010,m_gpio_misc,rtl/m_gpio_misc.sv:107,t_event_filter_pulse,not specified,OSC/PCLK ratio TBD; F-004 PB-01
+REQ-GPIO-011,m_gpio_misc,rtl/m_gpio_misc.sv:133,t_event_latency,not specified,latency matches; validity depends on clock ratio F-004
+REQ-GPIO-012,m_gpio_misc,rtl/m_gpio_misc.sv:182,t_int_modes,mismatch,spec 6.5 table vs 6.3 and RTL; F-005
+REQ-GPIO-013,m_gpio_csr;m_gpio_misc,rtl/m_gpio_csr.sv:604,t_raw_int_race;a_raw_int_hw_priority,match,RI-08
+REQ-GPIO-014,m_gpio_misc;m_gpio_int,rtl/m_gpio_misc.sv:210,t_int_mask;a_int_out,match,RI-09
+REQ-GPIO-015,m_gpio_misc,rtl/m_gpio_misc.sv:204,t_int_inject,match,RI-08
+REQ-GPIO-016,m_gpio_misc,rtl/m_gpio_misc.sv:186,t_int_level,match,RI-08
+REQ-GPIO-017,m_gpio_int,rtl/m_gpio_int.sv:8,t_wake_alias,match,RI-09
+REQ-GPIO-018,m_gpio_misc;m_gpio_csr,rtl/m_gpio_misc.sv:194,t_cnt_basic;t_cnt_upper_bytes;props_cnt_wrap,match,RI-10; prove log absent (F-001)
+REQ-GPIO-019,m_gpio_csr,rtl/m_gpio_csr.sv:852,t_cnt_clear_race,match,specified clear-lost rule; usability F-013 PB-06
+REQ-GPIO-020,m_gpio_misc,rtl/m_gpio_misc.sv:168,t_reset_event;a_reset_event,match,RI-07
+REQ-GPIO-021,m_gpio_misc,rtl/m_gpio_misc.sv:123,t_osc_reset_only;feature_osc_reset_no_false_event,match,RI-07; PCLK-only reset unspecified F-016
+REQ-GPIO-022,m_gpio_csr;m_gpio_wrap,rtl/m_gpio_csr.sv:588,t_reg_reset_reserved;t_combined_reset_in_flight;a_reset_state,mismatch,spec 6.2 says all 0; F-007
+REQ-GPIO-023,m_gpio_csr,rtl/m_gpio_csr.sv:389,feature_async_csr;a_async_pready,not verified,unsupported mode; basic test only F-015
+REQ-GPIO-024,m_gpio_wrap,rtl/m_gpio_wrap.sv:429,t_cap_stream;tb_feature_pixel_stream,match,RI-11; strobe phase limit F-011 PB-04
+REQ-GPIO-025,m_gpio_wrap,rtl/m_gpio_wrap.sv:446,t_cap_dly;tb_feature_dly,not specified,DLY change during EN unspecified; F-009 PB-02
+REQ-GPIO-026,m_gpio_wrap,rtl/m_gpio_wrap.sv:451,t_cap_fifo_full;tb_feature_overrun,match,RI-12; F-014 PB-05 specified behaviour
+REQ-GPIO-027,m_gpio_csr,rtl/m_gpio_csr.sv:821,t_ovr_w1c_race,match,RI-12
+REQ-GPIO-028,m_gpio_wrap,rtl/m_gpio_wrap.sv:465,t_cap_abort;t_cap_disable_pipe,not specified,request withdrawn without ack; F-010 PB-03
+REQ-GPIO-029,m_gpio_wrap,rtl/m_gpio_wrap.sv:485,t_dma_4phase;a_dma_4phase;a_req_rise_ack_low,match,RI-13
+REQ-GPIO-030,m_gpio_wrap,rtl/m_gpio_wrap.sv:453,t_dma_pop_ack,match,RI-13
+REQ-GPIO-031,m_gpio_csr,rtl/m_gpio_csr.sv:837,t_cap_regs,match,RI-12
+REQ-GPIO-032,m_gpio_wrap,rtl/m_gpio_wrap.sv:457,t_dma_stall_stream,match,RI-12
+REQ-GPIO-033,m_gpio_wrap,rtl/m_gpio_wrap.sv:417,t_cap_enable_levels;tb_feature_default_idle,match,RI-11
+PROTO-APB-3.1,m_gpio_csr,rtl/m_gpio_csr.sv:315,t_apb_proto_random,match,RI-02
+PROTO-APB-3.2,m_gpio_csr,rtl/m_gpio_csr.sv:343,t_apb_proto_random,match,RI-03
+PROTO-APB-3.3,m_gpio_csr,rtl/m_gpio_csr.sv:516,t_apb_proto_random,match,RI-02
+PROTO-APB-3.4,m_gpio_csr,rtl/m_gpio_csr.sv:364,t_apb_proto_random,match,RI-03

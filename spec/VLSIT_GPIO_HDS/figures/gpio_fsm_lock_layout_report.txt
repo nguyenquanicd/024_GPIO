@@ -1,0 +1,16 @@
+FSM: lock
+STATES: 2, TRANSITIONS: 4
+GLOBAL CONTROLS: 0 (notation panel; exact guards in CONDITION_MAPPING)
+RESET ENTRY: 1, CONTINUATION ENTRIES: 0
+LAYOUT: flow-tb-snake-2-g100
+CROSSINGS: 0
+CONNECTOR CONFLICTS: 0 (minimum clearance 50 px)
+LABEL CONFLICTS: 0
+MAX LABEL DISTANCE: 118.5 px (maximum 120 px)
+NODE HITS: 0
+BENDS: 7
+MINIMUM GAP: 140.0 px (minimum 100 px)
+TEXT FIT: PASS (worst fill ratio 0.72)
+DISTRIBUTION: PASS (1 x-centers, 2 y-centers)
+PAGE: 362 x 439 px
+RESULT: PASS

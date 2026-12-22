@@ -8,9 +8,9 @@ The readable plan for gate G0 (R-245). `vplan.csv` holds the machine-checked tra
 |---|---|
 | Project / artifact / version | VLSIT_OPEN_IP_CORE / 024_GPIO GPIO IP (8 pins, APB4, event filter, interrupts, edge counters, pixel capture FIFO and DMA request) / release 2.5 |
 | Level | block (standalone IP; R-261) |
-| Specification | `FTEL_CDC_IP_GPIO_Hardware_Design_Specification_v2.5.docx` (replaced by v2.6 on 2026-11-23, text only; see review/GPIO_change_and_review_record.md section 12), release 2.5, SHA-256 `740417b303ac4652f498e834bb4ceba9b52cb2fbb884f74cb5aafb80dfd7ac32`; register description `change_dma/GPIO_CSR_modified.xlsx`; change decisions in `change_dma/rtl_ip_report.md` sections 8 and 9.5 |
+| Specification | `GPIO_HDS_legacy_v2.5.docx` (replaced by v2.6 on 2026-11-23, text only; see review/GPIO_change_and_review_record.md section 12), release 2.5, SHA-256 `740417b303ac4652f498e834bb4ceba9b52cb2fbb884f74cb5aafb80dfd7ac32`; register description `change_dma/GPIO_CSR_modified.xlsx`; change decisions in `change_dma/rtl_ip_report.md` sections 8 and 9.5 |
 | Protocol standards | AMBA APB Protocol Specification, Arm IHI 0024 Issue D (APB4 subset), converted copy in the skill `vlsit-asic-ip-microspec` reference/md_doc |
-| RTL baseline | top `m_fpt_gpio_wrap`; 6 files in `024_GPIO/rtl` (hashes recorded at snapshot time, step 4b); CSR also as `m_fpt_gpio_csr` with PARA_ASYNCHRONOUS = 1 |
+| RTL baseline | top `m_gpio_wrap`; 6 files in `024_GPIO/rtl` (hashes recorded at snapshot time, step 4b); CSR also as `m_gpio_csr` with PARA_ASYNCHRONOUS = 1 |
 | Machine-readable plan | `verification/plan/vplan.csv`, `requirements.txt`, `requirements_text.md`, `functional_matrix.md` |
 | Author / reviewer | AI-generated draft (Claude), reviewer: to be named / to be named |
 | G0 decision | approved, the user of the session, 2026-11-21 ("Approve G0, làm như đề xuất"); name not supplied |
@@ -23,8 +23,8 @@ Independence note (R-103, R-232): release 2.5 of the specification was written i
 
 | Config ID | Parameters and defines | Why it is in scope |
 |---|---|---|
-| cfg_default | `m_fpt_gpio_wrap` as shipped (CSR PARA_ASYNCHRONOUS = 0, library cells as RTL models, no FPT_SIGNOFF) | the product configuration |
-| cfg_async_csr | `m_fpt_gpio_csr` alone with PARA_ASYNCHRONOUS = 1 | fix of BUG-001; the wrapper does not use this mode, so only the CSR is verified |
+| cfg_default | `m_gpio_wrap` as shipped (CSR PARA_ASYNCHRONOUS = 0, library cells as RTL models, no GPIO_SIGNOFF) | the product configuration |
+| cfg_async_csr | `m_gpio_csr` alone with PARA_ASYNCHRONOUS = 1 | fix of BUG-001; the wrapper does not use this mode, so only the CSR is verified |
 
 ### 2.2 Out of scope
 
@@ -32,7 +32,7 @@ Independence note (R-103, R-232): release 2.5 of the specification was written i
 |---|---|---|---|
 | Pad cell, pad wrapper, pad polarity of o_gpio_pad_oe | outside the IP; polarity is [TBD] in the specification | SoC pad verification | to be named |
 | SoC DMA, mux, camera device, FU3 | outside the IP; SoC specification not edited | SoC level | to be named |
-| Gate-level, timing, CDC and RDC sign-off, FPT_SIGNOFF library cell netlist | other flows | CDC/RDC/SDC reviews, synthesis flow | to be named |
+| Gate-level, timing, CDC and RDC sign-off, GPIO_SIGNOFF library cell netlist | other flows | CDC/RDC/SDC reviews, synthesis flow | to be named |
 | Code coverage (line, branch, toggle, FSM) | no working coverage tool on this machine (Q-002 decision) | reported as not measured | to be named |
 | Pixel clock, PCLK frequency and DMA latency of the SoC (ASM-4) | numbers are not specified (TBD) | SoC integration; plan uses the rule 5 PCLK + ack latency per pixel | to be named |
 
@@ -89,7 +89,7 @@ Batch-vector architecture for a block without a qualified VIP (reference/vlsit_l
 gpio_model.py (independent, from the spec)  --writes-->  vectors/<test>_<seed>.hex  +  expected/<test>_<seed>.trace
                                                               |                                |
 tb_gpio_replay.sv (Icarus)                                   v                                |
-  env_clk_rst (PCLK, OSC ratio, async resets) --------------> DUT m_fpt_gpio_wrap             |
+  env_clk_rst (PCLK, OSC ratio, async resets) --------------> DUT m_gpio_wrap             |
   env_apb_master_bfm  --APB--> DUT ... DUT --APB read data--> mon_apb (passive) --> trace     |
   env_pad_bfm  --i_gpio_pad_in--> DUT  ... DUT --pad_out/oe/int/wake--> mon_out (passive) --> trace
   env_camera_bfm --i_gpio_cap_strb--> DUT                                                     |

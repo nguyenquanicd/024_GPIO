@@ -1,0 +1,243 @@
+{
+  "spec": "gpio_spec_v2.7.md",
+  "front_matter": {},
+  "sections": [
+    {
+      "level": 2,
+      "title": "Introduction",
+      "chars": 1103,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Compliances",
+      "chars": 3396,
+      "tables": 1,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": [
+        "2 bits"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Clock",
+      "chars": 426,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "RESET",
+      "chars": 902,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "GPIO Input and Direction",
+      "chars": 1464,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "GPIO Output and Pad Configuration",
+      "chars": 307,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Interrupt and Power Event",
+      "chars": 1218,
+      "tables": 1,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Edge Counter",
+      "chars": 944,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": [
+        "32 bits"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Pixel Capture and DMA Request",
+      "chars": 3337,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": [
+        "8 bits"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "APB Behavior",
+      "chars": 1012,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "APB Interface",
+      "chars": 797,
+      "tables": 1,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "GPIO, Interrupt Interface",
+      "chars": 1142,
+      "tables": 1,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Register Symbol",
+      "chars": 341,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Register Table",
+      "chars": 1431,
+      "tables": 1,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": [
+        "2 bits"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Register Fields",
+      "chars": 2254,
+      "tables": 1,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": [
+        "32 bits"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Initial Sequence",
+      "chars": 620,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Interrupt Sequence",
+      "chars": 565,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Edge Counter Sequence",
+      "chars": 295,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    },
+    {
+      "level": 2,
+      "title": "Pixel Capture Sequence",
+      "chars": 1055,
+      "tables": 0,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": [
+        "8 bits"
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Primitive Modules",
+      "chars": 2144,
+      "tables": 4,
+      "req_ids": [],
+      "tests": [],
+      "properties": [],
+      "quantified": []
+    }
+  ],
+  "requirements": {},
+  "traceability": {},
+  "requirement_areas": {},
+  "open_items": [],
+  "decisions": [],
+  "tests": [],
+  "properties": [],
+  "quantified_claims": [
+    "2 bits",
+    "32 bits",
+    "8 bits"
+  ],
+  "coverage": {
+    "requirements": 0,
+    "tests": 0,
+    "properties": 0,
+    "requirements_without_test": [],
+    "requirements_without_verification": []
+  },
+  "counts": {
+    "sections": 20,
+    "tables": 10,
+    "open_items": 0,
+    "decisions": 0
+  }
+}

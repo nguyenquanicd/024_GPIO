@@ -26,17 +26,17 @@ if not shutil.which('sby'):
     print('NOT RUN: sby not found')
     sys.exit(2)
 os.makedirs(a.work, exist_ok=True)
-files = ['m_fpt_lib_dff_rising_edge_async_reset_n.sv', 'm_fpt_lib_sync_rising_edge_async_reset_n.sv', 'm_fpt_gpio_misc.sv',
-         'm_fpt_gpio_int.sv', 'm_fpt_gpio_csr.sv', 'm_fpt_gpio_wrap.sv']
+files = ['m_lib_dff_rising_edge_async_reset_n.sv', 'm_lib_sync_rising_edge_async_reset_n.sv', 'm_gpio_misc.sv',
+         'm_gpio_int.sv', 'm_gpio_csr.sv', 'm_gpio_wrap.sv']
 for f in files:
     shutil.copy(os.path.join(a.rtl, f), os.path.join(a.work, f))
 shutil.copy(a.props, os.path.join(a.work, 'props.svh'))
-p = os.path.join(a.work, 'm_fpt_gpio_wrap.sv')
+p = os.path.join(a.work, 'm_gpio_wrap.sv')
 s = open(p, encoding='utf-8').read()
-s = s.replace('endmodule : m_fpt_gpio_wrap', '`ifdef FORMAL\n`include "props.svh"\n`endif\nendmodule : m_fpt_gpio_wrap')
+s = s.replace('endmodule : m_gpio_wrap', '`ifdef FORMAL\n`include "props.svh"\n`endif\nendmodule : m_gpio_wrap')
 open(p, 'w', encoding='utf-8', newline='\n').write(s)
 sby = '[options]\nmode %s\ndepth %d\nmulticlock on\n\n[engines]\nsmtbmc z3\n\n[script]\n' % (a.task, a.depth)
-sby += 'read_verilog -sv -formal -DFORMAL ' + ('-D%s ' % a.define if a.define else '') + ' '.join(files) + '\nprep -top m_fpt_gpio_wrap\n\n[files]\n' + '\n'.join(files) + '\nprops.svh\n'
+sby += 'read_verilog -sv -formal -DFORMAL ' + ('-D%s ' % a.define if a.define else '') + ' '.join(files) + '\nprep -top m_gpio_wrap\n\n[files]\n' + '\n'.join(files) + '\nprops.svh\n'
 open(os.path.join(a.work, 'job.sby'), 'w', encoding='utf-8', newline='\n').write(sby)
 r = subprocess.run(['sby', '-f', '-d', 'run_' + a.task, 'job.sby'], cwd=a.work, capture_output=True, text=True)
 out = r.stdout + r.stderr

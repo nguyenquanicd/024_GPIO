@@ -1,0 +1,322 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M01_aon_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 120,
+    "gap_v": 100,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "AON",
+      "(m_gpio_aon)"
+    ],
+    "block_label": [
+      "AON",
+      "(m_gpio_aon)"
+    ],
+    "block_row": [
+      "m_gpio_aon",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_aon frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "PADI",
+    "ACFG",
+    "CREQ",
+    "LVL",
+    "WSTS",
+    "CACK"
+  ],
+  "blocks": [
+    {
+      "key": "PSYN",
+      "label": [
+        "u_sync_pad",
+        "(m_vlsit_sync)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 0,
+      "row_name": "u_sync_pad (m_vlsit_sync)",
+      "function": "Two-flop synchronizer per pin from the pad to the always-on clock.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "GLF",
+      "label": [
+        "Glitch filter",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Glitch filter (function)",
+      "function": "Accepts a new level when two consecutive synchronized samples are equal; holds the valid flag after reset.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "DBN",
+      "label": [
+        "Debounce",
+        "(function)"
+      ],
+      "width": 120,
+      "row": 0,
+      "col": 2,
+      "row_name": "Debounce (function)",
+      "function": "Shared tick prescaler and a stable-length counter per pin; passes the filtered level unchanged when disabled.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "CSYN",
+      "label": [
+        "u_sync_cfg",
+        "(m_vlsit_sync)"
+      ],
+      "width": 160,
+      "row": 1,
+      "col": 0,
+      "row_name": "u_sync_cfg (m_vlsit_sync)",
+      "function": "Synchronizes the quasi-static settings and the clear request toggle to the always-on clock.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "CLR",
+      "label": [
+        "Clear handshake",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 1,
+      "col": 1,
+      "row_name": "Clear handshake (function)",
+      "function": "Turns a change of the synchronized request toggle into one clear pulse with the bundled mask and returns the acknowledge toggle.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "WAKE",
+      "label": [
+        "Wake detector",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 2,
+      "row_name": "Wake detector (function)",
+      "function": "Detects the selected edges of enabled pins, keeps the sticky wake status and drives the wake-up request.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "PSY",
+      "src": "PSYN",
+      "src_side": "R",
+      "dst": "GLF",
+      "dst_side": "L"
+    },
+    {
+      "id": "FLT",
+      "src": "GLF",
+      "src_side": "R",
+      "dst": "DBN",
+      "dst_side": "L"
+    },
+    {
+      "id": "DBL",
+      "src": "DBN",
+      "src_side": "B",
+      "dst": "WAKE",
+      "dst_side": "T"
+    },
+    {
+      "id": "CTG",
+      "src": "CSYN",
+      "src_side": "R",
+      "dst": "CLR",
+      "dst_side": "L"
+    },
+    {
+      "id": "CMSK",
+      "src": "CLR",
+      "src_side": "R",
+      "dst": "WAKE",
+      "dst_side": "L"
+    },
+    {
+      "id": "SCFG",
+      "src": "CSYN",
+      "src_side": "T",
+      "dst": "GLF",
+      "dst_side": "B"
+    }
+  ],
+  "externals": [
+    {
+      "id": "PADI",
+      "block": "PSYN",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "i_pad_in"
+      ]
+    },
+    {
+      "id": "ACFG",
+      "block": "CSYN",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "ACFG",
+        "i_dbnc_*, i_wake_*"
+      ]
+    },
+    {
+      "id": "CREQ",
+      "block": "CSYN",
+      "side": "L",
+      "dir": "in",
+      "pos": 1,
+      "text": [
+        "CREQ",
+        "i_clr_req_tgl, i_clr_mask"
+      ]
+    },
+    {
+      "id": "LVL",
+      "block": "DBN",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "LVL",
+        "o_lvl_aon"
+      ]
+    },
+    {
+      "id": "WSTS",
+      "block": "WAKE",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "WSTS",
+        "o_int_wake"
+      ]
+    },
+    {
+      "id": "CACK",
+      "block": "CLR",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "o_clr_ack_tgl"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "PADI",
+      "name": "Pad inputs",
+      "category": "custom",
+      "active": "pad ring -> u_aon",
+      "signals": "i_pad_in"
+    },
+    {
+      "id": "ACFG",
+      "name": "Always-on settings",
+      "category": "custom",
+      "active": "u_csr -> u_aon",
+      "signals": "i_dbnc_en, i_dbnc_presc, i_dbnc_len, i_wake_en, i_wake_fall, i_wake_both"
+    },
+    {
+      "id": "CREQ",
+      "name": "Wake clear request",
+      "category": "custom",
+      "active": "u_ctrl -> u_aon",
+      "signals": "i_clr_req_tgl, i_clr_mask"
+    },
+    {
+      "id": "LVL",
+      "name": "Filtered levels",
+      "category": "custom",
+      "active": "u_aon -> u_ctrl",
+      "signals": "o_lvl_aon, o_vld_aon"
+    },
+    {
+      "id": "WSTS",
+      "name": "Wake status and request",
+      "category": "custom",
+      "active": "u_aon -> u_ctrl, power controller",
+      "signals": "o_wake_sts, o_int_wake"
+    },
+    {
+      "id": "CACK",
+      "name": "Wake clear acknowledge",
+      "category": "custom",
+      "active": "u_aon -> u_ctrl",
+      "signals": "o_clr_ack_tgl"
+    },
+    {
+      "id": "PSY",
+      "name": "Synchronized pad levels",
+      "category": "custom",
+      "active": "u_sync_pad -> Glitch filter",
+      "signals": "w_pad_sync"
+    },
+    {
+      "id": "FLT",
+      "name": "Filtered levels",
+      "category": "custom",
+      "active": "Glitch filter -> Debounce",
+      "signals": "w_lvl_flt, reg_vld"
+    },
+    {
+      "id": "DBL",
+      "name": "Debounced levels",
+      "category": "custom",
+      "active": "Debounce -> Wake detector",
+      "signals": "w_lvl_dbnc, reg_vld"
+    },
+    {
+      "id": "SCFG",
+      "name": "Synchronized settings",
+      "category": "custom",
+      "active": "u_sync_cfg -> Glitch filter, Debounce, Wake detector",
+      "signals": "w_dbnc_en_s, w_dbnc_presc_s, w_dbnc_len_s, w_wake_en_s, w_wake_fall_s, w_wake_both_s"
+    },
+    {
+      "id": "CTG",
+      "name": "Synchronized request toggle",
+      "category": "custom",
+      "active": "u_sync_cfg -> Clear handshake",
+      "signals": "w_clr_req_tgl_s"
+    },
+    {
+      "id": "CMSK",
+      "name": "Clear pulse",
+      "category": "custom",
+      "active": "Clear handshake -> Wake detector",
+      "signals": "w_wake_clr, w_wake_clr_mask"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

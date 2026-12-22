@@ -1,0 +1,1369 @@
+{
+  "folder": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl",
+  "files": [
+    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_csr.sv",
+    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_int.sv",
+    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_misc.sv",
+    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_wrap.sv",
+    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_dff_rising_edge_async_reset_n.sv",
+    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_sync_rising_edge_async_reset_n.sv"
+  ],
+  "modules": [
+    {
+      "name": "m_gpio_csr",
+      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_csr.sv",
+      "line": 15,
+      "ports": [
+        {
+          "name": "i_clk_apb",
+          "direction": "input",
+          "width": "1",
+          "line": 48
+        },
+        {
+          "name": "i_rst_n_apb",
+          "direction": "input",
+          "width": "1",
+          "line": 49
+        },
+        {
+          "name": "i_clk_reg",
+          "direction": "input",
+          "width": "1",
+          "line": 52
+        },
+        {
+          "name": "i_rst_n_reg",
+          "direction": "input",
+          "width": "1",
+          "line": 53
+        },
+        {
+          "name": "i_apb_psel",
+          "direction": "input",
+          "width": "1",
+          "line": 56
+        },
+        {
+          "name": "i_apb_penable",
+          "direction": "input",
+          "width": "1",
+          "line": 57
+        },
+        {
+          "name": "i_apb_pwrite",
+          "direction": "input",
+          "width": "1",
+          "line": 58
+        },
+        {
+          "name": "i_apb_paddr",
+          "direction": "input",
+          "width": "LPARA_ADDR_W-1 - 0 + 1",
+          "line": 59
+        },
+        {
+          "name": "i_apb_pwdata",
+          "direction": "input",
+          "width": "LPARA_DATA_W-1 - 0 + 1",
+          "line": 60
+        },
+        {
+          "name": "i_apb_pstrb",
+          "direction": "input",
+          "width": "LPARA_STRB_W-1 - 0 + 1",
+          "line": 61
+        },
+        {
+          "name": "i_apb_pprot",
+          "direction": "input",
+          "width": "3",
+          "line": 63
+        },
+        {
+          "name": "o_apb_pready",
+          "direction": "output",
+          "width": "1",
+          "line": 65
+        },
+        {
+          "name": "o_apb_pslverr",
+          "direction": "output",
+          "width": "1",
+          "line": 66
+        },
+        {
+          "name": "o_apb_prdata",
+          "direction": "output",
+          "width": "LPARA_DATA_W-1 - 0 + 1",
+          "line": 67
+        },
+        {
+          "name": "i_protect_en",
+          "direction": "input",
+          "width": "1",
+          "line": 70
+        },
+        {
+          "name": "i_slverr_en",
+          "direction": "input",
+          "width": "1",
+          "line": 71
+        },
+        {
+          "name": "i_gpio_version_major",
+          "direction": "input",
+          "width": "16",
+          "line": 74
+        },
+        {
+          "name": "i_gpio_version_minor",
+          "direction": "input",
+          "width": "16",
+          "line": 75
+        },
+        {
+          "name": "o_gpio_oe_en",
+          "direction": "output",
+          "width": "8",
+          "line": 78
+        },
+        {
+          "name": "o_gpio_out_out",
+          "direction": "output",
+          "width": "8",
+          "line": 81
+        },
+        {
+          "name": "i_gpio_in_in",
+          "direction": "input",
+          "width": "8",
+          "line": 84
+        },
+        {
+          "name": "o_gpio_ctl_sync_en",
+          "direction": "output",
+          "width": "8",
+          "line": 87
+        },
+        {
+          "name": "o_gpio_raw_int_intr7",
+          "direction": "output",
+          "width": "1",
+          "line": 90
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr7",
+          "direction": "input",
+          "width": "1",
+          "line": 91
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr7",
+          "direction": "input",
+          "width": "1",
+          "line": 92
+        },
+        {
+          "name": "o_gpio_raw_int_intr6",
+          "direction": "output",
+          "width": "1",
+          "line": 93
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr6",
+          "direction": "input",
+          "width": "1",
+          "line": 94
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr6",
+          "direction": "input",
+          "width": "1",
+          "line": 95
+        },
+        {
+          "name": "o_gpio_raw_int_intr5",
+          "direction": "output",
+          "width": "1",
+          "line": 96
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr5",
+          "direction": "input",
+          "width": "1",
+          "line": 97
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr5",
+          "direction": "input",
+          "width": "1",
+          "line": 98
+        },
+        {
+          "name": "o_gpio_raw_int_intr4",
+          "direction": "output",
+          "width": "1",
+          "line": 99
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr4",
+          "direction": "input",
+          "width": "1",
+          "line": 100
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr4",
+          "direction": "input",
+          "width": "1",
+          "line": 101
+        },
+        {
+          "name": "o_gpio_raw_int_intr3",
+          "direction": "output",
+          "width": "1",
+          "line": 102
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr3",
+          "direction": "input",
+          "width": "1",
+          "line": 103
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr3",
+          "direction": "input",
+          "width": "1",
+          "line": 104
+        },
+        {
+          "name": "o_gpio_raw_int_intr2",
+          "direction": "output",
+          "width": "1",
+          "line": 105
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr2",
+          "direction": "input",
+          "width": "1",
+          "line": 106
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr2",
+          "direction": "input",
+          "width": "1",
+          "line": 107
+        },
+        {
+          "name": "o_gpio_raw_int_intr1",
+          "direction": "output",
+          "width": "1",
+          "line": 108
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr1",
+          "direction": "input",
+          "width": "1",
+          "line": 109
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr1",
+          "direction": "input",
+          "width": "1",
+          "line": 110
+        },
+        {
+          "name": "o_gpio_raw_int_intr0",
+          "direction": "output",
+          "width": "1",
+          "line": 111
+        },
+        {
+          "name": "i_hw_wdata_gpio_raw_int_intr0",
+          "direction": "input",
+          "width": "1",
+          "line": 112
+        },
+        {
+          "name": "i_hw_we_gpio_raw_int_intr0",
+          "direction": "input",
+          "width": "1",
+          "line": 113
+        },
+        {
+          "name": "i_gpio_int_sta_intr_a",
+          "direction": "input",
+          "width": "8",
+          "line": 116
+        },
+        {
+          "name": "o_gpio_int_en_intr_a",
+          "direction": "output",
+          "width": "8",
+          "line": 119
+        },
+        {
+          "name": "o_gpio_int_inj_intr_a",
+          "direction": "output",
+          "width": "8",
+          "line": 122
+        },
+        {
+          "name": "o_gpio_int_mode_mode",
+          "direction": "output",
+          "width": "16",
+          "line": 125
+        },
+        {
+          "name": "o_gpio_cnt_en_en",
+          "direction": "output",
+          "width": "8",
+          "line": 128
+        },
+        {
+          "name": "o_gpio_cnt_fall_fall",
+          "direction": "output",
+          "width": "8",
+          "line": 131
+        },
+        {
+          "name": "o_gpio_cap_ctl_dly",
+          "direction": "output",
+          "width": "2",
+          "line": 134
+        },
+        {
+          "name": "o_gpio_cap_ctl_en",
+          "direction": "output",
+          "width": "1",
+          "line": 135
+        },
+        {
+          "name": "i_gpio_cap_sts_full",
+          "direction": "input",
+          "width": "1",
+          "line": 138
+        },
+        {
+          "name": "i_gpio_cap_sts_empty",
+          "direction": "input",
+          "width": "1",
+          "line": 139
+        },
+        {
+          "name": "o_gpio_cap_sts_ovr",
+          "direction": "output",
+          "width": "1",
+          "line": 140
+        },
+        {
+          "name": "i_hw_wdata_gpio_cap_sts_ovr",
+          "direction": "input",
+          "width": "1",
+          "line": 141
+        },
+        {
+          "name": "i_hw_we_gpio_cap_sts_ovr",
+          "direction": "input",
+          "width": "1",
+          "line": 142
+        },
+        {
+          "name": "i_gpio_cap_sts_req",
+          "direction": "input",
+          "width": "1",
+          "line": 143
+        },
+        {
+          "name": "i_gpio_cap_data_data",
+          "direction": "input",
+          "width": "8",
+          "line": 146
+        },
+        {
+          "name": "o_gpio_edge_count_0_count",
+          "direction": "output",
+          "width": "32",
+          "line": 149
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_0_count",
+          "direction": "input",
+          "width": "32",
+          "line": 150
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_0_count",
+          "direction": "input",
+          "width": "1",
+          "line": 151
+        },
+        {
+          "name": "o_gpio_edge_count_1_count",
+          "direction": "output",
+          "width": "32",
+          "line": 154
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_1_count",
+          "direction": "input",
+          "width": "32",
+          "line": 155
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_1_count",
+          "direction": "input",
+          "width": "1",
+          "line": 156
+        },
+        {
+          "name": "o_gpio_edge_count_2_count",
+          "direction": "output",
+          "width": "32",
+          "line": 159
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_2_count",
+          "direction": "input",
+          "width": "32",
+          "line": 160
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_2_count",
+          "direction": "input",
+          "width": "1",
+          "line": 161
+        },
+        {
+          "name": "o_gpio_edge_count_3_count",
+          "direction": "output",
+          "width": "32",
+          "line": 164
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_3_count",
+          "direction": "input",
+          "width": "32",
+          "line": 165
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_3_count",
+          "direction": "input",
+          "width": "1",
+          "line": 166
+        },
+        {
+          "name": "o_gpio_edge_count_4_count",
+          "direction": "output",
+          "width": "32",
+          "line": 169
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_4_count",
+          "direction": "input",
+          "width": "32",
+          "line": 170
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_4_count",
+          "direction": "input",
+          "width": "1",
+          "line": 171
+        },
+        {
+          "name": "o_gpio_edge_count_5_count",
+          "direction": "output",
+          "width": "32",
+          "line": 174
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_5_count",
+          "direction": "input",
+          "width": "32",
+          "line": 175
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_5_count",
+          "direction": "input",
+          "width": "1",
+          "line": 176
+        },
+        {
+          "name": "o_gpio_edge_count_6_count",
+          "direction": "output",
+          "width": "32",
+          "line": 179
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_6_count",
+          "direction": "input",
+          "width": "32",
+          "line": 180
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_6_count",
+          "direction": "input",
+          "width": "1",
+          "line": 181
+        },
+        {
+          "name": "o_gpio_edge_count_7_count",
+          "direction": "output",
+          "width": "32",
+          "line": 184
+        },
+        {
+          "name": "i_hw_wdata_gpio_edge_count_7_count",
+          "direction": "input",
+          "width": "32",
+          "line": 185
+        },
+        {
+          "name": "i_hw_we_gpio_edge_count_7_count",
+          "direction": "input",
+          "width": "1",
+          "line": 186
+        }
+      ],
+      "parameters": [
+        {
+          "name": "PARA_ASYNCHRONOUS",
+          "default": "32'd0",
+          "line": 19
+        }
+      ],
+      "localparams": [
+        {
+          "name": "LPARA_ADDR_W",
+          "value": "32'd16",
+          "line": 20
+        },
+        {
+          "name": "LPARA_DATA_W",
+          "value": "32'd32",
+          "line": 21
+        },
+        {
+          "name": "LPARA_STRB_W",
+          "value": "32'd4",
+          "line": 22
+        },
+        {
+          "name": "LPARA_GPIO_VERSION_OFFSET",
+          "value": "32'h0000",
+          "line": 23
+        },
+        {
+          "name": "LPARA_GPIO_OE_OFFSET",
+          "value": "32'h0010",
+          "line": 24
+        },
+        {
+          "name": "LPARA_GPIO_OUT_OFFSET",
+          "value": "32'h0014",
+          "line": 25
+        },
+        {
+          "name": "LPARA_GPIO_IN_OFFSET",
+          "value": "32'h0018",
+          "line": 26
+        },
+        {
+          "name": "LPARA_GPIO_CTL_OFFSET",
+          "value": "32'h001c",
+          "line": 27
+        },
+        {
+          "name": "LPARA_GPIO_RAW_INT_OFFSET",
+          "value": "32'h0020",
+          "line": 28
+        },
+        {
+          "name": "LPARA_GPIO_INT_STA_OFFSET",
+          "value": "32'h0024",
+          "line": 29
+        },
+        {
+          "name": "LPARA_GPIO_INT_EN_OFFSET",
+          "value": "32'h0028",
+          "line": 30
+        },
+        {
+          "name": "LPARA_GPIO_INT_INJ_OFFSET",
+          "value": "32'h002c",
+          "line": 31
+        },
+        {
+          "name": "LPARA_GPIO_INT_MODE_OFFSET",
+          "value": "32'h0030",
+          "line": 32
+        },
+        {
+          "name": "LPARA_GPIO_CNT_EN_OFFSET",
+          "value": "32'h0034",
+          "line": 33
+        },
+        {
+          "name": "LPARA_GPIO_CNT_FALL_OFFSET",
+          "value": "32'h0038",
+          "line": 34
+        },
+        {
+          "name": "LPARA_GPIO_CAP_CTL_OFFSET",
+          "value": "32'h003c",
+          "line": 35
+        },
+        {
+          "name": "LPARA_GPIO_CAP_STS_OFFSET",
+          "value": "32'h0040",
+          "line": 36
+        },
+        {
+          "name": "LPARA_GPIO_CAP_DATA_OFFSET",
+          "value": "32'h0044",
+          "line": 37
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_0_OFFSET",
+          "value": "32'h0100",
+          "line": 38
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_1_OFFSET",
+          "value": "32'h0104",
+          "line": 39
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_2_OFFSET",
+          "value": "32'h0108",
+          "line": 40
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_3_OFFSET",
+          "value": "32'h010c",
+          "line": 41
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_4_OFFSET",
+          "value": "32'h0110",
+          "line": 42
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_5_OFFSET",
+          "value": "32'h0114",
+          "line": 43
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_6_OFFSET",
+          "value": "32'h0118",
+          "line": 44
+        },
+        {
+          "name": "LPARA_GPIO_EDGE_COUNT_7_OFFSET",
+          "value": "32'h011c",
+          "line": 45
+        }
+      ],
+      "fsm_states": [],
+      "always_ff": [
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 327
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 335
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 343
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 356
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 421
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 440
+        },
+        {
+          "sensitivity": "posedge i_clk_reg, negedge i_rst_n_reg",
+          "line": 457
+        },
+        {
+          "sensitivity": "posedge i_clk_reg, negedge i_rst_n_reg",
+          "line": 473
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 484
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 501
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 516
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 538
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 559
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 586
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 636
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 691
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 712
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 733
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 754
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 775
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 799
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 825
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 856
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 878
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 900
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 922
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 944
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 966
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 988
+        },
+        {
+          "sensitivity": "posedge w_clk_reg, negedge w_rst_n_reg",
+          "line": 1010
+        },
+        {
+          "sensitivity": "posedge i_clk_reg, negedge i_rst_n_reg",
+          "line": 1066
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 1074
+        },
+        {
+          "sensitivity": "posedge i_clk_apb, negedge i_rst_n_apb",
+          "line": 1083
+        }
+      ],
+      "instances": [
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_rd_ack_sync",
+          "line": 411
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_wr_ack_sync",
+          "line": 432
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_rd_req_sync",
+          "line": 451
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_wr_req_sync",
+          "line": 467
+        }
+      ]
+    },
+    {
+      "name": "m_gpio_int",
+      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_int.sv",
+      "line": 1,
+      "ports": [
+        {
+          "name": "i_gpio_int_in",
+          "direction": "input",
+          "width": "8",
+          "line": 2
+        },
+        {
+          "name": "o_gpio_int_out",
+          "direction": "output",
+          "width": "1",
+          "line": 3
+        },
+        {
+          "name": "o_gpio_wake_int",
+          "direction": "output",
+          "width": "1",
+          "line": 4
+        }
+      ],
+      "parameters": [],
+      "localparams": [],
+      "fsm_states": [],
+      "always_ff": [],
+      "instances": []
+    },
+    {
+      "name": "m_gpio_misc",
+      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_misc.sv",
+      "line": 23,
+      "ports": [
+        {
+          "name": "i_osc_clk",
+          "direction": "input",
+          "width": "1",
+          "line": 24
+        },
+        {
+          "name": "i_osc_rstn",
+          "direction": "input",
+          "width": "1",
+          "line": 25
+        },
+        {
+          "name": "i_bus_clk",
+          "direction": "input",
+          "width": "1",
+          "line": 26
+        },
+        {
+          "name": "i_bus_rstn",
+          "direction": "input",
+          "width": "1",
+          "line": 27
+        },
+        {
+          "name": "i_gpio_pad_di",
+          "direction": "input",
+          "width": "1",
+          "line": 28
+        },
+        {
+          "name": "i_gpio_ctl_sync_en",
+          "direction": "input",
+          "width": "1",
+          "line": 29
+        },
+        {
+          "name": "i_gpio_int_en",
+          "direction": "input",
+          "width": "1",
+          "line": 30
+        },
+        {
+          "name": "i_gpio_raw_int",
+          "direction": "input",
+          "width": "1",
+          "line": 31
+        },
+        {
+          "name": "i_gpio_int_inj",
+          "direction": "input",
+          "width": "1",
+          "line": 32
+        },
+        {
+          "name": "i_gpio_int_mode",
+          "direction": "input",
+          "width": "2",
+          "line": 34
+        },
+        {
+          "name": "i_gpio_cnt_en",
+          "direction": "input",
+          "width": "1",
+          "line": 36
+        },
+        {
+          "name": "i_gpio_cnt_fall",
+          "direction": "input",
+          "width": "1",
+          "line": 37
+        },
+        {
+          "name": "o_gpio_raw_int_we",
+          "direction": "output",
+          "width": "1",
+          "line": 38
+        },
+        {
+          "name": "o_gpio_raw_int_wdata",
+          "direction": "output",
+          "width": "1",
+          "line": 39
+        },
+        {
+          "name": "o_gpio_int_sta",
+          "direction": "output",
+          "width": "1",
+          "line": 40
+        },
+        {
+          "name": "o_gpio_interrupt",
+          "direction": "output",
+          "width": "1",
+          "line": 41
+        },
+        {
+          "name": "o_gpio_in",
+          "direction": "output",
+          "width": "1",
+          "line": 42
+        },
+        {
+          "name": "o_gpio_count_event",
+          "direction": "output",
+          "width": "1",
+          "line": 44
+        }
+      ],
+      "parameters": [],
+      "localparams": [],
+      "fsm_states": [],
+      "always_ff": [
+        {
+          "sensitivity": "posedge i_bus_clk or negedge i_bus_rstn",
+          "line": 79
+        },
+        {
+          "sensitivity": "posedge i_osc_clk or negedge i_osc_rstn",
+          "line": 96
+        },
+        {
+          "sensitivity": "posedge i_osc_clk or negedge i_osc_rstn",
+          "line": 107
+        },
+        {
+          "sensitivity": "posedge i_osc_clk or negedge i_osc_rstn",
+          "line": 115
+        },
+        {
+          "sensitivity": "posedge i_osc_clk or negedge i_osc_rstn",
+          "line": 123
+        },
+        {
+          "sensitivity": "posedge i_bus_clk or negedge i_bus_rstn",
+          "line": 140
+        },
+        {
+          "sensitivity": "posedge i_bus_clk or negedge i_bus_rstn",
+          "line": 154
+        },
+        {
+          "sensitivity": "posedge i_bus_clk or negedge i_bus_rstn",
+          "line": 168
+        },
+        {
+          "sensitivity": "posedge i_bus_clk or negedge i_bus_rstn",
+          "line": 210
+        }
+      ],
+      "instances": [
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_pad_di_sync",
+          "line": 71
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_osc_clk_sync",
+          "line": 89
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_event_in_sync",
+          "line": 133
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_event_vld_sync",
+          "line": 147
+        }
+      ]
+    },
+    {
+      "name": "m_gpio_wrap",
+      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_wrap.sv",
+      "line": 19,
+      "ports": [
+        {
+          "name": "i_gpio_osc_clk",
+          "direction": "input",
+          "width": "1",
+          "line": 22
+        },
+        {
+          "name": "i_gpio_osc_clk_rst_n",
+          "direction": "input",
+          "width": "1",
+          "line": 23
+        },
+        {
+          "name": "i_gpio_pclk",
+          "direction": "input",
+          "width": "1",
+          "line": 27
+        },
+        {
+          "name": "i_gpio_pclk_rst_n",
+          "direction": "input",
+          "width": "1",
+          "line": 28
+        },
+        {
+          "name": "i_gpio_apb_paddr",
+          "direction": "input",
+          "width": "16",
+          "line": 31
+        },
+        {
+          "name": "i_gpio_apb_penable",
+          "direction": "input",
+          "width": "1",
+          "line": 32
+        },
+        {
+          "name": "i_gpio_apb_pprot",
+          "direction": "input",
+          "width": "3",
+          "line": 33
+        },
+        {
+          "name": "i_gpio_apb_psel",
+          "direction": "input",
+          "width": "1",
+          "line": 34
+        },
+        {
+          "name": "i_gpio_apb_pstrb",
+          "direction": "input",
+          "width": "4",
+          "line": 35
+        },
+        {
+          "name": "i_gpio_apb_pwdata",
+          "direction": "input",
+          "width": "32",
+          "line": 36
+        },
+        {
+          "name": "i_gpio_apb_pwrite",
+          "direction": "input",
+          "width": "1",
+          "line": 37
+        },
+        {
+          "name": "o_gpio_apb_prdata",
+          "direction": "output",
+          "width": "32",
+          "line": 38
+        },
+        {
+          "name": "o_gpio_apb_pready",
+          "direction": "output",
+          "width": "1",
+          "line": 39
+        },
+        {
+          "name": "o_gpio_apb_pslverr",
+          "direction": "output",
+          "width": "1",
+          "line": 40
+        },
+        {
+          "name": "i_gpio_cap_strb",
+          "direction": "input",
+          "width": "1",
+          "line": 42
+        },
+        {
+          "name": "i_gpio_dma_ack",
+          "direction": "input",
+          "width": "1",
+          "line": 43
+        },
+        {
+          "name": "o_gpio_dma_req",
+          "direction": "output",
+          "width": "1",
+          "line": 44
+        },
+        {
+          "name": "i_gpio_pad_in",
+          "direction": "input",
+          "width": "8",
+          "line": 48
+        },
+        {
+          "name": "o_gpio_pad_oe",
+          "direction": "output",
+          "width": "8",
+          "line": 52
+        },
+        {
+          "name": "o_gpio_pad_out",
+          "direction": "output",
+          "width": "8",
+          "line": 53
+        },
+        {
+          "name": "o_gpio_int",
+          "direction": "output",
+          "width": "1",
+          "line": 58
+        },
+        {
+          "name": "o_gpio_wake_int",
+          "direction": "output",
+          "width": "1",
+          "line": 62
+        }
+      ],
+      "parameters": [],
+      "localparams": [
+        {
+          "name": "LPARA_DMA_ST_IDLE",
+          "value": "2'd0",
+          "line": 424
+        },
+        {
+          "name": "LPARA_DMA_ST_REQ",
+          "value": "2'd1",
+          "line": 425
+        },
+        {
+          "name": "LPARA_DMA_ST_WAIT_LOW",
+          "value": "2'd2",
+          "line": 426
+        }
+      ],
+      "fsm_states": [],
+      "always_ff": [
+        {
+          "sensitivity": "posedge i_gpio_pclk or negedge i_gpio_pclk_rst_n",
+          "line": 429
+        },
+        {
+          "sensitivity": "posedge i_gpio_pclk or negedge i_gpio_pclk_rst_n",
+          "line": 438
+        },
+        {
+          "sensitivity": "posedge i_gpio_pclk or negedge i_gpio_pclk_rst_n",
+          "line": 457
+        },
+        {
+          "sensitivity": "posedge i_gpio_pclk or negedge i_gpio_pclk_rst_n",
+          "line": 479
+        }
+      ],
+      "instances": [
+        {
+          "type": "m_gpio_csr",
+          "name": "u_gpio_csr",
+          "line": 132
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_0",
+          "line": 235
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_1",
+          "line": 256
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_2",
+          "line": 277
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_3",
+          "line": 298
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_4",
+          "line": 319
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_5",
+          "line": 340
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_6",
+          "line": 361
+        },
+        {
+          "type": "m_gpio_misc",
+          "name": "u_gpio_misc_7",
+          "line": 382
+        },
+        {
+          "type": "m_gpio_int",
+          "name": "u_gpio_int",
+          "line": 409
+        },
+        {
+          "type": "m_lib_sync_rising_edge_async_reset_n",
+          "name": "u_cap_strb_sync",
+          "line": 417
+        }
+      ]
+    },
+    {
+      "name": "m_lib_dff_rising_edge_async_reset_n",
+      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_dff_rising_edge_async_reset_n.sv",
+      "line": 22,
+      "ports": [
+        {
+          "name": "i_clk",
+          "direction": "input",
+          "width": "1",
+          "line": 23
+        },
+        {
+          "name": "i_d",
+          "direction": "input",
+          "width": "1",
+          "line": 24
+        },
+        {
+          "name": "i_reset_n",
+          "direction": "input",
+          "width": "1",
+          "line": 25
+        },
+        {
+          "name": "o_q",
+          "direction": "output",
+          "width": "1",
+          "line": 26
+        }
+      ],
+      "parameters": [],
+      "localparams": [],
+      "fsm_states": [],
+      "always_ff": [
+        {
+          "sensitivity": "posedge i_clk or negedge i_reset_n",
+          "line": 33
+        }
+      ],
+      "instances": []
+    },
+    {
+      "name": "m_lib_sync_rising_edge_async_reset_n",
+      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_sync_rising_edge_async_reset_n.sv",
+      "line": 21,
+      "ports": [
+        {
+          "name": "i_clk",
+          "direction": "input",
+          "width": "1",
+          "line": 22
+        },
+        {
+          "name": "i_async_reset_n",
+          "direction": "input",
+          "width": "1",
+          "line": 23
+        },
+        {
+          "name": "i_async",
+          "direction": "input",
+          "width": "1",
+          "line": 24
+        },
+        {
+          "name": "o_sync",
+          "direction": "output",
+          "width": "1",
+          "line": 25
+        }
+      ],
+      "parameters": [],
+      "localparams": [],
+      "fsm_states": [],
+      "always_ff": [],
+      "instances": [
+        {
+          "type": "m_lib_dff_rising_edge_async_reset_n",
+          "name": "u_sync_0",
+          "line": 29
+        },
+        {
+          "type": "m_lib_dff_rising_edge_async_reset_n",
+          "name": "u_sync_1",
+          "line": 36
+        }
+      ]
+    }
+  ],
+  "module_names": [
+    "m_gpio_csr",
+    "m_gpio_int",
+    "m_gpio_misc",
+    "m_gpio_wrap",
+    "m_lib_dff_rising_edge_async_reset_n",
+    "m_lib_sync_rising_edge_async_reset_n"
+  ],
+  "counts": {
+    "files": 6,
+    "modules": 6,
+    "ports": 136,
+    "parameters": 1
+  }
+}

@@ -1,0 +1,81 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........"
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..01..0"
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0.1.0"
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x0..x"
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x=..x",
+    "data": [
+     "0x010",
+     "0x010"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x....",
+    "data": [
+     "0x0F"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10..10"
+   },
+   {
+    "name": "o_apb_prdata",
+    "wave": "0......=0",
+    "data": [
+     "0x0F"
+    ]
+   },
+   {
+    "name": "o_apb_pslverr",
+    "wave": "0........"
+   }
+  ],
+  [
+   "Design",
+   {
+    "name": "gpio_oe.oe",
+    "wave": "=...=....",
+    "data": [
+     "0x00",
+     "0x0F"
+    ]
+   },
+   {
+    "name": "o_pad_oe[3:0]",
+    "wave": "=....=...",
+    "data": [
+     "0x0",
+     "0xF"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-001 APB write and read of gpio_oe"
+ },
+ "foot": {
+  "text": "One wait state per transfer; the field changes after the write edge, o_pad_oe one cycle later"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

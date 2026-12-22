@@ -489,7 +489,7 @@ Purpose: o_gpio_wake_int is an alias of o_gpio_int (HDS v2.6, BUG-004 decision).
 Testcase     : t_csr_async_access (configuration cfg_async_csr)
 Purpose      : the CSR in asynchronous mode (PARA_ASYNCHRONOUS = 1) is accessible over APB across an asynchronous register clock.
 Software flow:
-  1. Instantiate m_fpt_gpio_csr alone; APB clock 100 MHz, register clock from +REGHALF (asynchronous); reset both.
+  1. Instantiate m_gpio_csr alone; APB clock 100 MHz, register clock from +REGHALF (asynchronous); reset both.
   2. Read every read/write register (reset values).
   3. 80 times: write a random word with a random PSTRB to a random read/write register, wait 0..6 cycles, read it back.
 Checkpoints  :
@@ -543,7 +543,7 @@ Pass rule    : every check prints TB_RESULT: PASS; any mismatch prints TB_RESULT
 Testcase     : tb_feature_async_csr
 Purpose      : BUG-001: the CSR in asynchronous mode (PARA_ASYNCHRONOUS = 1) elaborates with the shipped synchronizer and its APB access works.
 Software flow:
-  1. Instantiate m_fpt_gpio_csr with PARA_ASYNCHRONOUS = 1, APB clock 100 MHz and register clock about 38 MHz.
+  1. Instantiate m_gpio_csr with PARA_ASYNCHRONOUS = 1, APB clock 100 MHz and register clock about 38 MHz.
   2. Write GPIO_OUT = 0xA5 and GPIO_OE = 0x3C over APB; observe the register outputs; read both back.
 Checkpoints  :
   - register outputs in the register clock domain hold 0xA5 and 0x3C
