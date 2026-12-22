@@ -1,0 +1,33 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........."
+  },
+  {
+   "name": "w_cap_edge",
+   "wave": "0.1010...."
+  },
+  {
+   "name": "reg_dly_busy",
+   "wave": "0..1...0.."
+  },
+  {
+   "name": "w_cap_we",
+   "wave": "0.....10.."
+  },
+  {
+   "name": "gpio_sraw.cap_err",
+   "wave": "0....1...."
+  }
+ ],
+ "head": {
+  "text": "WF-014 Strobe inside the delay pipeline"
+ },
+ "foot": {
+  "text": "dly = 3: the pipeline is busy for 4 cycles after an edge; the edge in cycle 4 is dropped"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

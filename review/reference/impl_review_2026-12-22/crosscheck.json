@@ -1,0 +1,9 @@
+{
+  "spec": "gpio_spec_v2.7.md",
+  "rtl": "rtl_inventory.json",
+  "spec_ports": 22,
+  "rtl_ports": 22,
+  "spec_parameters": 0,
+  "rtl_parameters": 0,
+  "mismatches": []
+}

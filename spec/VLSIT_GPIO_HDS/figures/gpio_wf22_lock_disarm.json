@@ -1,0 +1,81 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p.............."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..01..01..0.."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0.1.0.1.0.."
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x0..x1..x.."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x=..x=..x..",
+    "data": [
+     "key",
+     "in",
+     "set"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x...x=..x..",
+    "data": [
+     "C0DE5AFE",
+     "0x01"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10..10..10.."
+   }
+  ],
+  {
+   "name": "o_reg_wr_en",
+   "wave": "0...10......10."
+  },
+  {
+   "name": "o_reg_rd_en",
+   "wave": "0.......10....."
+  },
+  {
+   "name": "reg_lock_st",
+   "wave": "=....=...=.....",
+   "data": [
+    "IDLE",
+    "ARMED",
+    "IDLE"
+   ]
+  },
+  {
+   "name": "gpio_lock_sts.pin",
+   "wave": "=..............",
+   "data": [
+    "0x00"
+   ]
+  },
+  {
+   "name": "gpio_sraw.lck_viol",
+   "wave": "0............1."
+  }
+ ],
+ "head": {
+  "text": "WF-022 Lock key followed by another access"
+ },
+ "foot": {
+  "text": "The read of gpio_in disarms the lock; the later gpio_lock_set write is ignored and flagged"
+ },
+ "config": {
+  "hscale": 1.5
+ }
+}

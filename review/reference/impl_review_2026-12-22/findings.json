@@ -1,0 +1,349 @@
+{
+  "report": "REVIEW_GPIO_IMPL.md",
+  "findings": [
+    {
+      "id": "F-002",
+      "severity": "Major",
+      "label": "FACT",
+      "locator": "spec SDC chapter (section 11.2)",
+      "cells": [
+        "F-002",
+        "Major",
+        "sdc_timing",
+        "FACT No SDC; SDC chapter empty",
+        "FACT Không có SDC; chương SDC trống",
+        "spec SDC chapter (section 11.2)"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-003",
+      "severity": "Major",
+      "label": "FACT",
+      "locator": "`m_gpio_wrap.sv` line 19",
+      "cells": [
+        "F-003",
+        "Major",
+        "asic_feasibility",
+        "FACT No current lint/CDC/RDC/synthesis evidence",
+        "FACT Không có bằng chứng lint/CDC/RDC/synthesis hiện hành",
+        "`m_gpio_wrap.sv` line 19"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-001",
+      "severity": "Major",
+      "label": "FACT",
+      "locator": "report section 2",
+      "cells": [
+        "F-001",
+        "Major",
+        "verification_quality",
+        "FACT Cited run logs absent",
+        "FACT Log được trích dẫn không có trong repo",
+        "report section 2"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-004",
+      "severity": "Major",
+      "label": "INFERENCE",
+      "locator": "spec §6.1",
+      "cells": [
+        "F-004",
+        "Major",
+        "clock_reset_cdc",
+        "INFERENCE OSC/PCLK ratio TBD, events can be lost",
+        "INFERENCE Tỉ lệ OSC/PCLK chưa xác định, có thể mất event",
+        "spec §6.1"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-011",
+      "severity": "Minor",
+      "label": "INFERENCE",
+      "locator": "§6.7 Rate; `m_gpio_wrap.sv` line 417-435",
+      "cells": [
+        "F-011",
+        "Minor",
+        "§6.7 Rate; `m_gpio_wrap.sv` line 417-435",
+        "INFERENCE G phases shorter than one PCLK period, or glitches on G, lose or add pixels without any flag (PB-04)",
+        "INFERENCE Pha G ngắn hơn một chu kỳ PCLK hoặc glitch trên G làm mất hoặc thừa pixel mà không có cờ báo",
+        "State t_high, t_low >= 2 T_pclk and glitch-free G"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-018",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "§3; `m_gpio_wrap.sv` line 176-177",
+      "cells": [
+        "F-018",
+        "Observation",
+        "§3; `m_gpio_wrap.sv` line 176-177",
+        "FACT No PSLVERR, no PPROT check, no atomic set/clear; documented as unsupported",
+        "FACT Không có PSLVERR, không kiểm PPROT, không có set/clear nguyên tử; spec đã ghi là không hỗ trợ",
+        "Keep listed; revisit for the next product"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-005",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "§6.5 table; `m_gpio_misc.sv` line 176-190",
+      "cells": [
+        "F-005",
+        "Minor",
+        "§6.5 table; `m_gpio_misc.sv` line 176-190",
+        "FACT The §6.5 table gives `E0 & ~E1`, `E0`; §6.3 and the RTL use `RUN & E1 & ~E2`, `RUN & E1`",
+        "FACT Bảng §6.5 ghi `E0 & ~E1`, `E0`; §6.3 và RTL dùng `RUN & E1 & ~E2`, `RUN & E1`",
+        "Update the table"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-007",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "§6.2; `m_gpio_csr.sv` line 588",
+      "cells": [
+        "F-007",
+        "Minor",
+        "§6.2; `m_gpio_csr.sv` line 588",
+        "FACT §6.2 says all registers reset to 0; GPIO_CTL resets to 0xFF and CAP_STS reads 0x4",
+        "FACT §6.2 nói mọi thanh ghi reset về 0; GPIO_CTL reset 0xFF, CAP_STS đọc 0x4",
+        "Correct §6.2"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-009",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "§6.7; `m_gpio_wrap.sv` line 446",
+      "cells": [
+        "F-009",
+        "Minor",
+        "§6.7; `m_gpio_wrap.sv` line 446",
+        "FACT A DLY write while EN = 1 duplicates or drops the pixel in flight (PB-02)",
+        "FACT Ghi DLY khi EN = 1 làm nhân đôi hoặc mất pixel đang trong pipeline",
+        "Rule \"change DLY only with EN = 0\""
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-014",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "§6.7; `m_gpio_wrap.sv` line 451",
+      "cells": [
+        "F-014",
+        "Observation",
+        "§6.7; `m_gpio_wrap.sv` line 451",
+        "FACT A write to a full FIFO is dropped even when the DMA pops in the same cycle (PB-05); compliant",
+        "FACT Ghi vào FIFO đầy bị bỏ dù DMA pop cùng chu kỳ; đúng spec",
+        "Waive"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-010",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "§6.7; `m_gpio_wrap.sv` line 482-483",
+      "cells": [
+        "F-010",
+        "Minor",
+        "§6.7; `m_gpio_wrap.sv` line 482-483",
+        "FACT EN = 0 forces IDLE, so a high request falls without an acknowledge (PB-03)",
+        "FACT EN = 0 đưa FSM về IDLE, request đang lên bị hạ mà không có acknowledge",
+        "Add the abort contract to §6.7 and §9.4"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-006",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "§11.1; `m_gpio_misc.sv` line 147; `m_gpio_wrap.sv` line 417",
+      "cells": [
+        "F-006",
+        "Minor",
+        "§11.1; `m_gpio_misc.sv` line 147; `m_gpio_wrap.sv` line 417",
+        "FACT §11.1 lists 3 synchronizers per pin; the RTL has 4 per pin plus `u_cap_strb_sync`",
+        "FACT §11.1 liệt kê 3 synchronizer mỗi pin; RTL có 4 mỗi pin cộng `u_cap_strb_sync`",
+        "Complete the list"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-016",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "§6.2; `m_gpio_misc.sv` line 168-173",
+      "cells": [
+        "F-016",
+        "Observation",
+        "§6.2; `m_gpio_misc.sv` line 168-173",
+        "FACT A PCLK-only reset with a high pad gives a rising event, as a full reset; not specified",
+        "FACT Reset riêng PCLK khi pad mức cao tạo một rising event như reset toàn bộ; spec chưa nêu",
+        "One sentence in §6.2"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-012",
+      "severity": "Minor",
+      "label": "INFERENCE",
+      "locator": "`m_lib_dff_rising_edge_async_reset_n.sv` line 28-31",
+      "cells": [
+        "F-012",
+        "Minor",
+        "`m_lib_dff_rising_edge_async_reset_n.sv` line 28-31",
+        "INFERENCE `SC7P5T_DFFRQX4_CSC20L` pin `RESET` is tied to an active-low net; an active-high pin would hold every synchronizer in reset",
+        "INFERENCE Chân `RESET` của cell nối với tín hiệu active-low; nếu chân active-high thì mọi synchronizer bị giữ reset",
+        "Check the Liberty file"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-019",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "review 2026-11-21 section 1",
+      "cells": [
+        "F-019",
+        "Observation",
+        "review 2026-11-21 section 1",
+        "FACT No current area figure; the proxy predates the changes",
+        "FACT Chưa có số diện tích hiện hành",
+        "Covered by the synthesis run of F-003"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-013",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "§6.6; `m_gpio_csr.sv` line 852",
+      "cells": [
+        "F-013",
+        "Observation",
+        "§6.6; `m_gpio_csr.sv` line 852",
+        "FACT A W1C of GPIO_EDGE_COUNT_i in the cycle of a count is lost and the counter becomes old + 1 (PB-06); specified",
+        "FACT W1C bộ đếm cùng chu kỳ với một count bị mất, bộ đếm thành old + 1; đúng spec",
+        "Owner decision on the clear rule"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-017",
+      "severity": "Minor",
+      "label": "INFERENCE",
+      "locator": "spec (no DFT section); `m_gpio_misc.sv` line 96-128",
+      "cells": [
+        "F-017",
+        "Minor",
+        "spec (no DFT section); `m_gpio_misc.sv` line 96-128",
+        "INFERENCE No DFT contract for reset control in scan mode and the OSC test clock",
+        "INFERENCE Chưa có quy định DFT cho điều khiển reset ở scan mode và clock test của OSC",
+        "Add a DFT section and run the DFT check"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-015",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "verification_report_2026-11-25.md section 4; testcase audit section 1",
+      "cells": [
+        "F-015",
+        "Minor",
+        "verification_report_2026-11-25.md section 4; testcase audit section 1",
+        "FACT Self-audited AI tests, oracle reads internal nets, no code coverage, closure not met",
+        "FACT Test do AI tự viết tự audit, oracle đọc net nội bộ, chưa có coverage, chưa closure",
+        "Engineer review, coverage, approver"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    },
+    {
+      "id": "F-008",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec section 2, 5, 6.4, 10, Appendix A/B",
+      "cells": [
+        "F-008",
+        "Minor",
+        "spec section 2, 5, 6.4, 10, Appendix A/B",
+        "FACT \"see 6.7\" should be 6.8; \"see 11.1\" wrong target; TOC lists §6.1-6.5 only; JTAG-to-AXI figure entry; removed `LPARA_SYNC_STAGES`; obsolete test paths; empty acronyms; unrelated secure-boot review; OE polarity TBD",
+        "FACT Tham chiếu sai, mục lục thiếu, hình và review sao chép từ tài liệu khác, đường dẫn test cũ, phụ lục trống, cực tính OE còn TBD",
+        "Correct and refresh the DOCX"
+      ],
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": "",
+      "resolution": ""
+    }
+  ],
+  "matrix_rows": 37,
+  "matrix_non_match": 7
+}

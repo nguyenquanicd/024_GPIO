@@ -1,0 +1,364 @@
+{
+  "ip": "m_gpio_wrap (024_GPIO)",
+  "reviewed_spec": "024_GPIO/spec/GPIO_HDS_legacy_v2.7.docx",
+  "date": "2026-12-22",
+  "areas": [
+    {
+      "id": "application_fit",
+      "weight": 1.0,
+      "score": 4,
+      "justification": "8-pin APB GPIO with filtered interrupts, edge counters and a camera DVP byte capture with DMA request; the RTL serves that use; strobe timing limits are missing (F-011)."
+    },
+    {
+      "id": "features",
+      "weight": 1.0,
+      "score": 4,
+      "justification": "Every listed feature is implemented and the unsupported list is explicit; only Minor gaps."
+    },
+    {
+      "id": "functions",
+      "weight": 1.5,
+      "score": 4,
+      "justification": "Cycle behaviour is stated (APB, latency, DMA request timing, counter update cycle) and matches the RTL; Minor text contradictions F-005, F-007 and unspecified corners F-009."
+    },
+    {
+      "id": "interfaces",
+      "weight": 1.5,
+      "score": 4,
+      "justification": "22/22 ports match; APB4 timing correct; DMA abort contract missing (F-010, Minor)."
+    },
+    {
+      "id": "clock_reset_cdc",
+      "weight": 1.5,
+      "score": 3,
+      "justification": "Synchronizer structure and OSC-only reset hold are sound, but the OSC/PCLK ratio is TBD and events can be lost (F-004, Major); no CDC/RDC run."
+    },
+    {
+      "id": "parameters",
+      "weight": 1.0,
+      "score": 4,
+      "justification": "No wrapper parameter; PARA_ASYNCHRONOUS tied to 0 and declared unsupported; Table 5-1 lists a removed local parameter (F-008)."
+    },
+    {
+      "id": "data_representation",
+      "weight": 0.5,
+      "score": 4,
+      "justification": "Widths, W1C semantics, wrap and FIFO encoding defined; partial W1C on a counter is unusual but stated."
+    },
+    {
+      "id": "asic_feasibility",
+      "weight": 1.5,
+      "score": 2,
+      "justification": "No current lint, CDC, RDC or synthesis evidence (F-003, Major) and the sign-off cell reset polarity is unconfirmed (F-012)."
+    },
+    {
+      "id": "sdc_timing",
+      "weight": 1.5,
+      "score": 1,
+      "justification": "No SDC exists and the specification chapter is empty (F-002, Major); evidence absent."
+    },
+    {
+      "id": "area_power",
+      "weight": 1.0,
+      "score": 3,
+      "justification": "Only an outdated structural proxy (511 flops before the changes); no mapped area or power (F-019)."
+    },
+    {
+      "id": "performance",
+      "weight": 1.5,
+      "score": 3,
+      "justification": "Latency and pixel cost quantified, but the event rate and the strobe phase limits are TBD (F-004, F-011)."
+    },
+    {
+      "id": "software_ease",
+      "weight": 1.0,
+      "score": 3,
+      "justification": "Clear sequences, but no atomic set/clear, a counter clear that can be lost (F-013) and a mandatory clear step after reset."
+    },
+    {
+      "id": "dft",
+      "weight": 1.0,
+      "score": 2,
+      "justification": "No DFT statement; asynchronous resets and the OSC domain have no stated test-mode control (F-017)."
+    },
+    {
+      "id": "security_ras",
+      "weight": 1.0,
+      "score": 3,
+      "justification": "No PSLVERR, no PPROT check, no access control; documented as unsupported (F-018)."
+    },
+    {
+      "id": "verification_quality",
+      "weight": 1.5,
+      "score": 2,
+      "justification": "Strong test design on paper (48/49 mutants claimed), but the run evidence is absent from the repository (F-001, Major) and closure and independent review are missing (F-015)."
+    },
+    {
+      "id": "documentation",
+      "weight": 0.5,
+      "score": 2,
+      "justification": "Many broken references, copied fragments and empty appendices (F-005 to F-008)."
+    },
+    {
+      "id": "integration_effort",
+      "weight": 1.0,
+      "score": 3,
+      "justification": "Integration needs the missing SDC, synchronizer list, OE polarity and clock limits (F-002, F-006, F-008)."
+    },
+    {
+      "id": "market_position",
+      "weight": 1.0,
+      "score": 3,
+      "justification": "INFERENCE (no new external source): fixed 8 pins, no set/clear, no both-edge mode; the pixel capture is a differentiator for the camera use."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "area": "verification_quality",
+      "severity": "Major",
+      "label": "FACT",
+      "locator": "verification_report_2026-11-25.md section 2; verification/sim/runs/",
+      "title": "Regression, mutation and formal run evidence cited by the verification report is absent",
+      "owner": "verification",
+      "detail": "Regression, mutation and formal run evidence cited by the verification report is absent",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-002",
+      "area": "sdc_timing",
+      "severity": "Major",
+      "label": "FACT",
+      "locator": "spec SDC chapter; no sdc/ folder",
+      "title": "No SDC; the SDC chapter of the specification is empty",
+      "owner": "SDC/timing",
+      "detail": "No SDC; the SDC chapter of the specification is empty",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-003",
+      "area": "asic_feasibility",
+      "severity": "Major",
+      "label": "FACT",
+      "locator": "no lint/, cdc/, rdc/, syn/; m_gpio_wrap.sv line 19",
+      "title": "No current lint, CDC, RDC or synthesis evidence",
+      "owner": "verification",
+      "detail": "No current lint, CDC, RDC or synthesis evidence",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-004",
+      "area": "clock_reset_cdc",
+      "severity": "Major",
+      "label": "INFERENCE",
+      "locator": "spec section 6.1; m_gpio_misc.sv line 107-145",
+      "title": "OSC/PCLK frequency relation and maximum event rate unspecified; events can be lost",
+      "owner": "specification",
+      "detail": "OSC/PCLK frequency relation and maximum event rate unspecified; events can be lost",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-005",
+      "area": "functions",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec section 6.5 table; m_gpio_misc.sv line 176-190",
+      "title": "Interrupt mode table contradicts section 6.3 and the RTL",
+      "owner": "specification",
+      "detail": "Interrupt mode table contradicts section 6.3 and the RTL",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-006",
+      "area": "clock_reset_cdc",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec section 11.1; m_gpio_misc.sv line 147; m_gpio_wrap.sv line 417",
+      "title": "Primitive table lists 3 synchronizers per pin; RTL has 4 plus the strobe synchronizer",
+      "owner": "specification",
+      "detail": "Primitive table lists 3 synchronizers per pin; RTL has 4 plus the strobe synchronizer",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-007",
+      "area": "functions",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec section 6.2; m_gpio_csr.sv line 588",
+      "title": "Section 6.2 says all registers reset to 0",
+      "owner": "specification",
+      "detail": "Section 6.2 says all registers reset to 0",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-008",
+      "area": "documentation",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec sections 2, 5, 6.4, 10, Appendix A/B",
+      "title": "Broken cross-references and copied fragments in the specification",
+      "owner": "specification",
+      "detail": "Broken cross-references and copied fragments in the specification",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-009",
+      "area": "functions",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec section 6.7; m_gpio_wrap.sv line 446",
+      "title": "No rule for changing DLY during capture (duplicate or lost pixel)",
+      "owner": "specification",
+      "detail": "No rule for changing DLY during capture (duplicate or lost pixel)",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-010",
+      "area": "interfaces",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "spec section 6.7; m_gpio_wrap.sv line 482-483",
+      "title": "No abort contract when EN is cleared with the DMA request high",
+      "owner": "specification",
+      "detail": "No abort contract when EN is cleared with the DMA request high",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-011",
+      "area": "performance",
+      "severity": "Minor",
+      "label": "INFERENCE",
+      "locator": "spec section 6.7 Rate; m_gpio_wrap.sv line 417-435",
+      "title": "Minimum high/low time of the capture strobe unspecified; pixels lost or added silently",
+      "owner": "specification",
+      "detail": "Minimum high/low time of the capture strobe unspecified; pixels lost or added silently",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-012",
+      "area": "asic_feasibility",
+      "severity": "Minor",
+      "label": "INFERENCE",
+      "locator": "m_lib_dff_rising_edge_async_reset_n.sv line 28-31",
+      "title": "Reset pin polarity of the sign-off flop cell unconfirmed",
+      "owner": "synthesis environment",
+      "detail": "Reset pin polarity of the sign-off flop cell unconfirmed",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-013",
+      "area": "software_ease",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "spec section 6.6; m_gpio_csr.sv line 852",
+      "title": "Counter clear can be lost silently (specified behaviour)",
+      "owner": "specification",
+      "detail": "Counter clear can be lost silently (specified behaviour)",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-014",
+      "area": "functions",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "spec section 6.7; m_gpio_wrap.sv line 451",
+      "title": "Write to a full FIFO dropped despite a same-cycle pop (specified behaviour)",
+      "owner": "RTL",
+      "detail": "Write to a full FIFO dropped despite a same-cycle pop (specified behaviour)",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-015",
+      "area": "verification_quality",
+      "severity": "Minor",
+      "label": "FACT",
+      "locator": "verification_report_2026-11-25.md section 4; testcase audit section 1",
+      "title": "Verification independence and closure not established",
+      "owner": "verification",
+      "detail": "Verification independence and closure not established",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-016",
+      "area": "clock_reset_cdc",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "spec section 6.2; m_gpio_misc.sv line 168-173",
+      "title": "PCLK-only reset behaviour not specified",
+      "owner": "specification",
+      "detail": "PCLK-only reset behaviour not specified",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-017",
+      "area": "dft",
+      "severity": "Minor",
+      "label": "INFERENCE",
+      "locator": "spec (no DFT section); m_gpio_misc.sv line 96-128",
+      "title": "No DFT statement; asynchronous resets and synchronizers have no test-mode control",
+      "owner": "unknown",
+      "detail": "No DFT statement; asynchronous resets and synchronizers have no test-mode control",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-018",
+      "area": "security_ras",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "spec section 3; m_gpio_wrap.sv line 176-177",
+      "title": "No error response, access control or atomic set/clear (documented unsupported)",
+      "owner": "specification",
+      "detail": "No error response, access control or atomic set/clear (documented unsupported)",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    },
+    {
+      "id": "F-019",
+      "area": "area_power",
+      "severity": "Observation",
+      "label": "FACT",
+      "locator": "GPIO_spec_and_RTL_review_2026-11-21.md section 1",
+      "title": "No current area figure; last proxy predates the changes",
+      "owner": "synthesis environment",
+      "detail": "No current area figure; last proxy predates the changes",
+      "engineer_confirmation": "Pending",
+      "engineer": "",
+      "date": ""
+    }
+  ]
+}

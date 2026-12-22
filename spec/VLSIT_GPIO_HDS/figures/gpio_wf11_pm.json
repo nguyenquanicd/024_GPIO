@@ -1,0 +1,43 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p.........."
+  },
+  {
+   "name": "w_lvl_apb[1:0]",
+   "wave": "=.=...=..=.",
+   "data": [
+    "3",
+    "2",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "w_pm_match_0",
+   "wave": "0.....1..0."
+  },
+  {
+   "name": "gpio_pm_sts.m0",
+   "wave": "0......1..0"
+  },
+  {
+   "name": "gpio_sraw.pm0",
+   "wave": "0......1..."
+  },
+  {
+   "name": "o_int_sys",
+   "wave": "0.......1.."
+  }
+ ],
+ "head": {
+  "text": "WF-011 Pattern-match unit 0, AND of two low pins"
+ },
+ "foot": {
+  "text": "gpio_pm_mask_0 = 0x3, gpio_pm_val_0 = 0x0, any = 0, gpio_sen.pm0 = 1"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

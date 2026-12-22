@@ -20,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VER = os.path.abspath(os.path.join(HERE, '..', '..'))
 IP = os.path.abspath(os.path.join(VER, '..'))
 DIRECTED = os.path.join(VER, 'tests', 'directed')
-RTL_FILES = ['m_legacy_lib_dff_rising_edge_async_reset_n.sv', 'm_legacy_lib_sync_rising_edge_async_reset_n.sv', 'm_legacy_gpio_misc.sv',
-             'm_legacy_gpio_int.sv', 'm_legacy_gpio_csr.sv', 'm_legacy_gpio_wrap.sv']
+RTL_FILES = ['m_lib_dff_rising_edge_async_reset_n.sv', 'm_lib_sync_rising_edge_async_reset_n.sv', 'm_gpio_misc.sv',
+             'm_gpio_int.sv', 'm_gpio_csr.sv', 'm_gpio_wrap.sv']
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--suite', default='all')

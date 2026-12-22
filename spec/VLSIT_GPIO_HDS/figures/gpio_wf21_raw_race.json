@@ -1,0 +1,67 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p......."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..0..."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0..."
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x..."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x...",
+    "data": [
+     "0x040"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x...",
+    "data": [
+     "0x03"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10..."
+   }
+  ],
+  {
+   "name": "w_evt[1:0]",
+   "wave": "=..==...",
+   "data": [
+    "0",
+    "1",
+    "0"
+   ]
+  },
+  {
+   "name": "gpio_irq_raw[1:0]",
+   "wave": "=...=...",
+   "data": [
+    "0x03",
+    "0x01"
+   ]
+  }
+ ],
+ "head": {
+  "text": "WF-021 Software clear and hardware set of gpio_irq_raw in one cycle"
+ },
+ "foot": {
+  "text": "Write 1 to clear pins 0 and 1 while pin 0 has a new event: pin 0 stays set"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

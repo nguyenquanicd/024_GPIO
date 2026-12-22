@@ -1,0 +1,41 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_aon",
+   "wave": "p..............."
+  },
+  {
+   "name": "w_dbnc_tick",
+   "wave": "0101010101010101"
+  },
+  {
+   "name": "w_lvl_flt[0]",
+   "wave": "0.1.0.1........."
+  },
+  {
+   "name": "reg_dbnc_cnt_0",
+   "wave": "=...==..=.=.=...",
+   "data": [
+    "0",
+    "1",
+    "0",
+    "1",
+    "2",
+    "0"
+   ]
+  },
+  {
+   "name": "w_lvl_dbnc[0]",
+   "wave": "0...........1..."
+  }
+ ],
+ "head": {
+  "text": "WF-007 Debounce of a bouncing key"
+ },
+ "foot": {
+  "text": "presc = 0x00001 (tick every 2 AON cycles), len = 0x3; the count restarts on every change"
+ },
+ "config": {
+  "hscale": 1
+ }
+}

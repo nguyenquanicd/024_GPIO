@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="620" viewBox="290 280 1260 620" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="290" y="280" width="1260" height="620" fill="#FFFFFF"/>
+<rect x="580" y="410" width="760" height="360" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="620" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="536" text-anchor="middle">u_sync_strb</text>
+<text x="700" y="558" text-anchor="middle">(m_vlsit_sync)</text>
+<rect x="910" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="980" y="536" text-anchor="middle">Strobe delay</text>
+<text x="980" y="558" text-anchor="middle">(function)</text>
+<rect x="900" y="670" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="980" y="696" text-anchor="middle">Capture buffer</text>
+<text x="980" y="718" text-anchor="middle">(function)</text>
+<rect x="1180" y="670" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1240" y="696" text-anchor="middle">u_hs_cap</text>
+<text x="1240" y="718" text-anchor="middle">(m_gpio_hs)</text>
+<text x="425" y="696" text-anchor="middle">CIN</text>
+<text x="425" y="718" text-anchor="middle">i_cap_in, i_cap_pop</text>
+<text x="1455" y="696" text-anchor="middle">CDMA</text>
+<text x="1455" y="718" text-anchor="middle">*_dma_cap_*</text>
+<text x="470" y="547" text-anchor="middle">i_cap_strb</text>
+<text x="1318" y="451" text-anchor="end">CAP</text>
+<text x="1318" y="473" text-anchor="end">(m_gpio_cap)</text>
+<text x="805" y="526" text-anchor="middle">SST</text>
+<text x="1008" y="602" text-anchor="middle">WE</text>
+<text x="1085" y="686" text-anchor="middle">PND</text>
+<text x="980" y="331" text-anchor="middle">CCFG</text>
+<text x="980" y="353" text-anchor="middle">i_cap_en, i_cap_rise, i_cap_dly</text>
+<text x="980" y="841" text-anchor="middle">CSTS</text>
+<text x="980" y="863" text-anchor="middle">o_cap_sts_*, o_cap_data, o_cap_ovf, o_cap_err</text>
+<path d="M 980 360 L 980 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,510 974,498 986,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 980 730 L 980 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,820 974,808 986,808" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 700 L 900 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="900,700 888,706 888,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1300 700 L 1390 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1390,700 1378,706 1378,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 540 L 620 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,540 608,546 608,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 540 L 910 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="910,540 898,546 898,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 980 570 L 980 670" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,670 974,658 986,658" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1060 700 L 1180 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1180,700 1168,706 1168,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

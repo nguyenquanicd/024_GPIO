@@ -1,0 +1,44 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_aon",
+   "wave": "p......."
+  },
+  {
+   "name": "w_wake_clr_aon",
+   "wave": "0..10..."
+  },
+  {
+   "name": "w_wake_edge[1:0]",
+   "wave": "=..==.==",
+   "data": [
+    "0",
+    "1",
+    "0",
+    "2",
+    "0"
+   ]
+  },
+  {
+   "name": "reg_wake_sts",
+   "wave": "=.....=.",
+   "data": [
+    "0x1",
+    "0x3"
+   ]
+  },
+  {
+   "name": "o_int_wake",
+   "wave": "1......."
+  }
+ ],
+ "head": {
+  "text": "WF-020 Wake clear in the cycle of a new wake edge"
+ },
+ "foot": {
+  "text": "The edge of pin 0 in cycle 3 wins over the clear; pin 1 then adds its bit"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

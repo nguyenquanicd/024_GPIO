@@ -1,0 +1,107 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p............."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..01..0....."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0.1.0....."
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x1..x....."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x=..x.....",
+    "data": [
+     "set",
+     "tgl"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x=..x.....",
+    "data": [
+     "0x05",
+     "0x03"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10..10....."
+   }
+  ],
+  [
+   "CSR",
+   {
+    "name": "o_reg_wr_en",
+    "wave": "0...10..10...."
+   },
+   {
+    "name": "gpio_out.out",
+    "wave": "=....=...=....",
+    "data": [
+     "0x00",
+     "0x05",
+     "0x06"
+    ]
+   }
+  ],
+  [
+   "Pads",
+   {
+    "name": "o_pad_out[3:0]",
+    "wave": "=.....=...=...",
+    "data": [
+     "0x0",
+     "0x4",
+     "0x6"
+    ]
+   },
+   {
+    "name": "o_pad_oe[3:0]",
+    "wave": "=.....=...=...",
+    "data": [
+     "0xF",
+     "0xE",
+     "0xF"
+    ]
+   },
+   {
+    "name": "i_pad_in[3:0]",
+    "wave": "=.....=...=...",
+    "data": [
+     "0x0",
+     "0x5",
+     "0x6"
+    ]
+   },
+   {
+    "name": "gpio_in.in",
+    "wave": "=........=...=",
+    "data": [
+     "0x00",
+     "0x05",
+     "0x06"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-003 Atomic set and toggle, open-drain pin 0, readback"
+ },
+ "foot": {
+  "text": "gpio_oe = 0x0F, gpio_od = 0x01, pull-up on pin 0; set 0x05 then toggle 0x03; gpio_in with synchronizer"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

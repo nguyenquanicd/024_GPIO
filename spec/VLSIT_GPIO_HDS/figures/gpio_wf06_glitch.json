@@ -1,0 +1,33 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_aon",
+   "wave": "p.........."
+  },
+  {
+   "name": "i_pad_in[0]",
+   "wave": "0.10.1....."
+  },
+  {
+   "name": "w_pad_sync[0]",
+   "wave": "0...10.1..."
+  },
+  {
+   "name": "w_pad_sync_d[0]",
+   "wave": "0....10.1.."
+  },
+  {
+   "name": "w_lvl_aon[0]",
+   "wave": "0........1."
+  }
+ ],
+ "head": {
+  "text": "WF-006 Glitch filter rejects a one-cycle pulse"
+ },
+ "foot": {
+  "text": "Only a level seen on two consecutive synchronized AON samples reaches w_lvl_aon"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

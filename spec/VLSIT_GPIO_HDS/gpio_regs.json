@@ -1,0 +1,2054 @@
+{
+ "module": "m_vlsit_csr_gpio",
+ "prefix": "gpio",
+ "async": 0,
+ "event_sideband": 1,
+ "ip_version": {
+  "major": 2,
+  "minor": 0
+ },
+ "registers": [
+  {
+   "name": "gpio_version",
+   "offset": "0x0",
+   "description": "GPIO version register. Reports the major and minor version numbers of the IP.",
+   "fields": [
+    {
+     "name": "ver_major",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0002",
+     "description": "Major version number of the IP. It changes when the register map or a behavior changes in a way that is not backward compatible.\n\nUsage: Read after reset before any other register; software never writes this field.\n\nValues:\n0x2 major version 2, the register map of this specification (reset value).\n\nUnit: none.\n\nLimits: 16-bit unsigned value."
+    },
+    {
+     "name": "ver_minor",
+     "bits": "[15:0]",
+     "type": "ro",
+     "reset": "0x0000",
+     "description": "Minor version number of the IP. It changes for backward-compatible additions within one major version.\n\nUsage: Read after reset together with ver_major; software never writes this field.\n\nValues:\n0x0 minor version 0 (reset value).\n\nUnit: none.\n\nLimits: 16-bit unsigned value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_hwcfg",
+   "offset": "0x4",
+   "description": "GPIO hardware configuration register. Reports the elaboration parameters so that one driver can serve every configuration.",
+   "fields": [
+    {
+     "name": "pin_num",
+     "bits": "[5:0]",
+     "type": "ro",
+     "reset": "0x08",
+     "description": "Number of implemented pins, equal to the parameter PARA_PIN_NUM. Pins 0 to pin_num-1 exist; all other pin bits of the register map have no effect.\n\nUsage: Read once at driver initialization to size the pin masks.\n\nValues:\n0x01 to 0x20 number of pins (0x08 in the default configuration).\n\nUnit: pin.\n\nLimits: 1 to 32."
+    },
+    {
+     "name": "cnt_en",
+     "bits": "[6]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Edge counter option present, equal to PARA_CNT_EN. When 0 the counter registers read as 0 and the counters do not exist.\n\nUsage: Read at initialization before the edge counter is used.\n\nValues:\n0x0 edge counters absent;\n0x1 edge counters present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dbnc_en",
+     "bits": "[7]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Programmable debounce option present, equal to PARA_DBNC_EN. When 0 the debounce settings have no effect.\n\nUsage: Read at initialization before gpio_dbnc_en or gpio_dbnc_cfg is written.\n\nValues:\n0x0 debounce absent;\n0x1 debounce present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "wake_en",
+     "bits": "[8]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Always-on wake-up option present, equal to PARA_WAKE_EN. When 0 o_int_wake stays 0.\n\nUsage: Read at initialization before the wake-up registers are used.\n\nValues:\n0x0 wake-up absent;\n0x1 wake-up present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "evt_en",
+     "bits": "[9]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Event output option present, equal to PARA_EVT_EN. When 0 the event outputs stay 0.\n\nUsage: Read at initialization before gpio_evt_en is written.\n\nValues:\n0x0 event outputs absent;\n0x1 event outputs present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm_num",
+     "bits": "[11:10]",
+     "type": "ro",
+     "reset": "0x2",
+     "description": "Number of pattern-match units, equal to PARA_PM_NUM. Unit k exists when k is below this number.\n\nUsage: Read at initialization before gpio_pm_ctrl_k is written.\n\nValues:\n0x0 no unit;\n0x1 unit 0 only;\n0x2 units 0 and 1 (default configuration);\n0x3 not used.\n\nUnit: unit.\n\nLimits: 0 to 2."
+    },
+    {
+     "name": "cap_en",
+     "bits": "[12]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Parallel capture option present, equal to PARA_CAP_EN. When 0 the capture registers read as 0 and o_dma_cap_req stays 0.\n\nUsage: Read at initialization before gpio_cap_ctrl is written.\n\nValues:\n0x0 capture absent;\n0x1 capture present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cap_w16",
+     "bits": "[13]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Capture data width, derived from PARA_CAP_W. The captured word is taken from pins PARA_CAP_LSB upward.\n\nUsage: Read at initialization to program the DMA transfer size.\n\nValues:\n0x0 8-bit capture word (default configuration);\n0x1 16-bit capture word.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cap_dpth",
+     "bits": "[16:14]",
+     "type": "ro",
+     "reset": "0x2",
+     "description": "Capture FIFO depth as a power of two, the base-2 logarithm of PARA_CAP_DEPTH.\n\nUsage: Read at initialization to know how many words the FIFO absorbs during a DMA stall.\n\nValues:\n0x1 2 entries;\n0x2 4 entries (default configuration);\n0x3 8 entries;\n0x4 16 entries.\n\nUnit: log2(entries).\n\nLimits: 1 to 4."
+    },
+    {
+     "name": "dout_en",
+     "bits": "[17]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "DMA masked output option present, equal to PARA_DOUT_EN. When 0 o_dma_out_req stays 0; gpio_dout_data remains usable by software.\n\nUsage: Read at initialization before gpio_dout_ctrl is written.\n\nValues:\n0x0 DMA output request absent;\n0x1 DMA output request present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pdma_num",
+     "bits": "[19:18]",
+     "type": "ro",
+     "reset": "0x2",
+     "description": "Number of pin-triggered DMA request channels, equal to PARA_PDMA_NUM.\n\nUsage: Read at initialization before gpio_pdma_ctrl_k is written.\n\nValues:\n0x0 no channel;\n0x1 channel 0 only;\n0x2 channels 0 and 1 (default configuration);\n0x3 not used.\n\nUnit: channel.\n\nLimits: 0 to 2."
+    },
+    {
+     "name": "lock_en",
+     "bits": "[20]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Configuration lock option present, equal to PARA_LOCK_EN. When 0 the lock registers have no effect.\n\nUsage: Read at initialization before the lock sequence is used.\n\nValues:\n0x0 lock absent;\n0x1 lock present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:21]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_oe",
+   "offset": "0x10",
+   "description": "GPIO output enable register. Selects for each pin whether the IP drives the pad.",
+   "fields": [
+    {
+     "name": "oe",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Output enable of the pin. It drives o_pad_oe through the open-drain logic. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write any time. For a pin locked in gpio_lock_sts the IP reloads the locked value in the next cycle, so the write has no effect.\n\nValues:\n0x0 pin is an input; the pad driver is off (reset value);\n0x1 pin is an output; the pad driver is on, or pulls low only when gpio_od is 1.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_out",
+   "offset": "0x14",
+   "description": "GPIO output data register. Holds the value driven on each output pin.",
+   "fields": [
+    {
+     "name": "out",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Output data of the pin. Hardware also updates it on a write to gpio_out_set, gpio_out_clr, gpio_out_tgl or gpio_dout_data. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write the value before setting gpio_oe for a glitch-free start; prefer gpio_out_set, gpio_out_clr and gpio_out_tgl when another context may update other pins.\n\nValues:\n0x0 drive low (reset value);\n0x1 drive high (released to the external pull-up when gpio_od is 1).\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_out_set",
+   "offset": "0x18",
+   "description": "GPIO output set register. Sets the selected output data bits in one write without a read-modify-write.",
+   "fields": [
+    {
+     "name": "set",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Atomic set request. Each 1 sets the matching bit of gpio_out; each 0 leaves it unchanged. Reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write any time; the update is visible in gpio_out one cycle after the APB write completes.\n\nValues:\n0x0 no change (reset value);\n0x1 set the gpio_out bit.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_out_clr",
+   "offset": "0x1C",
+   "description": "GPIO output clear register. Clears the selected output data bits in one write without a read-modify-write.",
+   "fields": [
+    {
+     "name": "clr",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Atomic clear request. Each 1 clears the matching bit of gpio_out; each 0 leaves it unchanged. Reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write any time; the update is visible in gpio_out one cycle after the APB write completes.\n\nValues:\n0x0 no change (reset value);\n0x1 clear the gpio_out bit.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_out_tgl",
+   "offset": "0x20",
+   "description": "GPIO output toggle register. Inverts the selected output data bits in one write without a read-modify-write.",
+   "fields": [
+    {
+     "name": "tgl",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Atomic toggle request. Each 1 inverts the matching bit of gpio_out; each 0 leaves it unchanged. Reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write any time; the update is visible in gpio_out one cycle after the APB write completes.\n\nValues:\n0x0 no change (reset value);\n0x1 invert the gpio_out bit.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_od",
+   "offset": "0x24",
+   "description": "GPIO open-drain register. Selects open-drain drive for each output pin.",
+   "fields": [
+    {
+     "name": "od",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Open-drain select. With od = 1 the pad is driven low when gpio_out is 0 and released (o_pad_oe = 0) when gpio_out is 1, so an external pull-up sets the high level. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write before setting gpio_oe. For a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 push-pull drive (reset value);\n0x1 open-drain drive.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_in",
+   "offset": "0x28",
+   "description": "GPIO input data register. Reports the sampled level of every pin.",
+   "fields": [
+    {
+     "name": "in",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x00000000",
+     "description": "Input level of the pin, sampled in the APB clock domain through the path selected by gpio_sync_en. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Read any time; the value is the pad level 3 APB clock cycles earlier with the synchronizer, 1 cycle without it.\n\nValues:\n0x0 pad low (reset value);\n0x1 pad high.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM read as 0."
+    }
+   ]
+  },
+  {
+   "name": "gpio_sync_en",
+   "offset": "0x2C",
+   "description": "GPIO input synchronizer enable register. Selects the readback path of each pin.",
+   "fields": [
+    {
+     "name": "sync",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0xFFFFFFFF",
+     "description": "Readback synchronizer select. It affects only gpio_in and the capture data, never the interrupt, event, counter or wake-up paths. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Clear a bit only for a pin that is synchronous to the APB clock, for example a pin driven by another block of the same clock.\n\nValues:\n0x0 direct sampling, 1 cycle latency, metastability possible for an asynchronous pad;\n0x1 two-flop synchronizer, 3 cycle latency (reset value).\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_irq_raw",
+   "offset": "0x40",
+   "description": "GPIO pin interrupt raw status register. Records the interrupt event of every pin before masking.",
+   "fields": [
+    {
+     "name": "p0",
+     "bits": "[0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 0. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p1",
+     "bits": "[1]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 1. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 1; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p2",
+     "bits": "[2]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 2. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 2; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p3",
+     "bits": "[3]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 3. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 3; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p4",
+     "bits": "[4]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 4. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 4; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p5",
+     "bits": "[5]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 5. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 5; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p6",
+     "bits": "[6]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 6. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 6; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p7",
+     "bits": "[7]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 7. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 7; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p8",
+     "bits": "[8]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 8. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 8; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p9",
+     "bits": "[9]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 9. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 9; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p10",
+     "bits": "[10]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 10. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 10; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p11",
+     "bits": "[11]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 11. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 11; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p12",
+     "bits": "[12]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 12. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 12; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p13",
+     "bits": "[13]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 13. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 13; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p14",
+     "bits": "[14]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 14. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 14; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p15",
+     "bits": "[15]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 15. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 15; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p16",
+     "bits": "[16]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 16. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 16; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p17",
+     "bits": "[17]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 17. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 17; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p18",
+     "bits": "[18]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 18. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 18; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p19",
+     "bits": "[19]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 19. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 19; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p20",
+     "bits": "[20]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 20. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 20; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p21",
+     "bits": "[21]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 21. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 21; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p22",
+     "bits": "[22]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 22. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 22; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p23",
+     "bits": "[23]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 23. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 23; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p24",
+     "bits": "[24]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 24. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 24; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p25",
+     "bits": "[25]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 25. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 25; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p26",
+     "bits": "[26]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 26. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 26; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p27",
+     "bits": "[27]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 27. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 27; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p28",
+     "bits": "[28]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 28. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 28; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p29",
+     "bits": "[29]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 29. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 29; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p30",
+     "bits": "[30]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 30. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 30; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p31",
+     "bits": "[31]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Raw interrupt event of pin 31. Hardware sets it when the event selected by gpio_int_lvl, gpio_int_pol and gpio_int_both occurs while gpio_det_en is 1, or on a rising edge of gpio_irq_inj; it stays set until software clears it.\n\nUsage: Write 1 to clear. A hardware set in the same cycle wins over the clear of this bit only. For a level event clear the cause first, otherwise the bit is set again.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 31; otherwise the bit stores events of an existing pin only."
+    }
+   ]
+  },
+  {
+   "name": "gpio_irq_en",
+   "offset": "0x44",
+   "description": "GPIO pin interrupt enable register. Passes the raw event of each pin to the interrupt outputs.",
+   "fields": [
+    {
+     "name": "p0",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 0. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p1",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 1. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 1; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p2",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 2. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 2; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p3",
+     "bits": "[3]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 3. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 3; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p4",
+     "bits": "[4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 4. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 4; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p5",
+     "bits": "[5]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 5. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 5; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p6",
+     "bits": "[6]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 6. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 6; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p7",
+     "bits": "[7]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 7. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 7; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p8",
+     "bits": "[8]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 8. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 8; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p9",
+     "bits": "[9]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 9. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 9; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p10",
+     "bits": "[10]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 10. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 10; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p11",
+     "bits": "[11]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 11. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 11; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p12",
+     "bits": "[12]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 12. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 12; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p13",
+     "bits": "[13]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 13. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 13; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p14",
+     "bits": "[14]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 14. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 14; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p15",
+     "bits": "[15]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 15. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 15; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p16",
+     "bits": "[16]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 16. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 16; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p17",
+     "bits": "[17]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 17. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 17; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p18",
+     "bits": "[18]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 18. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 18; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p19",
+     "bits": "[19]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 19. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 19; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p20",
+     "bits": "[20]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 20. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 20; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p21",
+     "bits": "[21]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 21. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 21; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p22",
+     "bits": "[22]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 22. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 22; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p23",
+     "bits": "[23]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 23. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 23; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p24",
+     "bits": "[24]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 24. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 24; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p25",
+     "bits": "[25]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 25. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 25; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p26",
+     "bits": "[26]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 26. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 26; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p27",
+     "bits": "[27]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 27. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 27; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p28",
+     "bits": "[28]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 28. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 28; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p29",
+     "bits": "[29]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 29. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 29; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p30",
+     "bits": "[30]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 30. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 30; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p31",
+     "bits": "[31]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt output mask of pin 31. The raw event is recorded whatever this bit is, so software can poll gpio_irq_raw with the bit at 0.\n\nUsage: Clear the stale raw event before setting the bit.\n\nValues:\n0x0 event masked from gpio_irq_sts, o_int_gpio and o_int_pin (reset value);\n0x1 event passed to gpio_irq_sts, o_int_gpio and o_int_pin.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 31; otherwise the bit has no effect for a pin that does not exist."
+    }
+   ]
+  },
+  {
+   "name": "gpio_irq_inj",
+   "offset": "0x48",
+   "description": "GPIO pin interrupt injection register. Raises a pin interrupt event from software for test.",
+   "fields": [
+    {
+     "name": "p0",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 0. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p1",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 1. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 1; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p2",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 2. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 2; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p3",
+     "bits": "[3]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 3. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 3; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p4",
+     "bits": "[4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 4. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 4; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p5",
+     "bits": "[5]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 5. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 5; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p6",
+     "bits": "[6]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 6. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 6; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p7",
+     "bits": "[7]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 7. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 7; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p8",
+     "bits": "[8]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 8. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 8; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p9",
+     "bits": "[9]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 9. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 9; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p10",
+     "bits": "[10]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 10. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 10; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p11",
+     "bits": "[11]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 11. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 11; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p12",
+     "bits": "[12]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 12. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 12; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p13",
+     "bits": "[13]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 13. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 13; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p14",
+     "bits": "[14]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 14. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 14; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p15",
+     "bits": "[15]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 15. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 15; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p16",
+     "bits": "[16]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 16. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 16; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p17",
+     "bits": "[17]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 17. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 17; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p18",
+     "bits": "[18]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 18. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 18; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p19",
+     "bits": "[19]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 19. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 19; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p20",
+     "bits": "[20]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 20. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 20; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p21",
+     "bits": "[21]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 21. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 21; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p22",
+     "bits": "[22]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 22. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 22; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p23",
+     "bits": "[23]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 23. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 23; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p24",
+     "bits": "[24]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 24. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 24; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p25",
+     "bits": "[25]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 25. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 25; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p26",
+     "bits": "[26]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 26. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 26; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p27",
+     "bits": "[27]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 27. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 27; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p28",
+     "bits": "[28]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 28. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 28; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p29",
+     "bits": "[29]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 29. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 29; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p30",
+     "bits": "[30]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 30. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 30; otherwise the bit has no effect for a pin that does not exist."
+    },
+    {
+     "name": "p31",
+     "bits": "[31]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt injection of pin 31. A rising edge of the bit sets the matching gpio_irq_raw bit once, whatever gpio_det_en is.\n\nUsage: Write 0 and then 1 for each injection; the bit has no effect while it stays 1.\n\nValues:\n0x0 no injection; arms the next injection (reset value);\n0x1 inject one event on the 0 to 1 change.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 31; otherwise the bit has no effect for a pin that does not exist."
+    }
+   ]
+  },
+  {
+   "name": "gpio_irq_sts",
+   "offset": "0x4C",
+   "description": "GPIO pin interrupt status register. Reports the raw events that are enabled.",
+   "fields": [
+    {
+     "name": "p0",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 0, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p1",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 1, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 1; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p2",
+     "bits": "[2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 2, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 2; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p3",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 3, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 3; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p4",
+     "bits": "[4]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 4, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 4; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p5",
+     "bits": "[5]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 5, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 5; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p6",
+     "bits": "[6]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 6, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 6; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p7",
+     "bits": "[7]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 7, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 7; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p8",
+     "bits": "[8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 8, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 8; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p9",
+     "bits": "[9]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 9, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 9; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p10",
+     "bits": "[10]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 10, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 10; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p11",
+     "bits": "[11]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 11, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 11; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p12",
+     "bits": "[12]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 12, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 12; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p13",
+     "bits": "[13]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 13, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 13; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p14",
+     "bits": "[14]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 14, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 14; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p15",
+     "bits": "[15]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 15, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 15; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p16",
+     "bits": "[16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 16, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 16; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p17",
+     "bits": "[17]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 17, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 17; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p18",
+     "bits": "[18]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 18, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 18; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p19",
+     "bits": "[19]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 19, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 19; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p20",
+     "bits": "[20]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 20, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 20; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p21",
+     "bits": "[21]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 21, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 21; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p22",
+     "bits": "[22]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 22, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 22; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p23",
+     "bits": "[23]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 23, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 23; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p24",
+     "bits": "[24]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 24, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 24; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p25",
+     "bits": "[25]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 25, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 25; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p26",
+     "bits": "[26]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 26, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 26; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p27",
+     "bits": "[27]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 27, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 27; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p28",
+     "bits": "[28]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 28, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 28; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p29",
+     "bits": "[29]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 29, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 29; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p30",
+     "bits": "[30]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 30, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 30; otherwise reads 0 for a pin that does not exist."
+    },
+    {
+     "name": "p31",
+     "bits": "[31]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked interrupt status of pin 31, the gpio_irq_raw bit AND the gpio_irq_en bit of the pin.\n\nUsage: Read in the interrupt service routine to find the pins to serve, then clear them in gpio_irq_raw.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 31; otherwise reads 0 for a pin that does not exist."
+    }
+   ]
+  },
+  {
+   "name": "gpio_det_en",
+   "offset": "0x50",
+   "description": "GPIO event detect enable register. Allows the event of each pin to set gpio_irq_raw.",
+   "fields": [
+    {
+     "name": "det",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0xFFFFFFFF",
+     "description": "Event detect enable of the pin. With 0 the pin event does not set gpio_irq_raw; gpio_irq_inj still does, and a bit already set stays set. The edge counter, event output, wake-up, pattern match and DMA triggers are not affected. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Clear for unused or noisy pins; set after the trigger type is programmed.\n\nValues:\n0x0 pin events not recorded;\n0x1 pin events recorded (reset value).\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_lvl",
+   "offset": "0x54",
+   "description": "GPIO interrupt level select register. Selects edge or level detection for each pin.",
+   "fields": [
+    {
+     "name": "lvl",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Interrupt trigger type of the pin. Level detection sets gpio_irq_raw in every cycle while the level is active. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program with gpio_int_pol and gpio_int_both before gpio_det_en and gpio_irq_en are set.\n\nValues:\n0x0 edge detection (reset value);\n0x1 level detection; gpio_int_both is ignored.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_pol",
+   "offset": "0x58",
+   "description": "GPIO interrupt polarity register. Selects the active edge or level of each pin.",
+   "fields": [
+    {
+     "name": "pol",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Interrupt polarity of the pin. For edge detection it selects the edge, for level detection the level. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program with gpio_int_lvl. Ignored for an edge pin whose gpio_int_both bit is 1.\n\nValues:\n0x0 rising edge or high level (reset value);\n0x1 falling edge or low level.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_int_both",
+   "offset": "0x5C",
+   "description": "GPIO interrupt both-edge register. Selects detection of both edges for each pin.",
+   "fields": [
+    {
+     "name": "both",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Both-edge select of the pin. With 1 and gpio_int_lvl = 0 every rising and every falling edge is an event; gpio_int_pol is ignored. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program with gpio_int_lvl; used for quadrature encoders, pulse-width measurement and change detection.\n\nValues:\n0x0 single edge selected by gpio_int_pol (reset value);\n0x1 both edges.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_sraw",
+   "offset": "0x60",
+   "description": "GPIO system interrupt raw status register. Records the capture, pattern-match, lock and DMA events before masking.",
+   "fields": [
+    {
+     "name": "cap_ovf",
+     "bits": "[0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Capture overflow. A capture strobe arrived while the capture FIFO was full; the word was dropped. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cap_err",
+     "bits": "[1]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Capture strobe error. A capture strobe arrived while the previous one was still in the strobe delay pipeline; the new word was dropped. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm0",
+     "bits": "[2]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Pattern-match unit 0 event. The match condition of unit 0 changed from false to true. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm1",
+     "bits": "[3]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Pattern-match unit 1 event. The match condition of unit 1 changed from false to true. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "lck_viol",
+     "bits": "[4]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Lock violation. Software wrote gpio_oe or gpio_od with a value that differs from the locked value of a locked pin, or wrote gpio_lock_set without the key. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd0_miss",
+     "bits": "[5]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Pin DMA channel 0 missed trigger. A trigger edge arrived while the previous request of channel 0 was still pending. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd1_miss",
+     "bits": "[6]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Pin DMA channel 1 missed trigger. A trigger edge arrived while the previous request of channel 1 was still pending. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dout_mis",
+     "bits": "[7]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_sen",
+   "offset": "0x64",
+   "description": "GPIO system interrupt enable register. Passes each system event to o_int_sys.",
+   "fields": [
+    {
+     "name": "cap_ovf",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture overflow. A capture strobe arrived while the capture FIFO was full; the word was dropped. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cap_err",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture strobe error. A capture strobe arrived while the previous one was still in the strobe delay pipeline; the new word was dropped. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm0",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pattern-match unit 0 event. The match condition of unit 0 changed from false to true. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm1",
+     "bits": "[3]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pattern-match unit 1 event. The match condition of unit 1 changed from false to true. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "lck_viol",
+     "bits": "[4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Lock violation. Software wrote gpio_oe or gpio_od with a value that differs from the locked value of a locked pin, or wrote gpio_lock_set without the key. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd0_miss",
+     "bits": "[5]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pin DMA channel 0 missed trigger. A trigger edge arrived while the previous request of channel 0 was still pending. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd1_miss",
+     "bits": "[6]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pin DMA channel 1 missed trigger. A trigger edge arrived while the previous request of channel 1 was still pending. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dout_mis",
+     "bits": "[7]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_sinj",
+   "offset": "0x68",
+   "description": "GPIO system interrupt injection register. Raises a system event from software for test.",
+   "fields": [
+    {
+     "name": "cap_ovf",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture overflow. A capture strobe arrived while the capture FIFO was full; the word was dropped. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cap_err",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture strobe error. A capture strobe arrived while the previous one was still in the strobe delay pipeline; the new word was dropped. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm0",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pattern-match unit 0 event. The match condition of unit 0 changed from false to true. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm1",
+     "bits": "[3]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pattern-match unit 1 event. The match condition of unit 1 changed from false to true. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "lck_viol",
+     "bits": "[4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Lock violation. Software wrote gpio_oe or gpio_od with a value that differs from the locked value of a locked pin, or wrote gpio_lock_set without the key. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd0_miss",
+     "bits": "[5]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pin DMA channel 0 missed trigger. A trigger edge arrived while the previous request of channel 0 was still pending. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd1_miss",
+     "bits": "[6]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pin DMA channel 1 missed trigger. A trigger edge arrived while the previous request of channel 1 was still pending. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dout_mis",
+     "bits": "[7]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_ssts",
+   "offset": "0x6C",
+   "description": "GPIO system interrupt status register. Reports the system events that are enabled.",
+   "fields": [
+    {
+     "name": "cap_ovf",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Capture overflow. A capture strobe arrived while the capture FIFO was full; the word was dropped. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cap_err",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Capture strobe error. A capture strobe arrived while the previous one was still in the strobe delay pipeline; the new word was dropped. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm0",
+     "bits": "[2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Pattern-match unit 0 event. The match condition of unit 0 changed from false to true. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pm1",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Pattern-match unit 1 event. The match condition of unit 1 changed from false to true. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "lck_viol",
+     "bits": "[4]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Lock violation. Software wrote gpio_oe or gpio_od with a value that differs from the locked value of a locked pin, or wrote gpio_lock_set without the key. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd0_miss",
+     "bits": "[5]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Pin DMA channel 0 missed trigger. A trigger edge arrived while the previous request of channel 0 was still pending. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pd1_miss",
+     "bits": "[6]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Pin DMA channel 1 missed trigger. A trigger edge arrived while the previous request of channel 1 was still pending. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dout_mis",
+     "bits": "[7]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_cnt_en",
+   "offset": "0x80",
+   "description": "GPIO edge counter enable register. Starts the 32-bit edge counter of each pin.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Edge counter enable of the pin. Requires PARA_CNT_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_cnt_fall and gpio_cnt_both first, clear gpio_edge_cnt_i, then set the bit.\n\nValues:\n0x0 counter holds its value (reset value);\n0x1 counter increments on every selected edge.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cnt_fall",
+   "offset": "0x84",
+   "description": "GPIO edge counter falling-edge select register. Selects the counted edge of each pin.",
+   "fields": [
+    {
+     "name": "fall",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Counted edge of the pin when gpio_cnt_both is 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Change only while the counter of the pin is disabled.\n\nValues:\n0x0 rising edges (reset value);\n0x1 falling edges.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cnt_both",
+   "offset": "0x88",
+   "description": "GPIO edge counter both-edge register. Counts both edges of each pin.",
+   "fields": [
+    {
+     "name": "both",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Both-edge counting of the pin. With 1 every rising and falling edge increments the counter and gpio_cnt_fall is ignored. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Change only while the counter of the pin is disabled.\n\nValues:\n0x0 single edge (reset value);\n0x1 both edges.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_dbnc_en",
+   "offset": "0x90",
+   "description": "GPIO debounce enable register. Inserts the programmable debounce filter on each pin.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Debounce enable of the pin, applied in the always-on clock domain after the two-sample glitch filter. Requires PARA_DBNC_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_dbnc_cfg first. Changing the bit may create one event, so clear gpio_irq_raw after the change.\n\nValues:\n0x0 only the two-sample glitch filter (reset value);\n0x1 the level must stay stable for gpio_dbnc_cfg.len ticks before it is accepted.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_dbnc_cfg",
+   "offset": "0x94",
+   "description": "GPIO debounce configuration register. Sets the debounce tick period and the stable length shared by all pins.",
+   "fields": [
+    {
+     "name": "presc",
+     "bits": "[19:0]",
+     "type": "rw",
+     "reset": "0x00000",
+     "description": "Debounce tick prescaler. One debounce tick lasts presc + 1 cycles of the always-on clock i_clk_aon.\n\nUsage: Write while every gpio_dbnc_en bit is 0; the value crosses to the always-on domain as a static setting.\n\nValues:\n0x00000 to 0xFFFFF tick period of presc + 1 i_clk_aon cycles; 0x00000 is the reset value.\n\nUnit: i_clk_aon cycle.\n\nLimits: tick period 1 to 1 048 576 cycles, for example 10.49 ms at 100 MHz."
+    },
+    {
+     "name": "reserved",
+     "bits": "[23:20]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "len",
+     "bits": "[27:24]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Debounce stable length. A new pin level is accepted after it was sampled equal on len consecutive ticks.\n\nUsage: Write while every gpio_dbnc_en bit is 0.\n\nValues:\n0x0 same as 0x1 (reset value);\n0x1 to 0xF 1 to 15 stable ticks.\n\nUnit: debounce tick.\n\nLimits: 1 to 15 ticks."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:28]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_wake_en",
+   "offset": "0xA0",
+   "description": "GPIO wake-up enable register. Allows an edge on each pin to assert o_int_wake.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Wake-up enable of the pin. Detection runs in the always-on domain and works while i_clk_apb is stopped. Requires PARA_WAKE_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_wake_fall and gpio_wake_both, clear gpio_wake_sts with gpio_wake_clr, then set the bit before the APB clock is stopped.\n\nValues:\n0x0 no wake-up (reset value);\n0x1 wake-up on the selected edge.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_wake_fall",
+   "offset": "0xA4",
+   "description": "GPIO wake-up falling-edge select register. Selects the wake-up edge of each pin.",
+   "fields": [
+    {
+     "name": "fall",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Wake-up edge of the pin when gpio_wake_both is 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Change only while gpio_wake_en of the pin is 0.\n\nValues:\n0x0 rising edge (reset value);\n0x1 falling edge.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_wake_both",
+   "offset": "0xA8",
+   "description": "GPIO wake-up both-edge register. Wakes the system on both edges of each pin.",
+   "fields": [
+    {
+     "name": "both",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Both-edge wake-up of the pin; gpio_wake_fall is ignored when 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Change only while gpio_wake_en of the pin is 0.\n\nValues:\n0x0 single edge (reset value);\n0x1 both edges.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_wake_sts",
+   "offset": "0xAC",
+   "description": "GPIO wake-up status register. Reports which pins caused the wake-up.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x00000000",
+     "description": "Wake-up cause of the pin, a synchronized copy of the sticky always-on status that drives o_int_wake. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Read after wake-up, then clear with gpio_wake_clr; the read value lags the always-on status by about 3 APB cycles.\n\nValues:\n0x0 pin did not cause a wake-up (reset value);\n0x1 pin caused a wake-up.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM read as 0."
+    }
+   ]
+  },
+  {
+   "name": "gpio_wake_clr",
+   "offset": "0xB0",
+   "description": "GPIO wake-up clear register. Clears the selected wake-up status bits.",
+   "fields": [
+    {
+     "name": "clr",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Wake-up status clear. Each 1 clears the matching always-on status bit after the request crosses to the always-on domain; reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write once and wait until gpio_wake_sts shows the bits cleared before the next write.\n\nValues:\n0x0 no change (reset value);\n0x1 clear the wake-up status of the pin.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_evt_en",
+   "offset": "0xC0",
+   "description": "GPIO event output enable register. Sends the trigger event of each pin to o_evt_pin.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Event output enable of the pin. Each edge selected by gpio_int_pol and gpio_int_both (or the start of the active level) gives a one-cycle pulse on o_evt_pin; gpio_det_en and gpio_irq_en do not affect it. Requires PARA_EVT_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program the trigger type first; connect o_evt_pin to the SoC event fabric.\n\nValues:\n0x0 no pulse (reset value);\n0x1 one APB-cycle pulse per event.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_pm_mask",
+   "offset": "0xD0",
+   "description": "GPIO pattern-match mask register. Selects the pins that take part in pattern-match unit k.",
+   "fields": [
+    {
+     "name": "mask",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Pattern-match pin mask of unit k. Only pins with 1 are compared. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write while gpio_pm_ctrl_k.en is 0.\n\nValues:\n0x0 pin ignored (reset value);\n0x1 pin compared.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ],
+   "repeat": {
+    "mode": "FIXED",
+    "count": 2,
+    "stride": "0x4"
+   }
+  },
+  {
+   "name": "gpio_pm_val",
+   "offset": "0xD8",
+   "description": "GPIO pattern-match value register. Holds the pin levels that pattern-match unit k compares.",
+   "fields": [
+    {
+     "name": "val",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Pattern-match value of unit k. A masked pin matches when its synchronized level equals this bit. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write while gpio_pm_ctrl_k.en is 0.\n\nValues:\n0x0 pin matches when low (reset value);\n0x1 pin matches when high.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ],
+   "repeat": {
+    "mode": "FIXED",
+    "count": 2,
+    "stride": "0x4"
+   }
+  },
+  {
+   "name": "gpio_pm_ctrl",
+   "offset": "0xE0",
+   "description": "GPIO pattern-match control register. Enables pattern-match unit k and selects its combination.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pattern-match unit enable. The unit compares the masked pins in every APB cycle and raises gpio_sraw.pm<k> when the match condition becomes true.\n\nUsage: Program gpio_pm_mask_k, gpio_pm_val_k and mode first. Ignored when k is not below PARA_PM_NUM.\n\nValues:\n0x0 unit off (reset value);\n0x1 unit on.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "any",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pattern-match combination. Selects whether all masked pins or any masked pin must match.\n\nUsage: Write while en is 0.\n\nValues:\n0x0 AND: all masked pins equal gpio_pm_val_k (reset value);\n0x1 OR: at least one masked pin equals gpio_pm_val_k.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ],
+   "repeat": {
+    "mode": "FIXED",
+    "count": 2,
+    "stride": "0x4"
+   }
+  },
+  {
+   "name": "gpio_pm_sts",
+   "offset": "0xE8",
+   "description": "GPIO pattern-match status register. Reports the live match condition of each unit.",
+   "fields": [
+    {
+     "name": "m0",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Live match condition of unit 0, evaluated every APB cycle.\n\nUsage: Read to see whether the pattern is present now.\n\nValues:\n0x0 no match (reset value);\n0x1 match.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "m1",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Live match condition of unit 1, evaluated every APB cycle.\n\nUsage: Read to see whether the pattern is present now.\n\nValues:\n0x0 no match (reset value);\n0x1 match.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_lock_key",
+   "offset": "0xF0",
+   "description": "GPIO lock key register. Arms the next write of gpio_lock_set.",
+   "fields": [
+    {
+     "name": "key",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Lock key. Writing 0xC0DE5AFE arms the lock; the next APB write to the IP must be gpio_lock_set, any other access disarms it. Reads return 0.\n\nUsage: Write immediately before gpio_lock_set. Requires PARA_LOCK_EN = 1.\n\nValues:\n0xC0DE5AFE arm the lock;\n0x00000000 to 0xFFFFFFFF any other value disarms the lock.\n\nUnit: none.\n\nLimits: only the listed key arms."
+    }
+   ]
+  },
+  {
+   "name": "gpio_lock_set",
+   "offset": "0xF4",
+   "description": "GPIO lock set register. Locks the configuration of the selected pins until reset.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Lock request. When armed by gpio_lock_key, each 1 freezes gpio_oe and gpio_od of the pin until i_rst_n_apb; without the key the write is ignored and gpio_sraw.lck_viol is set. Reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write after gpio_lock_key with the final configuration already in gpio_oe and gpio_od.\n\nValues:\n0x0 no change (reset value);\n0x1 lock the pin.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_lock_sts",
+   "offset": "0xF8",
+   "description": "GPIO lock status register. Reports which pins are locked.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x00000000",
+     "description": "Lock state of the pin. Only a reset of the APB domain clears it. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Read to confirm the lock sequence.\n\nValues:\n0x0 pin not locked (reset value);\n0x1 pin locked.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM read as 0."
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_ctrl",
+   "offset": "0x100",
+   "description": "GPIO capture control register. Enables parallel capture and selects the strobe edge and delay.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture enable. With 1 each selected strobe edge stores one word of the pins into the FIFO and requests DMA; with 0 the FIFO, the strobe pipeline and the request are flushed.\n\nUsage: Program rise and dly and the DMA channel first. Requires PARA_CAP_EN = 1.\n\nValues:\n0x0 capture off, FIFO flushed (reset value);\n0x1 capture on.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "rise",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture strobe edge select of i_cap_strb.\n\nUsage: Write while en is 0.\n\nValues:\n0x0 falling edge (reset value);\n0x1 rising edge.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dly",
+     "bits": "[3:2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Capture strobe delay. Extra APB cycles between the synchronized strobe edge and the data sample, to meet the data valid window.\n\nUsage: Write while en is 0.\n\nValues:\n0x0 no extra delay (reset value);\n0x1 to 0x3 1 to 3 extra cycles.\n\nUnit: i_clk_apb cycle.\n\nLimits: 0 to 3."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:4]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_sts",
+   "offset": "0x104",
+   "description": "GPIO capture status register. Reports the request and the FIFO fill state.",
+   "fields": [
+    {
+     "name": "req",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Capture DMA request level, a copy of the output o_dma_cap_req.\n\nUsage: Read for debug or polling without DMA.\n\nValues:\n0x0 no request (reset value);\n0x1 request active.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "empty",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Capture FIFO empty flag. It is 1 when no captured word waits for the DMA.\n\nUsage: Poll at the end of a frame before clearing gpio_cap_ctrl.en.\n\nValues:\n0x0 at least one word stored;\n0x1 FIFO empty (reset value).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "full",
+     "bits": "[2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Capture FIFO full flag. A strobe in this state is dropped and sets gpio_sraw.cap_ovf.\n\nUsage: Read for debug.\n\nValues:\n0x0 not full (reset value);\n0x1 full.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "level",
+     "bits": "[7:3]",
+     "type": "ro",
+     "reset": "0x00",
+     "description": "Capture FIFO fill level, the number of captured words that wait for the DMA.\n\nUsage: Read when software drains the FIFO without DMA.\n\nValues:\n0x00 to 0x10 0 to 16 words; 0x00 is the reset value.\n\nUnit: word.\n\nLimits: 0 to PARA_CAP_DEPTH."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_data",
+   "offset": "0x108",
+   "description": "GPIO capture data register. Returns the oldest captured word.",
+   "fields": [
+    {
+     "name": "data",
+     "bits": "[15:0]",
+     "type": "ro",
+     "reset": "0x0000",
+     "description": "Oldest word of the capture FIFO, 0 when the FIFO is empty. Bits above PARA_CAP_W read as 0. The read has no side effect; the word is removed by the DMA acknowledge, or by a write of gpio_cap_pop.\n\nUsage: Read by the DMA before it raises i_dma_cap_ack, or by software before writing gpio_cap_pop.\n\nValues:\n0x0000 to 0xFFFF captured pin levels.\n\nUnit: none.\n\nLimits: PARA_CAP_W bits."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_cap_pop",
+   "offset": "0x10C",
+   "description": "GPIO capture pop register. Removes the oldest captured word when software drains the FIFO.",
+   "fields": [
+    {
+     "name": "pop",
+     "bits": "[0]",
+     "type": "wo",
+     "reset": "0x0",
+     "description": "Capture FIFO pop. Writing 1 removes the oldest word; use only when gpio_cap_ctrl.en is 1 and no DMA is connected. Reads return 0.\n\nUsage: Write after reading gpio_cap_data.\n\nValues:\n0x0 no action;\n0x1 remove the oldest word.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_dout_ctrl",
+   "offset": "0x110",
+   "description": "GPIO DMA output control register. Enables the DMA output request and selects its trigger.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "DMA output request enable. With 1 the IP requests a DMA write of gpio_dout_data through o_dma_out_req.\n\nUsage: Program gpio_dout_mask, trig and the DMA channel first. Requires PARA_DOUT_EN = 1.\n\nValues:\n0x0 no request (reset value);\n0x1 requests enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "trig",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "DMA output trigger select. Chooses what starts each DMA output request.\n\nUsage: Write while en is 0.\n\nValues:\n0x0 free running: a new request as soon as the previous one completed (reset value);\n0x1 triggered: one request per i_dout_trig pulse.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_dout_mask",
+   "offset": "0x114",
+   "description": "GPIO DMA output mask register. Selects the pins that a write of gpio_dout_data updates.",
+   "fields": [
+    {
+     "name": "mask",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Output write mask. Only pins with 1 take the value of gpio_dout_data. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write before a transfer starts.\n\nValues:\n0x0 pin unchanged (reset value);\n0x1 pin updated.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_dout_data",
+   "offset": "0x118",
+   "description": "GPIO masked output data register. Updates the masked pins of gpio_out in one write.",
+   "fields": [
+    {
+     "name": "data",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Masked output data. On each write, gpio_out becomes (gpio_out AND NOT gpio_dout_mask) OR (data AND gpio_dout_mask). Reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Written by the DMA after o_dma_out_req, or by software for a masked update.\n\nValues:\n0x0 drive low on a masked pin (reset value);\n0x1 drive high on a masked pin.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_pdma_ctrl",
+   "offset": "0x120",
+   "description": "GPIO pin DMA control register. Selects the trigger pin and edge of pin DMA channel k.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pin DMA channel enable. With 1 each selected edge of the selected pin raises o_dma_pin_req[k].\n\nUsage: Program pin and fall first. Ignored when k is not below PARA_PDMA_NUM.\n\nValues:\n0x0 channel off (reset value);\n0x1 channel on.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "fall",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Pin DMA trigger edge select. Chooses the edge of the selected pin that raises the request of channel k.\n\nUsage: Write while en is 0.\n\nValues:\n0x0 rising edge (reset value);\n0x1 falling edge.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "pin",
+     "bits": "[6:2]",
+     "type": "rw",
+     "reset": "0x00",
+     "description": "Pin DMA trigger pin index. Selects which pin raises the request of channel k.\n\nUsage: Write while en is 0.\n\nValues:\n0x00 to 0x1F pin 0 to 31; 0x00 is the reset value.\n\nUnit: pin.\n\nLimits: below PARA_PIN_NUM."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:7]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ],
+   "repeat": {
+    "mode": "FIXED",
+    "count": 2,
+    "stride": "0x4"
+   }
+  },
+  {
+   "name": "gpio_edge_cnt",
+   "offset": "0x200",
+   "description": "GPIO edge counter register. Counts the selected edges of pin i.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[31:0]",
+     "type": "w1c",
+     "reset": "0x00000000",
+     "description": "Edge count of pin i, incremented by hardware on each edge selected by gpio_cnt_fall and gpio_cnt_both while gpio_cnt_en is 1; it wraps from 0xFFFFFFFF to 0.\n\nUsage: Read any time; write 1 to the bits to clear (0xFFFFFFFF clears the counter). An increment in the same cycle wins over the clear.\n\nValues:\n0x00000000 to 0xFFFFFFFF edge count; 0x00000000 is the reset value.\n\nUnit: edge.\n\nLimits: 32-bit unsigned, wraps."
+    }
+   ],
+   "repeat": {
+    "mode": "PARAMETERIZED",
+    "count": 8,
+    "stride": "0x4",
+    "max": 32
+   }
+  }
+ ]
+}

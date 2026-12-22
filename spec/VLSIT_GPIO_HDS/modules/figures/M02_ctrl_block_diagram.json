@@ -1,0 +1,490 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M02_ctrl_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 120,
+    "gap_v": 100,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "CTRL",
+      "(m_gpio_ctrl)"
+    ],
+    "block_label": [
+      "CTRL",
+      "(m_gpio_ctrl)"
+    ],
+    "block_row": [
+      "m_gpio_ctrl",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_ctrl frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "LVL",
+    "CREQ",
+    "PADI",
+    "FLD",
+    "EVT",
+    "INT",
+    "DMA",
+    "RBO",
+    "PADO"
+  ],
+  "blocks": [
+    {
+      "key": "LSYN",
+      "label": [
+        "u_sync_lvl",
+        "(m_vlsit_sync)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 0,
+      "row_name": "u_sync_lvl (m_vlsit_sync)",
+      "function": "Synchronizes the filtered levels, the valid flag, the wake status and the clear acknowledge toggle from the always-on clock.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "INP",
+      "label": [
+        "Event detect",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Event detect (function)",
+      "function": "Builds the per-pin rising, falling, both-edge and level events from the synchronized levels and drives the event output pulses.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "IRQ",
+      "label": [
+        "Interrupts",
+        "(function)"
+      ],
+      "width": 120,
+      "row": 0,
+      "col": 2,
+      "row_name": "Interrupts (function)",
+      "function": "Sets the pin and system raw bits from events and injection, masks them and drives the interrupt outputs.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "WCLR",
+      "label": [
+        "Wake clear",
+        "(function)"
+      ],
+      "width": 120,
+      "row": 1,
+      "col": 0,
+      "row_name": "Wake clear (function)",
+      "function": "Starts the wake clear request toggle on a clear write and holds the bundled mask until the acknowledge returns.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "CPM",
+      "label": [
+        "Count and match",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 1,
+      "col": 1,
+      "row_name": "Count and match (function)",
+      "function": "Increments the per-pin edge counts and compares the masked pin levels with the programmed patterns.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "DMAC",
+      "label": [
+        "DMA control",
+        "(function)"
+      ],
+      "width": 120,
+      "row": 1,
+      "col": 2,
+      "row_name": "DMA control (function)",
+      "function": "Turns output triggers and pin edges into pending requests, applies DMA output writes and flags missed triggers.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "HS",
+      "label": [
+        "u_hs_dma",
+        "(m_gpio_hs)"
+      ],
+      "width": 120,
+      "row": 1,
+      "col": 3,
+      "row_name": "u_hs_dma (m_gpio_hs)",
+      "function": "Four-phase handshake requesters of the output DMA and of the pin DMA channels.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "RSYN",
+      "label": [
+        "u_sync_rb",
+        "(m_vlsit_sync)"
+      ],
+      "width": 160,
+      "row": 2,
+      "col": 0,
+      "row_name": "u_sync_rb (m_vlsit_sync)",
+      "function": "Two-flop synchronizer per pin from the pad to the register clock for readback.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "RB",
+      "label": [
+        "Readback",
+        "(function)"
+      ],
+      "width": 120,
+      "row": 2,
+      "col": 1,
+      "row_name": "Readback (function)",
+      "function": "Selects the synchronized or the direct sample per pin and registers the input levels.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "OUTL",
+      "label": [
+        "Output and lock",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 2,
+      "col": 2,
+      "row_name": "Output and lock (function)",
+      "function": "Merges set, clear, toggle and masked writes into the output data, runs the lock key sequence and drives the pad outputs with open-drain and lock applied.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "LV",
+      "src": "LSYN",
+      "src_side": "R",
+      "dst": "INP",
+      "dst_side": "L"
+    },
+    {
+      "id": "ACK",
+      "src": "LSYN",
+      "src_side": "B",
+      "dst": "WCLR",
+      "dst_side": "T"
+    },
+    {
+      "id": "EVI",
+      "src": "INP",
+      "src_side": "R",
+      "dst": "IRQ",
+      "dst_side": "L"
+    },
+    {
+      "id": "EVC",
+      "src": "INP",
+      "src_side": "B",
+      "dst": "CPM",
+      "dst_side": "T"
+    },
+    {
+      "id": "TRG",
+      "src": "INP",
+      "src_side": "B",
+      "dst": "DMAC",
+      "dst_side": "T"
+    },
+    {
+      "id": "CMEV",
+      "src": "CPM",
+      "src_side": "R",
+      "dst": "IRQ",
+      "dst_side": "B"
+    },
+    {
+      "id": "MISS",
+      "src": "DMAC",
+      "src_side": "T",
+      "dst": "IRQ",
+      "dst_side": "B"
+    },
+    {
+      "id": "PEND",
+      "src": "DMAC",
+      "src_side": "R",
+      "dst": "HS",
+      "dst_side": "L"
+    },
+    {
+      "id": "RSY",
+      "src": "RSYN",
+      "src_side": "R",
+      "dst": "RB",
+      "dst_side": "L"
+    },
+    {
+      "id": "LKV",
+      "src": "OUTL",
+      "src_side": "R",
+      "dst": "IRQ",
+      "dst_side": "R"
+    }
+  ],
+  "externals": [
+    {
+      "id": "LVL",
+      "block": "LSYN",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "LVL",
+        "i_lvl_aon"
+      ]
+    },
+    {
+      "id": "CREQ",
+      "block": "WCLR",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "CREQ",
+        "o_clr_*"
+      ]
+    },
+    {
+      "id": "PADI",
+      "block": "RSYN",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "i_pad_in"
+      ]
+    },
+    {
+      "id": "FLD",
+      "block": "INP",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "FLD",
+        "i_reg_*"
+      ]
+    },
+    {
+      "id": "EVT",
+      "block": "INP",
+      "side": "T",
+      "dir": "out",
+      "pos": 1,
+      "text": [
+        "o_evt_pin"
+      ]
+    },
+    {
+      "id": "INT",
+      "block": "IRQ",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "INT",
+        "o_int_*"
+      ]
+    },
+    {
+      "id": "DMA",
+      "block": "HS",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "DMA",
+        "*_dma_*"
+      ]
+    },
+    {
+      "id": "RBO",
+      "block": "RB",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "RBO",
+        "o_in_*"
+      ]
+    },
+    {
+      "id": "PADO",
+      "block": "OUTL",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "PADO",
+        "o_pad_*"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "LVL",
+      "name": "Always-on levels and wake status",
+      "category": "custom",
+      "active": "u_aon -> u_ctrl",
+      "signals": "i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl"
+    },
+    {
+      "id": "CREQ",
+      "name": "Wake clear request",
+      "category": "custom",
+      "active": "u_ctrl -> u_aon",
+      "signals": "o_clr_req_tgl, o_clr_mask"
+    },
+    {
+      "id": "PADI",
+      "name": "Pad inputs",
+      "category": "custom",
+      "active": "pad ring -> u_ctrl",
+      "signals": "i_pad_in"
+    },
+    {
+      "id": "FLD",
+      "name": "Register fields and events",
+      "category": "custom",
+      "active": "u_csr -> u_ctrl",
+      "signals": "i_reg_wr_en, i_reg_wr_addr, i_reg_rd_en, and every control field of section 9 of this file"
+    },
+    {
+      "id": "EVT",
+      "name": "Event outputs",
+      "category": "custom",
+      "active": "u_ctrl -> event fabric",
+      "signals": "o_evt_pin"
+    },
+    {
+      "id": "INT",
+      "name": "Interrupts",
+      "category": "custom",
+      "active": "u_ctrl -> interrupt controller",
+      "signals": "o_int_gpio, o_int_pin, o_int_sys"
+    },
+    {
+      "id": "DMA",
+      "name": "Output and pin DMA handshakes",
+      "category": "handshake",
+      "active": "u_ctrl -> DMA",
+      "signals": "u_ctrl -> DMA: o_dma_out_req, o_dma_pin_req; DMA -> u_ctrl: i_dma_out_ack, i_dout_trig, i_dma_pin_ack"
+    },
+    {
+      "id": "RBO",
+      "name": "Readback levels and status",
+      "category": "custom",
+      "active": "u_ctrl -> u_csr, u_cap",
+      "signals": "o_in_apb, o_in_sts, and every status and hardware-load input of section 9 of this file"
+    },
+    {
+      "id": "PADO",
+      "name": "Pad outputs",
+      "category": "custom",
+      "active": "u_ctrl -> pad ring",
+      "signals": "o_pad_out, o_pad_oe"
+    },
+    {
+      "id": "LV",
+      "name": "Synchronized levels",
+      "category": "custom",
+      "active": "u_sync_lvl -> Event detect",
+      "signals": "w_lvl_apb, w_vld_apb"
+    },
+    {
+      "id": "ACK",
+      "name": "Synchronized acknowledge",
+      "category": "custom",
+      "active": "u_sync_lvl -> Wake clear",
+      "signals": "w_clr_ack_tgl_s, w_wake_sts_apb"
+    },
+    {
+      "id": "EVI",
+      "name": "Pin events",
+      "category": "custom",
+      "active": "Event detect -> Interrupts",
+      "signals": "w_evt, w_lvl_d"
+    },
+    {
+      "id": "EVC",
+      "name": "Edges and levels",
+      "category": "custom",
+      "active": "Event detect -> Count and match",
+      "signals": "w_rise, w_fall, w_lvl_apb"
+    },
+    {
+      "id": "TRG",
+      "name": "DMA trigger edges",
+      "category": "custom",
+      "active": "Event detect -> DMA control",
+      "signals": "w_rise, w_fall"
+    },
+    {
+      "id": "CMEV",
+      "name": "Match events",
+      "category": "custom",
+      "active": "Count and match -> Interrupts",
+      "signals": "w_pm_rise"
+    },
+    {
+      "id": "MISS",
+      "name": "Missed triggers",
+      "category": "custom",
+      "active": "DMA control -> Interrupts",
+      "signals": "w_pd_miss, w_dout_miss"
+    },
+    {
+      "id": "PEND",
+      "name": "Pending requests and completion",
+      "category": "custom",
+      "active": "DMA control -> u_hs_dma",
+      "signals": "DMA control -> u_hs_dma: w_dout_pend, w_pd_pend; u_hs_dma -> DMA control: w_dout_done, w_pd_done"
+    },
+    {
+      "id": "RSY",
+      "name": "Synchronized pad levels",
+      "category": "custom",
+      "active": "u_sync_rb -> Readback",
+      "signals": "w_pad_sync_apb"
+    },
+    {
+      "id": "LKV",
+      "name": "Lock violation",
+      "category": "custom",
+      "active": "Output and lock -> Interrupts",
+      "signals": "w_lck_viol"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

@@ -1,0 +1,76 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........"
+  },
+  {
+   "name": "i_ctrl_slverr_en",
+   "wave": "1........"
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..01..0"
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0.1.0"
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x0..x"
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x=..x",
+    "data": [
+     "0x014",
+     "0x012"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x....",
+    "data": [
+     "0x0F"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10..10"
+   },
+   {
+    "name": "o_apb_pslverr",
+    "wave": "0..10..10"
+   },
+   {
+    "name": "i_apb_pstrb",
+    "wave": "x=..x....",
+    "data": [
+     "0011"
+    ]
+   }
+  ],
+  [
+   "Design",
+   {
+    "name": "gpio_out.out",
+    "wave": "=........",
+    "data": [
+     "0x00"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-002 APB partial strobe and misaligned address"
+ },
+ "foot": {
+  "text": "i_ctrl_slverr_en = 1: PSLVERR in the PREADY cycle and no register change"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

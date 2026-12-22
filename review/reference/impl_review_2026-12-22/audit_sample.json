@@ -1,0 +1,24 @@
+{
+  "schema": "vlsit-gate-audit/1",
+  "ratio": 0.1,
+  "sample": [
+    {
+      "id": "F-009",
+      "severity": "Medium",
+      "root_cause": "capture-corner-rule",
+      "verdict": "fix HAS",
+      "result": "tp",
+      "note": "Re-read m_gpio_wrap.sv:438-446: w_gpio_cap_wr = pipe[dly]; a DLY change moves the select under an in-flight event, duplicate or skip confirmed by hand trace."
+    },
+    {
+      "id": "F-003",
+      "severity": "High",
+      "root_cause": "evidence-missing",
+      "verdict": "fix HAS",
+      "result": "tp",
+      "note": "Re-checked: no lint/, cdc/, rdc/, syn/ folder and no *.log or *.rpt of these tools anywhere in 024_GPIO."
+    }
+  ],
+  "false_positive_rate": 0.0,
+  "false_negative_rate": "not measurable (no reference review); 0 observed"
+}
