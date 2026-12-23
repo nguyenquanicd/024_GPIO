@@ -48,7 +48,7 @@ CFG_TESTS = {
     "CFG-MCU32": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_sys_irq_counters",
                   "t_glitch_debounce_wake", "t_pattern_match", "t_lock_cfgchk", "t_alt_safe", "t_boot_caps",
                   "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out"],
-    "CFG-CAM16": ["t_capture_dma", "t_reg_apb_access", "t_reset_events"],
+    "CFG-CAM16": ["t_capture_dma", "t_dout_pin_dma", "t_reg_apb_access", "t_reset_events"],
     "CFG-BASE": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_reset_events"],
     "CFG-MIN1": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_reset_events"],
 }

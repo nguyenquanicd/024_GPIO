@@ -5,9 +5,9 @@
 // |---|---|
 // | Test ID, priority, objective | TC-08, P2. DMA-paced masked output (free running and triggered) driving the pads through OP-002, together with the pin-triggered DMA channels fed by the pin event path. Target defects: write outside the mask, request not re-raised after a handshake, trigger miss not flagged, pin request on the wrong edge or pin, miss flag missing, handshake rule violations. |
 // | Specification trace and setup | TEST-012, TEST-013, REQ-FUNC-018, REQ-FUNC-019, REQ-IF-002, REQ-IF-004, REQ-IF-005, OP-012, OP-013, WF-015, WF-016, ERR-003, ERR-004, 11.2.12, 11.2.13, SVA-001. CFG-FULL. All pins outputs except the pin-DMA source pins. |
-// | Software / transaction sequence | M801 mask = random, M802 trig = 0, M803 en = 1 with 10 data words served by the DMA responder (random delays); stop; trig = 1 with 3 i_dout_trig pulses (one per handshake); responder off, two triggers (miss); pin DMA channel 0 on pin 2 rising, channel 1 on pin 3 falling; edges with a fast acknowledge, then an edge while the request is pending (slow acknowledge). |
+// | Software / transaction sequence | M801 mask = random, M802 trig = 0, M803 en = 1 with 10 data words served by the DMA responder (random delays); stop; trig = 1 with 3 i_dout_trig pulses (one per handshake); responder off, two triggers (miss); pin DMA channel 0 on pin 2 rising, channel 1 on pin 3 falling; edges with a fast acknowledge, then an edge while the request is pending (slow acknowledge), on each channel. |
 // | Verification method | Reference model of OP-002 updated by the DMA writes; pad comparison; handshake counters of the DMA responders; APB reads of gpio_sraw; SVA-001 handshake assertions. |
-// | Check inventory | C1 free-running mode completes one handshake per data word within a bounded time (REQ-FUNC-018), deadline 400 cycles. C2 pads and gpio_out equal the masked model after the stream; pins outside the mask unchanged (REQ-FUNC-018, OP-002). C3 triggered mode: no request without a trigger, one handshake per trigger (REQ-FUNC-018, OP-012). C4 a trigger while a request is pending sets gpio_sraw.dout_mis (ERR-003). C5 pin DMA request rises on the selected edge of the selected pin only, 1 cycle after the event output = 2 cycles after detection (REQ-FUNC-019, OP-013, WF-016). C6 an edge while the pin request is pending sets gpio_sraw.pdK_miss (ERR-004). C7 SVA-001 exercised on the out and pin channels (hits > 0). |
+// | Check inventory | C1 free-running mode completes one handshake per data word within a bounded time (REQ-FUNC-018), deadline 400 cycles. C2 pads and gpio_out equal the masked model after the stream; pins outside the mask unchanged (REQ-FUNC-018, OP-002). C3 triggered mode: no request without a trigger, one handshake per trigger (REQ-FUNC-018, OP-012). C4 a trigger while a request is pending sets gpio_sraw.dout_mis (ERR-003). C5 pin DMA request rises on the selected edge of the selected pin only, 1 cycle after the event output = 2 cycles after detection (REQ-FUNC-019, OP-013, WF-016). C6 an edge while the pin request is pending sets gpio_sraw.pdK_miss of this channel only (ERR-004). C7 SVA-001 exercised on the out and pin channels (hits > 0). |
 // | Replay and evidence | python scripts/run_tb.py run --test t_dout_pin_dma --cfg CFG-FULL --branch synthesis --seed 1 --vcd |
 // ============================================================================
 task automatic t_dout_pin_dma;
@@ -96,8 +96,20 @@ task automatic t_dout_pin_dma;
       pad_set(2, 1'b0); settle;
       pad_set(2, 1'b1); settle;
       rd(A_GPIO_SRAW, v);
-      ck("C6", v[5] === 1'b1, $sformatf("edge while channel 0 pending: gpio_sraw 0x%08h, pd0_miss expected", v));
+      ck("C6", v[6:5] === 2'b01, $sformatf("edge while channel 0 pending: gpio_sraw 0x%08h, only pd0_miss expected", v));
       t = 0; while (pin_req[0] === 1'b1 && t < 600) begin @(posedge clk_apb); t = t + 1; end
+      if (P_PDMA_NUM >= 2) begin
+        // same on channel 1 (falling edge of pin 3)
+        cyc_n(10); wr(A_GPIO_SRAW, 32'h60);
+        pad_set(3, 1'b0); settle;
+        rd(A_GPIO_SRAW, v);
+        ck("C6", v[6:5] === 2'b00 && pin_req === 2'b10, $sformatf("first edge of channel 1: gpio_sraw 0x%08h requests %b, no miss expected", v, pin_req));
+        pad_set(3, 1'b1); settle;
+        pad_set(3, 1'b0); settle;
+        rd(A_GPIO_SRAW, v);
+        ck("C6", v[6:5] === 2'b10, $sformatf("edge while channel 1 pending: gpio_sraw 0x%08h, only pd1_miss expected", v));
+        t = 0; while (pin_req[1] === 1'b1 && t < 600) begin @(posedge clk_apb); t = t + 1; end
+      end
       dma_pin_dly = 0; cyc_n(10);
       wr(A_GPIO_PDMA_CTRL_0, 32'h0); wr(A_GPIO_PDMA_CTRL_1, 32'h0);
       wr(A_GPIO_SRAW, 32'h60);

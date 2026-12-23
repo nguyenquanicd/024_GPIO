@@ -100,7 +100,7 @@ Out of scope (each with the reason and where the gap is recorded):
 - **The tools judge, not the author.** A run passes only on the conditions of 8.4, evaluated by `scripts/run_tb.py:126`; the CSV summary is written by the script.
 - **Fail before, pass after.** Each bug of `bug_report.md` names the check that fails before and passes after the fix (8.6).
 - **Evidence is kept.** Each log starts with the exact command, date and exit code (`scripts/run_tb.py:123`); waveforms of one run per test are in `waveforms_tc/`.
-- **Time and resource budget.** The longest run of the last regression took 144 s with 8 jobs on a loaded machine (t_pin_sweep_in on CFG-MCU32); the whole regression (132 runs) took about 5 minutes; build products go to a folder outside the repository (`--build-dir`).
+- **Time and resource budget.** The longest run of the last regression took 144 s with 8 jobs on a loaded machine (t_pin_sweep_in on CFG-MCU32); the whole regression (134 runs) took about 5 minutes; build products go to a folder outside the repository (`--build-dir`).
 
 ### 2.4 Method allocation
 
@@ -615,8 +615,8 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
-| line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | `scripts/run_cov.py` (Verilator `--coverage-line` on the DUT, driven by the replayed Icarus port activity) | 50 synthesis runs, six configurations, seed 1 |
-| toggle | code | not set (section 13) | `scripts/run_cov.py` (Verilator `--coverage-toggle`, same replay; constant bits from Yosys) | the same 50 runs |
+| line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | `scripts/run_cov.py` (Verilator `--coverage-line` on the DUT, driven by the replayed Icarus port activity) | 51 synthesis runs, six configurations, seed 1 |
+| toggle | code | not set (section 13) | `scripts/run_cov.py` (Verilator `--coverage-toggle`, same replay; constant bits from Yosys) | the same 51 runs |
 | functional covergroups | functional | none defined | not implemented | - |
 | assertion cover | every required assertion hit | 100 percent of required assertions per test | hit counters of the checkers | every configuration and seed (11.1) |
 | requirement coverage | requirements with a passing check | 100 percent of in-scope requirements | table 2.6 | regression |
@@ -633,7 +633,7 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 | Tier | Tests | Seeds per test | Time budget | When it runs |
 |---|---|---|---|---|
 | full (CFG-FULL) | all 14 | 1 synthesis + 3 metastable | about 6 minutes | every change |
-| subsets | CFG-SAFE16: 9 tests; CFG-CAM16: 3; CFG-BASE and CFG-MIN1: 4 each | 1 synthesis + 1 metastable | about 4 minutes | every change |
+| subsets | CFG-MCU32: 12 tests; CFG-SAFE16: 11; CFG-CAM16: 4; CFG-BASE and CFG-MIN1: 4 each | 1 synthesis + 1 metastable | about 4 minutes | every change |
 | faults | 17 faults | 1 | about 2 minutes | after any checker or test change |
 
 | Branch | Applies? | Command | Seeds | Defects it can expose |
@@ -835,7 +835,7 @@ Hit count over the 96 regression runs (from the logs, `logs/t_*.log`): every one
 | t_glitch_debounce_wake (FULL, SAFE16, MCU32) | TEST-003, 007, 008 | glitch filter, debounce, wake | C1-C9 | REQ-CLK-003, REQ-FUNC-005, 012, 013 | pad bounce | F05 | waveforms_tc | pass, 8 runs |
 | t_pattern_match (FULL, MCU32) | TEST-010 | pattern match | C1-C6 | REQ-FUNC-010, 015 | pads | F06 | waveforms_tc | pass, 6 runs |
 | t_capture_dma (FULL, CAM16) | TEST-011 | capture FIFO, overflow, DMA | C1-C10 | REQ-FUNC-016, 017, REQ-IF-002, 003 | capture responder, SVA-004 probe | F07 | waveforms_tc | pass, 6 runs |
-| t_dout_pin_dma (FULL) | TEST-012, TEST-013 | output stream, pin DMA | C1-C7 | REQ-FUNC-018, 019, REQ-IF-002, 004, 005 | output and pin responders | F08 | waveforms_tc | pass, 4 runs |
+| t_dout_pin_dma (FULL, CAM16) | TEST-012, TEST-013 | output stream, pin DMA | C1-C7 | REQ-FUNC-018, 019, REQ-IF-002, 004, 005 | output and pin responders | F08 | waveforms_tc | pass, 6 runs |
 | t_lock_cfgchk (FULL, SAFE16, MCU32) | TEST-014, TEST-026 | lock, configuration check | C1-C10 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 8 runs |
 | t_alt_safe (FULL, SAFE16, MCU32) | TEST-020, TEST-023 | alternate function, safe state | C1-C8 | REQ-FUNC-021..024 | safe probe, clock stop | F10 | waveforms_tc | pass, 8 runs |
 | t_ochk_loopback (FULL) | TEST-024 | output check, loopback | C1-C7 | REQ-FUNC-010, 025 | pad stuck-at | F11 | waveforms_tc | pass, 4 runs |
@@ -855,7 +855,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 132 runs (17858 checks evaluated) | 132 | 0 | 0 |
+| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 134 runs (17890 checks evaluated) | 134 | 0 | 0 |
 | Fault qualification (synthesis, seed 1) | 2026-12-23 | 17 faults | 17 detected | 0 survived | 0 |
 
 ### 10.2 Failing tests
@@ -871,7 +871,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 | Kind | Status | Evidence |
 |---|---|---|
 | Line coverage | 1742 of 1745 lines (99.8 percent), 617 of 620 points (99.5 percent); hand-written modules 390 of 392 lines (99.5 percent), generated CSR 1352 of 1353 (99.9 percent); first measurement 98.0 percent of lines; 2026-12-23 | `scripts/run_cov.py`, `logs/coverage/` |
-| Toggle coverage | 35656 of 54364 points that can toggle (65.6 percent); without the event counters 32854 of 33180 (99.0 percent); 4358 constant points left out; before the pin sweep tests 55.8 and 90.7 percent; 2026-12-23; holes in the table below | `scripts/run_cov.py`, `logs/coverage/` |
+| Toggle coverage | 35660 of 54364 points that can toggle (65.6 percent); without the event counters 32858 of 33180 (99.0 percent); 4358 constant points left out; before the pin sweep tests 55.8 and 90.7 percent; 2026-12-23; holes in the table below | `scripts/run_cov.py`, `logs/coverage/` |
 | Functional coverage | not implemented | no output exists |
 | Assertions | 48 active in every run; all 48 hit over the regression; no assertion fails | `logs/t_*.log` checker tables |
 | Requirement coverage | counted by hand in 2.6: every in-scope requirement has at least one check; five requirements out of scope | section 2.6 |
@@ -883,7 +883,7 @@ Points not hit (3):
 | `m_vlsit_csr_gpio.sv:4783` | 1 | `PARA_GPIO_ECNT_COUNT` = 0 | not reachable (the count is at least 1); exclusion not yet approved |
 | `m_gpio_ctrl.sv:1222`, `m_gpio_hs.sv:69` | 2 | FSM default branch, illegal state code | not reachable without a state upset; exclusion not yet approved |
 
-Toggle points not hit (18708), grouped by signal name; no exclusion is approved:
+Toggle points not hit (18704), grouped by signal name; no exclusion is approved:
 
 | Group | Points | What is missing | Assessment |
 |---|---|---|---|
@@ -894,10 +894,9 @@ Toggle points not hit (18708), grouped by signal name; no exclusion is approved:
 | Debounce prescaler | 15 | bits 10 to 19 | bit 19 needs a tick of at least 5.2 ms at 100 MHz |
 | Configuration check | 18 | error of groups 1 to 7, parity of group 3 | needs a flipped flop; a force is not replayed |
 | `gpio_out_clr` bit 31 | 5 | one direction | no later write with this bit at 0 on a 32-pin configuration |
-| Single bits | 4 | `w_sys_evt[6]`, `w_pd_miss[1]` | missed request of pin DMA channel 1: test hole |
 | Scan mode | 4 | `i_dft_scan_mode` | out of scope (REQ-DFT-001) |
 
-Eight RTL mutants in a copy of the design (crossed pins of `o_int_pin` and `o_wake_sts`, debounce or counter missing on pin 6, output check of pin 5 on the wrong pad, alternate lock missing on pin 5, key bit 27 not compared, parity address bit 12 lost) are all detected by the pin sweep tests on CFG-FULL; the older test of the same function passes on each of them.
+Eight RTL mutants in a copy of the design (crossed pins of `o_int_pin` and `o_wake_sts`, debounce or counter missing on pin 6, output check of pin 5 on the wrong pad, alternate lock missing on pin 5, key bit 27 not compared, parity address bit 12 lost) are all detected by the pin sweep tests on CFG-FULL; the older test of the same function passes on each of them. Three more mutants of the missed-request flag of pin DMA channel 1 (flag lost, set on every edge, reported as channel 0) pass the earlier version of t_dout_pin_dma and are detected by its check C6 now.
 
 ---
 
