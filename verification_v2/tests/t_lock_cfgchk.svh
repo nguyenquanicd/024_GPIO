@@ -5,9 +5,9 @@
 // |---|---|
 // | Test ID, priority, objective | TC-09, P1. Configuration lock (key sequence, violation restore, wrong order, reset release) interacting with the configuration integrity check of the same protected registers. Target defects: locked bit reaching the pad for a cycle, lock without the key, lock surviving reset, restore raising a false integrity error, injection not detected. |
 // | Specification trace and setup | TEST-014, TEST-026, REQ-FUNC-020, REQ-FUNC-026, OP-014, OP-021, WF-017, WF-022, WF-028, ERR-005, ERR-010, 11.2.15, 11.2.19, SVA-003. CFG-FULL, CFG-SAFE16. |
-// | Software / transaction sequence | gpio_cchk_ctrl.en = 1; gpio_oe = 0x0F, gpio_od = 0x01; M1101 key, M1102 lock_set = 0x03; write gpio_oe = 0xF0 and gpio_od = 0x00 (violations); key, read, lock_set (disarmed); lock_set without key; APB reset; then cchk injection, rewrite, clear; two gpio_od writes, each followed by a forced bit flip at the check input; key, key, lock_set; key, wrong key, lock_set. |
+// | Software / transaction sequence | gpio_cchk_ctrl.en = 1; gpio_oe = 0x0F, gpio_od = 0x01; M1101 key, M1102 lock_set = 0x03; write gpio_oe = 0xF0 and gpio_od = 0x00 (violations); key, read, lock_set (disarmed); lock_set without key; APB reset; then cchk injection, rewrite, clear; two gpio_od writes, each followed by a flip of a gpio_od flop; key, key, lock_set; key, wrong key, lock_set. |
 // | Verification method | Model of the lock rule (tb_model.svh); SVA-003 continuous assertion on o_pad_oe of locked pins; APB reads of gpio_oe/gpio_od/gpio_lock_sts/gpio_sraw. |
-// | Check inventory | C1 gpio_lock_sts = selected pins after key + lock_set (REQ-FUNC-020). C2 a write changing locked bits leaves them unchanged, unlocked bits written (REQ-FUNC-020, OP-014). C3 gpio_sraw.lck_viol set by the violating write (ERR-005). C4 key followed by another access disarms; lock_set without key locks nothing and sets lck_viol (WF-022, ERR-005). C5 APB reset releases the lock (REQ-FUNC-020). C6 legal writes and lock restores raise no cfg_err (REQ-FUNC-026, TEST-026). C7 cchk injection sets cfg_err; after a rewrite and clear it stays 0 (REQ-FUNC-026, ERR-010). C8 SVA-003 exercised with locked pins (hits > 0). C9 update window of 3 cycles (OP-021, DEC-012, DEC-017): a flip of a gpio_od bit at the check input in the third cycle of the new value is absorbed, a flip in the fourth cycle sets cfg_err (BUG-006). C10 a lock_set directly after a second key write locks its pins without lck_viol; after a key write with a wrong value it locks nothing and sets lck_viol (REQ-FUNC-020, ERR-005). |
+// | Check inventory | C1 gpio_lock_sts = selected pins after key + lock_set (REQ-FUNC-020). C2 a write changing locked bits leaves them unchanged, unlocked bits written (REQ-FUNC-020, OP-014). C3 gpio_sraw.lck_viol set by the violating write (ERR-005). C4 key followed by another access disarms; lock_set without key locks nothing and sets lck_viol (WF-022, ERR-005). C5 APB reset releases the lock (REQ-FUNC-020). C6 legal writes and lock restores raise no cfg_err (REQ-FUNC-026, TEST-026). C7 cchk injection sets cfg_err; after a rewrite and clear it stays 0 (REQ-FUNC-026, ERR-010). C8 SVA-003 exercised with locked pins (hits > 0). C9 update window of 3 cycles (OP-021, DEC-012, DEC-017): a flip of a gpio_od flop in the third cycle of the new value is absorbed, a flip in the fourth cycle sets cfg_err (BUG-006). C10 a lock_set directly after a second key write locks its pins without lck_viol; after a key write with a wrong value it locks nothing and sets lck_viol (REQ-FUNC-020, ERR-005). |
 // | Replay and evidence | python scripts/run_tb.py run --test t_lock_cfgchk --cfg CFG-FULL --branch synthesis --seed 1 --vcd |
 // ============================================================================
 task automatic t_lock_cfgchk;
@@ -83,11 +83,11 @@ task automatic t_lock_cfgchk;
         wr(A_GPIO_OD, 32'h0);
         repeat (k - 2) @(posedge clk_apb);
         #0.1;
-        force dut.u_pad.i_reg_od = 1;
+        dep_now(8'd2, 1);
         cyc_n(5);
         rd(A_GPIO_SRAW, v);
         ck("C9", v[11] === (k == 4), $sformatf("flip in cycle %0d of the new gpio_od value: gpio_sraw 0x%08h, cfg_err expected %0d", k, v, k == 4));
-        release dut.u_pad.i_reg_od;
+        wr(A_GPIO_OD, 32'h0);
         cyc_n(5);
         wr(A_GPIO_SRAW, 32'h800);
         rd(A_GPIO_SRAW, v);

@@ -21,7 +21,7 @@ task automatic pulse_train(input integer p, input integer n, input v_act);
   end
 endtask
 
-reg [31:0] pre;   // forced counter start value (static: a force cannot read an automatic variable)
+reg [31:0] pre;   // loaded counter start value
 task automatic t_sys_irq_counters;
   integer b, p, n, k, hit;
   reg [31:0] v, pres, bm;
@@ -113,10 +113,7 @@ task automatic t_sys_irq_counters;
           default: pre = 32'h1234_FEFF;
         endcase
         wr(A_GPIO_CNT_EN, 32'h1);
-        cyc_n(2);
-        force dut.u_csr.reg_gpio_ecnt_cnt = pre;
-        cyc_n(1);
-        release dut.u_csr.reg_gpio_ecnt_cnt;
+        dep(8'd1, pre);
         rd(A_GPIO_ECNT_0, v);
         ck("C9", v === pre, $sformatf("start value 0x%08h not loaded: 0x%08h", pre, v));
         pulse_train(0, 1, 1'b1);

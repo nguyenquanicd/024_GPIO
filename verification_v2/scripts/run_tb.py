@@ -31,6 +31,8 @@ CFGS = {
                       EVT_EN=0, DOUT_EN=0, LOCK_EN=0, SAFE_EN=0, OCHK_EN=0, APB_PAR_EN=0,
                       CFG_CHK_EN=0, PM_NUM=0, ALT_NUM=0),
     "CFG-MIN1": dict(BASE_OFF, PIN_NUM=1),
+    # verification only, not in specification section 8: every option on 32 pins
+    "CFG-ALL32": dict(PIN_NUM=32),
     "CFG-SAFE16": dict(PIN_NUM=16, CAP_EN=0, DOUT_EN=0, PDMA_NUM=0, IRQ_PINS=0x00FF, DBNC_PINS=0x00FF,
                        CNT_PINS=0x000F, OE_BOOT=0xC000, OUT_BOOT=0xC000, OD_BOOT=0x4000,
                        ALT_BOOT_LO=0x00000005, SYNC_STAGES=3),
@@ -38,19 +40,22 @@ CFGS = {
 ALL_TESTS = ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_sys_irq_counters",
              "t_glitch_debounce_wake", "t_pattern_match", "t_capture_dma", "t_dout_pin_dma",
              "t_lock_cfgchk", "t_alt_safe", "t_ochk_loopback", "t_apb_parity", "t_boot_caps",
-             "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out"]
+             "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry", "t_upset_recovery"]
 # configuration-specific tests (dv_spec 6.4)
 CFG_TESTS = {
     "CFG-FULL": ALL_TESTS,
     "CFG-SAFE16": ["t_boot_caps", "t_alt_safe", "t_apb_parity", "t_lock_cfgchk", "t_glitch_debounce_wake",
                    "t_irq_trigger_types", "t_sys_irq_counters", "t_reg_apb_access", "t_reset_events",
-                   "t_pin_sweep_in", "t_pin_sweep_out"],
+                   "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry", "t_upset_recovery"],
     "CFG-MCU32": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_sys_irq_counters",
                   "t_glitch_debounce_wake", "t_pattern_match", "t_lock_cfgchk", "t_alt_safe", "t_boot_caps",
-                  "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out"],
+                  "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry"],
     "CFG-CAM16": ["t_capture_dma", "t_dout_pin_dma", "t_reg_apb_access", "t_reset_events"],
     "CFG-BASE": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_reset_events"],
     "CFG-MIN1": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_reset_events"],
+    "CFG-ALL32": ["t_reg_apb_access", "t_boot_caps", "t_alt_safe", "t_ochk_loopback", "t_lock_cfgchk",
+                  "t_apb_parity", "t_capture_dma", "t_dout_pin_dma", "t_reset_events", "t_pin_sweep_out",
+                  "t_cnt_carry", "t_upset_recovery"],
 }
 META_SEEDS = [1, 2, 3]
 
