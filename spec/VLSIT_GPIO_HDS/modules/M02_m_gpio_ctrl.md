@@ -72,7 +72,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Readback | function | Per pin `reg_in` takes the synchronized sample (`gpio_sync_en` = 1) or the pad level directly (`gpio_sync_en` = 0, one flop, lowest latency, DEC-019) | `reg_in` (PARA_PIN_NUM) | u_sync_rb, `i_pad_in`, `gpio_sync_en` | u_csr `gpio_in`, `o_in_apb` |
 | Output and lock | function | Merges set, clear, toggle and masked data write events into a `gpio_out` hardware load; one-shot `reg_boot_pend` (reset 1) loads the boot values into `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0` and `gpio_alt_sel1` in the first cycle after reset (MFN-13); FSM lock with locked-pin and locked-value registers for `gpio_oe`, `gpio_od`, the pad selection and the three safe settings; reloads a locked field one cycle after a write changes it and drives the lock-filtered values (`o_alt_sel_nxt`, `o_safe_en`, `o_safe_oe`, `o_safe_val`) so the pads never see the undone value; GPIO pad flops `reg_pad_out` = out AND NOT od, `reg_pad_oe` = oe_eff AND NOT (od_eff AND out), reset to the boot values; `o_cfg_upd` per protected register = its write event OR hardware load | `reg_boot_pend` (1), `reg_lock_st` (1), `reg_lock_pin`, `reg_lock_oe`, `reg_lock_od`, `reg_lock_safe_en`, `reg_lock_safe_oe`, `reg_lock_safe_val` (PARA_PIN_NUM each), `reg_lock_alt` (2 x PARA_PIN_NUM), `reg_pad_out`, `reg_pad_oe` (PARA_PIN_NUM each) | write events, output, selection and safe fields | u_csr hardware loads, `o_gpio_*`, `o_alt_sel_nxt`, `o_safe_*`, `o_cfg_upd`, Interrupts |
 
-Priority: a hardware set of a raw bit wins over a same-cycle software clear (one field per pin, DEC-007); a counter increment wins over a same-cycle clear (WF-009). Write events are decoded from `i_reg_wr_en` and `i_reg_wr_addr`; the FSM lock leaves ENUM_ST_LOCK_ARMED on any read or write event.
+Priority: a hardware set of a raw bit wins over a same-cycle software clear (one field per pin, DEC-007); a counter increment wins over a same-cycle clear (WF-009). Write events are decoded from `i_reg_wr_en` and `i_reg_wr_addr`; the FSM lock leaves ENUM_ST_LOCK_ARMED on any read or write event except a valid key write.
 
 ### 4.2 Block diagram
 
@@ -1081,7 +1081,7 @@ FSM lock, specified in TOP section 10.1:
 | State | Function | Outputs | Exits |
 |---|---|---|---|
 | ENUM_ST_LOCK_IDLE | Lock not armed | A `gpio_lock_set` write sets `gpio_sraw.lck_viol` | to ARMED on a key write of 0xC0DE5AFE |
-| ENUM_ST_LOCK_ARMED | Accept one `gpio_lock_set` write | A `gpio_lock_set` write ORs its pins into the lock | to IDLE on any read or write event |
+| ENUM_ST_LOCK_ARMED | Accept one `gpio_lock_set` write | A `gpio_lock_set` write ORs its pins into the lock | to IDLE on any read or write event except a further key write of 0xC0DE5AFE, which keeps ARMED (TOP DEC-027) |
 
 ## 8. Waveforms
 
@@ -1129,7 +1129,7 @@ Area and power estimate: about 6 kGE for CFG-FULL at 8 pins, dominated by the 8 
 
 ## 11. Reset, errors and corner cases
 
-Reset clears every register of this module; event detection waits for the synchronized valid flag (WF-018). Errors are reported as `gpio_sraw` bits (TOP section 12). Simultaneous events: raw set wins over clear per pin; increment wins over clear; a key write followed by any access disarms the lock; a trigger while pending is counted as missed.
+Reset clears every register of this module; event detection waits for the synchronized valid flag (WF-018). Errors are reported as `gpio_sraw` bits (TOP section 12). Simultaneous events: raw set wins over clear per pin; increment wins over clear; any access after the key write disarms the lock, except another valid key write (TOP DEC-027); a trigger while pending is counted as missed.
 
 ## 12. Verification notes
 

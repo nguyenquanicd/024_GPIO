@@ -12,5 +12,5 @@ BENDS: 7
 MINIMUM GAP: 140.0 px (minimum 100 px)
 TEXT FIT: PASS (worst fill ratio 0.72)
 DISTRIBUTION: PASS (1 x-centers, 2 y-centers)
-PAGE: 362 x 439 px
+PAGE: 348 x 439 px
 RESULT: PASS

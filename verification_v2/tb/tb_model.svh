@@ -77,9 +77,9 @@ task automatic model_access(input w, input [15:0] a, input [31:0] d);
         default: ;
       endcase
     end
-    // FSM lock (10.1): IDLE -> ARMED on the key; ARMED -> IDLE on any access
-    if (was_armed) sh_armed = 1'b0;
-    else if (w && a == A_GPIO_LOCK_KEY && d == 32'hC0DE_5AFE && P_LOCK_EN != 0) sh_armed = 1'b1;
+    // FSM lock: armed directly after a key write (REQ-FUNC-020), also after a repeated one
+    // (BUG-007); any other access disarms
+    sh_armed = w && a == A_GPIO_LOCK_KEY && d == 32'hC0DE_5AFE && P_LOCK_EN != 0;
   end
 endtask
 

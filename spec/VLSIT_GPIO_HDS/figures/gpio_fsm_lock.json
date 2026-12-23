@@ -30,7 +30,7 @@
     {
       "src": "ENUM_ST_LOCK_ARMED",
       "dst": "ENUM_ST_LOCK_IDLE",
-      "label": "any access",
+      "label": "other access",
       "route_type": "curved"
     },
     {
@@ -52,8 +52,8 @@
       "expression": "w_wr_evt & (w_wr_addr == 0x0F0) & (gpio_lock_key.key == 0xC0DE5AFE)"
     },
     {
-      "label": "any access",
-      "expression": "w_wr_evt | w_rd_evt"
+      "label": "other access",
+      "expression": "(w_wr_evt | w_rd_evt) & ~key written"
     }
   ],
   "layout": {

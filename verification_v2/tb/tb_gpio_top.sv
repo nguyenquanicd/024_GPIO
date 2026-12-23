@@ -12,7 +12,7 @@
 //           software-visible pad configuration (shadow registers with the
 //           lock rules of REQ-FUNC-020), check bookkeeping, fault injection
 //           (R-096) and the test dispatcher (+TEST=<name>).
-// Plusargs: +TEST=<name> +SEED=<n> +VCD=<file> +VCD_SCOPE=all|dut|top
+// Plusargs: +TEST=<name> +SEED=<n> +VCD=<file> +VCD_SCOPE=all|dut|port|top
 //           +APB_PERIOD_PS=<ps> +AON_PERIOD_PS=<ps> +AON_PHASE_PS=<ps>
 //           +MSYNC_EXTRA=<cycles> +FAULT=<id> +AFIFO_MSYNC_SEED/EN/WIN_PCT
 //           (metastability model of m_vlsit_afifo_cell_sync)

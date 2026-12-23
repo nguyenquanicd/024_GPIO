@@ -16,7 +16,7 @@ csr_spec: "VLSIT_GPIO_CSR.xlsx"
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional. Every mandatory requirement has a REQ-<AREA>-<NNN> identifier and a verification method.
 >
-> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-026 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options).
+> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key).
 
 ## Document map
 
@@ -1176,7 +1176,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
     {
       "src": "ENUM_ST_LOCK_ARMED",
       "dst": "ENUM_ST_LOCK_IDLE",
-      "label": "any access",
+      "label": "other access",
       "route_type": "curved"
     },
     {
@@ -1198,8 +1198,8 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
       "expression": "w_wr_evt & (w_wr_addr == 0x0F0) & (gpio_lock_key.key == 0xC0DE5AFE)"
     },
     {
-      "label": "any access",
-      "expression": "w_wr_evt | w_rd_evt"
+      "label": "other access",
+      "expression": "(w_wr_evt | w_rd_evt) & ~key written"
     }
   ],
   "layout": {
@@ -1213,13 +1213,13 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 
 | Mode/state | Entry condition | State function | Hold behavior | Outputs / side effects |
 |---|---|---|---|---|
-| ENUM_ST_LOCK_IDLE | Reset; any access after arming | Lock not armed | Hold until the key is written | Write of `gpio_lock_set` sets `gpio_sraw.lck_viol` |
-| ENUM_ST_LOCK_ARMED | Key 0xC0DE5AFE written to `gpio_lock_key` | Accept one `gpio_lock_set` write | Hold while no APB access | Write of `gpio_lock_set` ORs its pins into the lock state |
+| ENUM_ST_LOCK_IDLE | Reset; any access after arming except a valid key write | Lock not armed | Hold until the key is written | Write of `gpio_lock_set` sets `gpio_sraw.lck_viol` |
+| ENUM_ST_LOCK_ARMED | Key 0xC0DE5AFE written to `gpio_lock_key` | Accept one `gpio_lock_set` write | Hold while no APB access; a further valid key write also holds the state (DEC-027) | Write of `gpio_lock_set` ORs its pins into the lock state |
 
 | Source state | Destination state | Abstract transition event | Exact condition / priority |
 |---|---|---|---|
 | ENUM_ST_LOCK_IDLE | ENUM_ST_LOCK_ARMED | key written | write event to `gpio_lock_key` with `gpio_lock_key.key` = 0xC0DE5AFE |
-| ENUM_ST_LOCK_ARMED | ENUM_ST_LOCK_IDLE | next access | any read or write event of the CSR; when it is a write of `gpio_lock_set`, the lock state is updated in the same cycle |
+| ENUM_ST_LOCK_ARMED | ENUM_ST_LOCK_IDLE | other access | any read or write event of the CSR except a write of 0xC0DE5AFE to `gpio_lock_key`, which keeps ENUM_ST_LOCK_ARMED (DEC-027); when it is a write of `gpio_lock_set`, the lock state is updated in the same cycle |
 
 ### 10.2 Operations
 
@@ -2404,6 +2404,7 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | DEC-024 | Decision | `o_dma_pin_req[k]` rises 2 cycles after the detection of the edge (pending flag, then the request flop); WF-015 shows the same request flop for the output DMA | OP-013, WF-015, WF-016, M02 MFN-10 | Confirmed by the designer (user) 2026-12-23: BUG-004, answer update document |
 | DEC-025 | Decision | `o_evt_pin` gives one pulse when a level trigger becomes active, while the raw bit is still set in every cycle of the active level | REQ-FUNC-014, 11.2.14, WF-005 | Confirmed by the designer (user) 2026-12-23: BUG-003, answer fix RTL |
 | DEC-026 | Decision | An injection through `gpio_sinj` sets only the `gpio_sraw` bits of present options; `m_gpio_ctrl` gets the parameters `PARA_OCHK_EN`, `PARA_APB_PAR_EN` and `PARA_CFG_CHK_EN` for this mask | REQ-PARAM-002, REQ-FUNC-010, M02 | Confirmed by the designer (user) 2026-12-23: BUG-005, answer fix RTL |
+| DEC-027 | Decision | A valid key write to `gpio_lock_key` while FSM lock is armed keeps it armed, so a `gpio_lock_set` write directly after any valid key write locks its pins | REQ-FUNC-020, 10.1 FSM lock, M02 | Confirmed by the designer (user) 2026-12-23: BUG-007, answer keep the RTL and update the specification |
 | OPEN-004 | Open item | The logic-depth estimate of `vlsit_logic_depth.py` for CLK-APB was 40 generic gate levels (target 30): the generic area-oriented gate mapping turned the 32-bit `+ 1` of the edge counter into a ripple chain | 13.2 DP-002 | Closed 2026-12-23 by DEC-021: 25 levels on CLK-APB and CLK-AON |
 | OPEN-001 | Open item | APB statements are not checked against the converted IHI 0024 (file not present; R-006) | Section 6.3, 11.4 | Supply the standard Markdown or accept the generator reference |
 | OPEN-002 | Open item | Waveform plan (10.3), module list for module specifications (14.2), block diagram, FSM figures and 11.2 flowchart wait for the user's confirmation (R-024, R-082) | Figures and module files | Closed 2026-12-23: plan WF-001 to WF-022 and the 4-module hierarchy confirmed by the user; all figures and module files written |
