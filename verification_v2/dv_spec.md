@@ -29,7 +29,7 @@ This document lets a verification engineer who has not seen the code review the 
 In scope:
 
 - The RTL of `rtl_v2/filelist.f`, top module `m_gpio_top`, in the six configurations of specification section 8: CFG-FULL, CFG-BASE, CFG-MCU32, CFG-MIN1, CFG-CAM16 and CFG-SAFE16; two build branches: synthesis (`VLSIT_SYNTHESIS`, library cells of `000_Common/rtl_cells`) and metastable (behavioural synchronizer models with randomized resolution).
-- The verification assets: one SystemVerilog module testbench (`tb/`), 14 test files (`tests/`), two passive checkers with 48 assertions, a register reference model, fault-injection overrides, the runner `scripts/run_tb.py`.
+- The verification assets: one SystemVerilog module testbench (`tb/`), 16 test files (`tests/`), two passive checkers with 48 assertions, a register reference model, fault-injection overrides, the runner `scripts/run_tb.py`.
 - The results of the regression and the fault qualification run on 2026-12-23.
 
 Out of scope (each with the reason and where the gap is recorded):
@@ -100,7 +100,7 @@ Out of scope (each with the reason and where the gap is recorded):
 - **The tools judge, not the author.** A run passes only on the conditions of 8.4, evaluated by `scripts/run_tb.py:126`; the CSV summary is written by the script.
 - **Fail before, pass after.** Each bug of `bug_report.md` names the check that fails before and passes after the fix (8.6).
 - **Evidence is kept.** Each log starts with the exact command, date and exit code (`scripts/run_tb.py:123`); waveforms of one run per test are in `waveforms_tc/`.
-- **Time and resource budget.** One test runs in under 60 s of simulator time on this machine; the whole regression (116 runs) in a few minutes with 6 jobs; build products go to a folder outside the repository (`--build-dir`).
+- **Time and resource budget.** The longest run of the last regression took 144 s with 8 jobs on a loaded machine (t_pin_sweep_in on CFG-MCU32); the whole regression (132 runs) took about 5 minutes; build products go to a folder outside the repository (`--build-dir`).
 
 ### 2.4 Method allocation
 
@@ -131,7 +131,7 @@ Out of scope (each with the reason and where the gap is recorded):
 | Vertical reuse | Not planned; the checkers are passive modules that could be bound in an SoC bench | project |
 | Horizontal reuse | `gpio_apb_chk.sv` and `tb_apb_bfm.svh` are generic APB5 parts | project |
 | Configurations to cover | CFG-FULL, CFG-BASE, CFG-MIN1, CFG-CAM16, CFG-SAFE16, CFG-MCU32 | HDS 8 |
-| Expected number of testcases | 22 simulation rows of HDS 15.2 (TEST-001..015, 020..026), grouped into 14 test files | HDS 15.2 |
+| Expected number of testcases | 22 simulation rows of HDS 15.2 (TEST-001..015, 020..026), grouped into 16 test files | HDS 15.2 |
 | Tools and licenses available | Icarus Verilog 14 (OSS CAD Suite), Python 3.11; Verilator 5.055 with g++ 16 for the DUT coverage model; no UVM, no commercial simulator | this machine |
 | Schedule and team skill | one session; SystemVerilog module style | brief |
 
@@ -148,17 +148,17 @@ python "$env:USERPROFILE/.claude/skills/vlsit-rtl-generator/scripts/vlsit_verify
 | REQ-REG-001, REQ-REG-002, REQ-RESET-001 | t_reg_apb_access, t_boot_caps, t_reset_events | C1-C3 of each; APB-21 | none | pass - 2026-12-23 |
 | REQ-IF-001 | t_reg_apb_access | C5-C10; APB-01..APB-27 | none | pass |
 | REQ-IF-002..005 | t_capture_dma, t_dout_pin_dma | C1-C8; SVA-001a/b | none | pass |
-| REQ-IF-006, REQ-IF-007 | t_apb_parity | C1-C7; SVA-006, SVA-007, APB-28..30 | none | pass |
-| REQ-FUNC-001..004 | t_out_drive_atomic | C1-C7; SVA-002 | none | pass |
-| REQ-FUNC-005, 012, 013 | t_glitch_debounce_wake, t_reset_events | C1-C9 | none | pass |
-| REQ-FUNC-006..009, 014 | t_irq_trigger_types | C1-C9; INV-001, INV-002 | none | pass |
-| REQ-FUNC-010, 011 | t_sys_irq_counters, t_ochk_loopback, t_pattern_match | C1-C10 | none | pass |
+| REQ-IF-006, REQ-IF-007 | t_apb_parity, t_pin_sweep_out (006) | C1-C7; SVA-006, SVA-007, APB-28..30 | none | pass |
+| REQ-FUNC-001..004 | t_out_drive_atomic, t_pin_sweep_out (002) | C1-C7; SVA-002 | none | pass |
+| REQ-FUNC-005, 012, 013 | t_glitch_debounce_wake, t_reset_events, t_pin_sweep_in | C1-C9 | none | pass |
+| REQ-FUNC-006..009, 014 | t_irq_trigger_types, t_pin_sweep_in | C1-C9; INV-001, INV-002 | none | pass |
+| REQ-FUNC-010, 011 | t_sys_irq_counters, t_ochk_loopback, t_pattern_match, t_pin_sweep_in (011) | C1-C10 | none | pass |
 | REQ-FUNC-015 | t_pattern_match | C1-C6 | none | pass |
 | REQ-FUNC-016, 017 | t_capture_dma | C1-C10; SVA-004 | none | pass |
 | REQ-FUNC-018, 019 | t_dout_pin_dma | C1-C7 | none | pass |
-| REQ-FUNC-020, 026 | t_lock_cfgchk | C1-C10; SVA-003 | none | pass |
-| REQ-FUNC-021..024 | t_alt_safe | C1-C8; SVA-005 | none | pass |
-| REQ-FUNC-025 | t_ochk_loopback | C1-C7 | none | pass |
+| REQ-FUNC-020, 026 | t_lock_cfgchk, t_pin_sweep_out (020) | C1-C10; SVA-003 | none | pass |
+| REQ-FUNC-021..024 | t_alt_safe, t_pin_sweep_out (021..023) | C1-C8; SVA-005 | none | pass |
+| REQ-FUNC-025 | t_ochk_loopback, t_pin_sweep_out | C1-C7 | none | pass |
 | REQ-PARAM-001, 002, 004..006 | t_reg_apb_access, t_boot_caps, t_sys_irq_counters | C11, C12; INV-003, INV-004 | none | pass |
 
 Requirements without a test, a check or a bin: REQ-PARAM-003, REQ-CLK-001, REQ-CLK-002, REQ-PPA-001, REQ-DFT-001 (TEST-016..019, out of scope); no requirement has a coverage bin because no functional coverage is implemented.
@@ -237,7 +237,7 @@ Both figures come from `figures/dv_env.drawio`; the SVG files are drawn by `scri
 
 *Figure 2 - Testbench structure: `tb_gpio_top` with its clock and reset generators, the included files, the DUT instance with its parameter set, the output-override wires used by fault injection, the two checker instances, the test layer and dispatcher, the watchdog and verdict, and the runner; legend below the figure.*
 
-One test run instantiates the whole top: there are no optional parts. The test file is selected at run time by `+TEST=t_name`; all 14 test files are compiled into every build. The APB clock is 500 MHz and the AON clock 100 MHz with a 1300 ps phase offset, so that AON edges never coincide with APB edges and the crossing logic sees every relative phase over a test. Resets are applied together and released together, 0.3 APB period after an APB edge.
+One test run instantiates the whole top: there are no optional parts. The test file is selected at run time by `+TEST=t_name`; all 16 test files are compiled into every build. The APB clock is 500 MHz and the AON clock 100 MHz with a 1300 ps phase offset, so that AON edges never coincide with APB edges and the crossing logic sees every relative phase over a test. Resets are applied together and released together, 0.3 APB period after an APB edge.
 
 ### 4.2 Layers
 
@@ -259,7 +259,7 @@ One test run instantiates the whole top: there are no optional parts. The test f
 | tb/tb_model.svh | 249 | Register reference model and expected pad values |
 | tb/tb_apb_bfm.svh | 100 | APB5 requester tasks with parity injection |
 | tb/tb_drivers.svh | 225 | Reset, pads, strobe, DMA responders, event monitors, wait helpers |
-| tb/tb_faults.svh | 41 | Fault selection `+FAULT=` and output overrides |
+| tb/tb_faults.svh | 43 | Fault selection `+FAULT=` and output overrides |
 | tb/tb_probes.svh | 44 | Paths of the three DUT-internal probes |
 | tb/gpio_apb_chk.sv | 232 | APB protocol checker APB-01..APB-30 |
 | tb/gpio_spec_chk.sv | 191 | Specification checker SVA-001..007, INV-001..004 |
@@ -283,7 +283,7 @@ Run targets (commands of `scripts/run_tb.py`): `build` compiles one configuratio
 | +SEED | integer | 1 | command line | seeds `$urandom` of the tests |
 | +AFIFO_MSYNC_SEED / +RSTSYNC_MSYNC_SEED, *_EN | integer, 0/1 | set to the seed in branch metastable | `run_tb.py` | randomizes synchronizer resolution |
 | +VCD / +VCD_SCOPE | file, all/dut/top | off | command line | scoped waveform dump |
-| +FAULT | F01..F14, F09b | none | `run_tb.py faults` | enables one fault of `tb/tb_faults.svh` |
+| +FAULT | F01..F16, F09b | none | `run_tb.py faults` | enables one fault of `tb/tb_faults.svh` |
 | +APB_PERIOD_PS / +AON_PERIOD_PS / +AON_PHASE_PS | integers | 2000 / 10000 / 1300 | command line | clock periods |
 | +WATCHDOG_NS | integer | per test | command line | test time limit |
 
@@ -615,8 +615,8 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
-| line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | `scripts/run_cov.py` (Verilator `--coverage-line` on the DUT, driven by the replayed Icarus port activity) | 44 synthesis runs, six configurations, seed 1 |
-| toggle | code | not set (section 13) | `scripts/run_cov.py` (Verilator `--coverage-toggle`, same replay; constant bits from Yosys) | the same 44 runs |
+| line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | `scripts/run_cov.py` (Verilator `--coverage-line` on the DUT, driven by the replayed Icarus port activity) | 50 synthesis runs, six configurations, seed 1 |
+| toggle | code | not set (section 13) | `scripts/run_cov.py` (Verilator `--coverage-toggle`, same replay; constant bits from Yosys) | the same 50 runs |
 | functional covergroups | functional | none defined | not implemented | - |
 | assertion cover | every required assertion hit | 100 percent of required assertions per test | hit counters of the checkers | every configuration and seed (11.1) |
 | requirement coverage | requirements with a passing check | 100 percent of in-scope requirements | table 2.6 | regression |
@@ -634,7 +634,7 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 |---|---|---|---|---|
 | full (CFG-FULL) | all 14 | 1 synthesis + 3 metastable | about 6 minutes | every change |
 | subsets | CFG-SAFE16: 9 tests; CFG-CAM16: 3; CFG-BASE and CFG-MIN1: 4 each | 1 synthesis + 1 metastable | about 4 minutes | every change |
-| faults | 15 faults | 1 | about 2 minutes | after any checker or test change |
+| faults | 17 faults | 1 | about 2 minutes | after any checker or test change |
 
 | Branch | Applies? | Command | Seeds | Defects it can expose |
 |---|---|---|---|---|
@@ -776,7 +776,7 @@ The runner prints one PASS or FAIL line per run with the first failure, writes `
 
 | Oracle part | Qualification (without the DUT where possible) | Result and date |
 |---|---|---|
-| test checks C1..Cn | 15 faults of `faults/fault_table.csv` on outputs and stimulus | 15 of 15 detected, 14 by the expected check, F09 by C2 (pin 0 is open-drain, outside SVA-003); 2026-12-23 |
+| test checks C1..Cn | 17 faults of `faults/fault_table.csv` on outputs and stimulus | 17 of 17 detected, 16 by the expected check, F09 by C2 (pin 0 is open-drain, outside SVA-003); 2026-12-23 |
 | gpio_apb_chk.sv | F01 (PSLVERR stuck 0) | detected by APB-19 and APB-22 |
 | gpio_spec_chk.sv | F02 (SVA-002), F09b (SVA-003), F10 (SVA-005), F12 (SVA-007), F14 (INV-001) | each detected by the expected assertion |
 | tb_model.svh | F13 (boot OE lost) | detected by C1 of t_boot_caps |
@@ -804,7 +804,7 @@ No fix has been made. For each bug, `bug_report.md` names the check that fails o
 - Interrupt status, counters and the capture FIFO are checked by directed values only, not by a model.
 - Counter carries and wrap are exercised on pin 0 only, from start values forced into the CSR flop (t_sys_irq_counters C9). The clear-versus-increment race is exercised for the edge counter of pin 0 (C10, 1 or 2 same-cycle hits per run); set-versus-clear of the status registers is not targeted.
 - A flip of a protected register flop is emulated only for `gpio_od`: t_lock_cfgchk C9 forces the input `i_reg_od` of u_pad; the other protected registers and the lock copies are not flipped.
-- CFG-MCU32 runs 10 of the 14 tests with one seed per branch; the netlist branch was not run.
+- CFG-MCU32 runs 12 of the 16 tests with one seed per branch; the netlist branch was not run.
 
 ### 8.8 Assertions and checkers (R-301)
 
@@ -842,6 +842,8 @@ Hit count over the 96 regression runs (from the logs, `logs/t_*.log`): every one
 | t_apb_parity (FULL, SAFE16) | TEST-025 | APB parity | C1-C7 | REQ-IF-006, 007 | BFM parity injection | F12 | waveforms_tc | pass, 6 runs |
 | t_boot_caps (FULL, SAFE16, MCU32) | TEST-021, TEST-022 | boot state, capability registers | C1-C8 | REQ-PARAM-004..006, REQ-REG-002 | model | F13 | waveforms_tc (SAFE16) | pass, 8 runs |
 | t_reset_events (all cfgs) | TEST-015 | reset values and event ordering | C1-C7 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 14 runs |
+| t_pin_sweep_in (FULL, SAFE16, MCU32) | TEST-004, 006..009, 022 | interrupt, event, counter, wake-up and debounce, one pin at a time | C1-C9 | REQ-FUNC-006..009, 011..014, REQ-PARAM-004 | pads, monitors | F15 | waveforms_tc (testbench signals only) | pass, 8 runs |
+| t_pin_sweep_out (FULL, SAFE16, MCU32) | TEST-002, 014, 020, 023..025 | atomic writes, alternate, safe state, output check, lock, parity address, one pin or bit at a time | C1-C8 | REQ-FUNC-002, 020..025, REQ-IF-006 | model, pad stuck-at, BFM parity injection | F16 | waveforms_tc (testbench signals only) | pass, 8 runs |
 
 ---
 
@@ -853,8 +855,8 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 116 runs (9166 checks evaluated) | 116 | 0 | 0 |
-| Fault qualification (synthesis, seed 1) | 2026-12-23 | 15 faults | 15 detected | 0 survived | 0 |
+| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 132 runs (17858 checks evaluated) | 132 | 0 | 0 |
+| Fault qualification (synthesis, seed 1) | 2026-12-23 | 17 faults | 17 detected | 0 survived | 0 |
 
 ### 10.2 Failing tests
 
@@ -869,7 +871,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 | Kind | Status | Evidence |
 |---|---|---|
 | Line coverage | 1742 of 1745 lines (99.8 percent), 617 of 620 points (99.5 percent); hand-written modules 390 of 392 lines (99.5 percent), generated CSR 1352 of 1353 (99.9 percent); first measurement 98.0 percent of lines; 2026-12-23 | `scripts/run_cov.py`, `logs/coverage/` |
-| Toggle coverage | 30349 of 54364 points that can toggle (55.8 percent); without the event counters 30105 of 33180 (90.7 percent); 4358 constant points left out; 2026-12-23; holes in the table below | `scripts/run_cov.py`, `logs/coverage/` |
+| Toggle coverage | 35656 of 54364 points that can toggle (65.6 percent); without the event counters 32854 of 33180 (99.0 percent); 4358 constant points left out; before the pin sweep tests 55.8 and 90.7 percent; 2026-12-23; holes in the table below | `scripts/run_cov.py`, `logs/coverage/` |
 | Functional coverage | not implemented | no output exists |
 | Assertions | 48 active in every run; all 48 hit over the regression; no assertion fails | `logs/t_*.log` checker tables |
 | Requirement coverage | counted by hand in 2.6: every in-scope requirement has at least one check; five requirements out of scope | section 2.6 |
@@ -881,22 +883,21 @@ Points not hit (3):
 | `m_vlsit_csr_gpio.sv:4783` | 1 | `PARA_GPIO_ECNT_COUNT` = 0 | not reachable (the count is at least 1); exclusion not yet approved |
 | `m_gpio_ctrl.sv:1222`, `m_gpio_hs.sv:69` | 2 | FSM default branch, illegal state code | not reachable without a state upset; exclusion not yet approved |
 
-Toggle points not hit (24015), grouped by signal name; no exclusion is approved:
+Toggle points not hit (18708), grouped by signal name; no exclusion is approved:
 
 | Group | Points | What is missing | Assessment |
 |---|---|---|---|
-| Event counters | 20940 | most bits of the 32-bit counters and their increment logic; each bit is counted in up to nine nets of three modules | bit n needs 2^n events on that pin; the carry is checked through a forced preset, which gives no coverage here |
-| Wake-up | 856 | pins 1 to 31 | test hole: only pin 0 wakes |
-| Pin interrupt and event | 706 | pins 5 to 31, some level events of lower pins | test hole |
-| Output check | 698 | pins 1 to 31, upper bits of the mismatch counter | test hole |
-| Debounce | 269 | counters of most pins, prescaler bits 8 to 19 | test hole; the upper prescaler bits need long runs |
-| Lock | 149 | key register bits, lock violation of the alternate-function registers | test hole |
-| Parity and configuration check | 140 | captured error address, one source bit, error of some groups | test hole |
-| APB address and `pprot` | 92 | address bits 0, 1 and 10 to 15 of the register event sideband, `pprot[2]` | bits 0 and 1 need an unaligned access, bits 10 to 15 an access outside the map |
-| Set, clear and toggle data | 75 | some bits of the clear and toggle registers | test hole |
-| Safe state | 64 | blocked write of the safe-state registers, some pins | test hole |
-| Alternate select, other | 22 | single bits | test hole |
+| Event counters | 18382 | upper bits of the 32-bit counters and their increment logic; each bit is counted in up to nine nets of three modules | bit n needs 2^n events on that pin; the carry is checked through a forced preset on pin 0, which gives no coverage here |
+| Output check | 160 | status bits of pins 16 to 31 | no configuration has this option and more than 16 pins |
+| Safe state | 32 | pins 16 to 31 | same reason |
+| Register event sideband address | 88 | bits 0, 1 and 10 to 15 | registers are word aligned and end at 0x27C; not expected to be reachable, not proven |
+| Debounce prescaler | 15 | bits 10 to 19 | bit 19 needs a tick of at least 5.2 ms at 100 MHz |
+| Configuration check | 18 | error of groups 1 to 7, parity of group 3 | needs a flipped flop; a force is not replayed |
+| `gpio_out_clr` bit 31 | 5 | one direction | no later write with this bit at 0 on a 32-pin configuration |
+| Single bits | 4 | `w_sys_evt[6]`, `w_pd_miss[1]` | missed request of pin DMA channel 1: test hole |
 | Scan mode | 4 | `i_dft_scan_mode` | out of scope (REQ-DFT-001) |
+
+Eight RTL mutants in a copy of the design (crossed pins of `o_int_pin` and `o_wake_sts`, debounce or counter missing on pin 6, output check of pin 5 on the wrong pad, alternate lock missing on pin 5, key bit 27 not compared, parity address bit 12 lost) are all detected by the pin sweep tests on CFG-FULL; the older test of the same function passes on each of them.
 
 ---
 
@@ -918,7 +919,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 
 | # | Gap | Effect |
 |---|---|---|
-| G1 | Toggle coverage 55.8 percent (90.7 percent without the event counters), holes listed in section 11; the exclusion of 3 unreachable line-coverage points is not approved (section 11) | a stuck or crossed bit on the pins that no test exercises would not be seen |
+| G1 | Toggle coverage 65.6 percent (99.0 percent without the event counters), holes listed in section 11; the exclusion of 3 unreachable line-coverage points is not approved (section 11) | the bits listed there are not exercised |
 | G2 | No functional covergroups | cross of options, triggers and pins not measured |
 | G3 | Edge counter carry and wrap simulated on pin 0 only (t_sys_irq_counters C9) | a defect limited to another pin would go undetected |
 | G4 | Set and clear of a status bit in the same cycle not targeted; the counter case is covered by t_sys_irq_counters C10 | a set/clear priority defect of a status bit would go undetected |
@@ -934,7 +935,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 
 | Item | Risk, question or recommendation | Options | Owner |
 |---|---|---|---|
-| Q1 | Code coverage target for line and toggle coverage (measured: line 99.8 percent, toggle 55.8 percent, 90.7 percent without the event counters; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
+| Q1 | Code coverage target for line and toggle coverage (measured: line 99.8 percent, toggle 65.6 percent, 99.0 percent without the event counters; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
 | Q2 | Closed 2026-12-23: toggle coverage is measured by `scripts/run_cov.py` | - | - |
 | R4 | Add TEST-016..019 tool flows | separate flows | verification |
 
