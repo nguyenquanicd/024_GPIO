@@ -1,0 +1,86 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p..........."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..0......."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0......."
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x......."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x.......",
+    "data": [
+     "0x130"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x.......",
+    "data": [
+     "0x1"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10......."
+   }
+  ],
+  {
+   "name": "gpio_alt_sel0.p0",
+   "wave": "=..=........",
+   "data": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "reg_alt_sel[0]",
+   "wave": "=...=.......",
+   "data": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "gpio_out[0]",
+   "wave": "0..........."
+  },
+  {
+   "name": "i_alt0_out[0]",
+   "wave": "0......1.0.."
+  },
+  {
+   "name": "o_pad_out[0]",
+   "wave": "0......1.0.."
+  },
+  {
+   "name": "i_pad_in[0]",
+   "wave": "0......1.0.."
+  },
+  {
+   "name": "o_alt0_in[0]",
+   "wave": "1...0..1.0.."
+  }
+ ],
+ "head": {
+  "text": "WF-023 Pin 0 handed from GPIO to alternate function 0"
+ },
+ "foot": {
+  "text": "gpio_alt_idle.p0 = 1: o_alt0_in reads 1 until the selection copy changes, then follows the pad"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

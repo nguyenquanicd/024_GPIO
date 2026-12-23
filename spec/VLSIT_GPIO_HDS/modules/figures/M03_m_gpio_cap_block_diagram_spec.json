@@ -40,12 +40,12 @@
    "key": "SSYN",
    "label": [
     "u_sync_strb",
-    "(m_vlsit_sync)"
+    "(m_vlsit_afifo_cell_sync)"
    ],
-   "width": 160,
+   "width": 280,
    "row": 0,
    "col": 0,
-   "row_name": "u_sync_strb (m_vlsit_sync)",
+   "row_name": "u_sync_strb (m_vlsit_afifo_cell_sync)",
    "function": "Synchronizes the capture strobe to the register clock.",
    "source": "Section 4.1"
   },

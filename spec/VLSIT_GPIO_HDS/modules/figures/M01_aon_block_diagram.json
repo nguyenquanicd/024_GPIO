@@ -41,12 +41,12 @@
       "key": "PSYN",
       "label": [
         "u_sync_pad",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 0,
       "col": 0,
-      "row_name": "u_sync_pad (m_vlsit_sync)",
+      "row_name": "u_sync_pad (m_vlsit_afifo_cell_sync)",
       "function": "Two-flop synchronizer per pin from the pad to the always-on clock.",
       "source": "Section 4.1"
     },
@@ -82,12 +82,12 @@
       "key": "CSYN",
       "label": [
         "u_sync_cfg",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 1,
       "col": 0,
-      "row_name": "u_sync_cfg (m_vlsit_sync)",
+      "row_name": "u_sync_cfg (m_vlsit_afifo_cell_sync)",
       "function": "Synchronizes the quasi-static settings and the clear request toggle to the always-on clock.",
       "source": "Section 4.1"
     },

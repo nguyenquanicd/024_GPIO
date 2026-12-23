@@ -119,11 +119,95 @@
      "description": "Configuration lock option present, equal to PARA_LOCK_EN. When 0 the lock registers have no effect.\n\nUsage: Read at initialization before the lock sequence is used.\n\nValues:\n0x0 lock absent;\n0x1 lock present (default configuration).\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "alt_num",
+     "bits": "[22:21]",
+     "type": "ro",
+     "reset": "0x2",
+     "description": "Number of alternate hardware functions per pin, equal to PARA_ALT_NUM. Selection value k + 1 of gpio_alt_sel0/1 exists when k is below this number.\n\nUsage: Read at initialization before gpio_alt_sel0 or gpio_alt_sel1 is written.\n\nValues:\n0x0 no alternate function;\n0x1 alternate function 0 only;\n0x2 alternate functions 0 and 1 (default configuration);\n0x3 not used.\n\nUnit: function.\n\nLimits: 0 to 2."
+    },
+    {
+     "name": "safe_en",
+     "bits": "[23]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Hardware safe-state option present, equal to PARA_SAFE_EN. When 0 i_safe_req is ignored and the safe-state registers have no effect.\n\nUsage: Read at initialization before gpio_safe_en is written.\n\nValues:\n0x0 safe state absent;\n0x1 safe state present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ochk_en",
+     "bits": "[24]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Output loopback check option present, equal to PARA_OCHK_EN. When 0 gpio_ochk_sts reads 0.\n\nUsage: Read at initialization before gpio_ochk_en is written.\n\nValues:\n0x0 loopback check absent;\n0x1 loopback check present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "par_en",
+     "bits": "[25]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "APB interface parity option present, equal to PARA_APB_PAR_EN. When 0 the check inputs are ignored and the check outputs are 0.\n\nUsage: Read at initialization; the SoC interconnect must drive the APB check signals when this bit is 1.\n\nValues:\n0x0 APB parity absent;\n0x1 APB parity present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cchk_en",
+     "bits": "[26]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Configuration integrity check option present, equal to PARA_CFG_CHK_EN. When 0 gpio_cchk_ctrl has no effect.\n\nUsage: Read at initialization before gpio_cchk_ctrl is written.\n\nValues:\n0x0 configuration check absent;\n0x1 configuration check present (default configuration).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "sync3",
+     "bits": "[27]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Synchronizer depth, derived from PARA_SYNC_STAGES. With 1 every synchronizer has three flops and the readback, event and wake-status latencies grow by one cycle.\n\nUsage: Read at initialization to compute the input latencies of section 10.2.\n\nValues:\n0x0 two-flop synchronizers (default configuration);\n0x1 three-flop synchronizers.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:21]",
+     "bits": "[31:28]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_hwcfg_irq",
+   "offset": "0x8",
+   "description": "GPIO interrupt capability register. Reports the pins that have interrupt logic.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x000000FF",
+     "description": "Interrupt capability of the pin, equal to bit i of PARA_IRQ_PINS limited to PARA_PIN_NUM pins. A pin with 0 has no interrupt logic and its interrupt register bits have no effect. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Read once at driver initialization and use only pins with 1 for the interrupt feature.\n\nValues:\n0x0 no interrupt logic on the pin;\n0x1 interrupt logic present (reset value of the default configuration for pins 0 to 7).\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM read as 0."
+    }
+   ]
+  },
+  {
+   "name": "gpio_hwcfg_dbnc",
+   "offset": "0xC",
+   "description": "GPIO debounce capability register. Reports the pins that have debounce logic.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x000000FF",
+     "description": "Debounce capability of the pin, equal to bit i of PARA_DBNC_PINS limited to PARA_PIN_NUM pins. A pin with 0 has no debounce logic and its debounce register bits have no effect. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Read once at driver initialization and use only pins with 1 for the debounce feature.\n\nValues:\n0x0 no debounce logic on the pin;\n0x1 debounce logic present (reset value of the default configuration for pins 0 to 7).\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM read as 0."
+    }
+   ]
+  },
+  {
+   "name": "gpio_hwcfg_cnt",
+   "offset": "0x30",
+   "description": "GPIO counter capability register. Reports the pins that have counter logic.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x000000FF",
+     "description": "Counter capability of the pin, equal to bit i of PARA_CNT_PINS limited to PARA_PIN_NUM pins. A pin with 0 has no counter logic and its counter register bits have no effect. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Read once at driver initialization and use only pins with 1 for the counter feature.\n\nValues:\n0x0 no counter logic on the pin;\n0x1 counter logic present (reset value of the default configuration for pins 0 to 7).\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM read as 0."
     }
    ]
   },
@@ -1222,7 +1306,7 @@
   {
    "name": "gpio_sraw",
    "offset": "0x60",
-   "description": "GPIO system interrupt raw status register. Records the capture, pattern-match, lock and DMA events before masking.",
+   "description": "GPIO system interrupt raw status register. Records the capture, pattern-match, lock, DMA and safety events before masking.",
    "fields": [
     {
      "name": "cap_ovf",
@@ -1281,8 +1365,36 @@
      "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "safe",
+     "bits": "[8]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Safe-state request. The synchronized i_safe_req changed from 0 to 1, so the pins selected by gpio_safe_en took their safe state. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ochk",
+     "bits": "[9]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Output loopback mismatch. At least one pin enabled in gpio_ochk_en read back a level different from the driven level for the programmed time; gpio_ochk_sts names the pins. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "par_err",
+     "bits": "[10]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "APB parity error. An APB check signal did not match its odd parity; the access was not performed and gpio_par_sts holds its address. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cfg_err",
+     "bits": "[11]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Configuration integrity error. A protected configuration register changed without a register write or hardware load, for example by a flipped flop. This raw bit is set by hardware or by a rising edge of the matching gpio_sinj bit.\n\nUsage: Write 1 to clear; a hardware set in the same cycle wins. Bits of absent options stay 0.\n\nValues:\n0x0 no event pending (reset value);\n0x1 event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:8]",
+     "bits": "[31:12]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -1351,8 +1463,36 @@
      "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "safe",
+     "bits": "[8]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Safe-state request. The synchronized i_safe_req changed from 0 to 1, so the pins selected by gpio_safe_en took their safe state. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ochk",
+     "bits": "[9]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Output loopback mismatch. At least one pin enabled in gpio_ochk_en read back a level different from the driven level for the programmed time; gpio_ochk_sts names the pins. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "par_err",
+     "bits": "[10]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "APB parity error. An APB check signal did not match its odd parity; the access was not performed and gpio_par_sts holds its address. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cfg_err",
+     "bits": "[11]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Configuration integrity error. A protected configuration register changed without a register write or hardware load, for example by a flipped flop. This enable bit passes the matching gpio_sraw bit to gpio_ssts and o_int_sys.\n\nUsage: Clear the raw bit before enabling.\n\nValues:\n0x0 event masked (reset value);\n0x1 event enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:8]",
+     "bits": "[31:12]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -1421,8 +1561,36 @@
      "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "safe",
+     "bits": "[8]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Safe-state request. The synchronized i_safe_req changed from 0 to 1, so the pins selected by gpio_safe_en took their safe state. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ochk",
+     "bits": "[9]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Output loopback mismatch. At least one pin enabled in gpio_ochk_en read back a level different from the driven level for the programmed time; gpio_ochk_sts names the pins. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "par_err",
+     "bits": "[10]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "APB parity error. An APB check signal did not match its odd parity; the access was not performed and gpio_par_sts holds its address. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cfg_err",
+     "bits": "[11]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Configuration integrity error. A protected configuration register changed without a register write or hardware load, for example by a flipped flop. A rising edge of this bit sets the matching gpio_sraw bit once.\n\nUsage: Write 0 and then 1 for each injection.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:8]",
+     "bits": "[31:12]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -1491,8 +1659,36 @@
      "description": "DMA output missed trigger. An i_dout_trig pulse arrived while the previous output request was still pending. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "safe",
+     "bits": "[8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Safe-state request. The synchronized i_safe_req changed from 0 to 1, so the pins selected by gpio_safe_en took their safe state. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ochk",
+     "bits": "[9]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Output loopback mismatch. At least one pin enabled in gpio_ochk_en read back a level different from the driven level for the programmed time; gpio_ochk_sts names the pins. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "par_err",
+     "bits": "[10]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "APB parity error. An APB check signal did not match its odd parity; the access was not performed and gpio_par_sts holds its address. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cfg_err",
+     "bits": "[11]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Configuration integrity error. A protected configuration register changed without a register write or hardware load, for example by a flipped flop. This status bit is the matching gpio_sraw bit AND gpio_sen bit.\n\nUsage: Read in the interrupt service routine of o_int_sys.\n\nValues:\n0x0 no enabled event (reset value);\n0x1 enabled event pending.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:8]",
+     "bits": "[31:12]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -1509,7 +1705,7 @@
      "bits": "[31:0]",
      "type": "rw",
      "reset": "0x00000000",
-     "description": "Edge counter enable of the pin. Requires PARA_CNT_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_cnt_fall and gpio_cnt_both first, clear gpio_edge_cnt_i, then set the bit.\n\nValues:\n0x0 counter holds its value (reset value);\n0x1 counter increments on every selected edge.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+     "description": "Edge counter enable of the pin. Requires PARA_CNT_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_cnt_fall and gpio_cnt_both first, clear gpio_ecnt_i, then set the bit.\n\nValues:\n0x0 counter holds its value (reset value);\n0x1 counter increments on every selected edge.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
     }
    ]
   },
@@ -2031,7 +2227,721 @@
    }
   },
   {
-   "name": "gpio_edge_cnt",
+   "name": "gpio_alt_sel0",
+   "offset": "0x130",
+   "description": "GPIO alternate function select register 0. Selects the pad source of pins 0 to 15.",
+   "fields": [
+    {
+     "name": "p0",
+     "bits": "[1:0]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 0. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO."
+    },
+    {
+     "name": "p1",
+     "bits": "[3:2]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 1. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 1, otherwise no effect."
+    },
+    {
+     "name": "p2",
+     "bits": "[5:4]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 2. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 2, otherwise no effect."
+    },
+    {
+     "name": "p3",
+     "bits": "[7:6]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 3. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 3, otherwise no effect."
+    },
+    {
+     "name": "p4",
+     "bits": "[9:8]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 4. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 4, otherwise no effect."
+    },
+    {
+     "name": "p5",
+     "bits": "[11:10]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 5. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 5, otherwise no effect."
+    },
+    {
+     "name": "p6",
+     "bits": "[13:12]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 6. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 6, otherwise no effect."
+    },
+    {
+     "name": "p7",
+     "bits": "[15:14]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 7. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 7, otherwise no effect."
+    },
+    {
+     "name": "p8",
+     "bits": "[17:16]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 8. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 8, otherwise no effect."
+    },
+    {
+     "name": "p9",
+     "bits": "[19:18]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 9. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 9, otherwise no effect."
+    },
+    {
+     "name": "p10",
+     "bits": "[21:20]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 10. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 10, otherwise no effect."
+    },
+    {
+     "name": "p11",
+     "bits": "[23:22]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 11. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 11, otherwise no effect."
+    },
+    {
+     "name": "p12",
+     "bits": "[25:24]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 12. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 12, otherwise no effect."
+    },
+    {
+     "name": "p13",
+     "bits": "[27:26]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 13. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 13, otherwise no effect."
+    },
+    {
+     "name": "p14",
+     "bits": "[29:28]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 14. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 14, otherwise no effect."
+    },
+    {
+     "name": "p15",
+     "bits": "[31:30]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 15. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 15, otherwise no effect."
+    }
+   ]
+  },
+  {
+   "name": "gpio_alt_sel1",
+   "offset": "0x134",
+   "description": "GPIO alternate function select register 1. Selects the pad source of pins 16 to 31.",
+   "fields": [
+    {
+     "name": "p16",
+     "bits": "[1:0]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 16. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 16, otherwise no effect."
+    },
+    {
+     "name": "p17",
+     "bits": "[3:2]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 17. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 17, otherwise no effect."
+    },
+    {
+     "name": "p18",
+     "bits": "[5:4]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 18. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 18, otherwise no effect."
+    },
+    {
+     "name": "p19",
+     "bits": "[7:6]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 19. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 19, otherwise no effect."
+    },
+    {
+     "name": "p20",
+     "bits": "[9:8]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 20. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 20, otherwise no effect."
+    },
+    {
+     "name": "p21",
+     "bits": "[11:10]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 21. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 21, otherwise no effect."
+    },
+    {
+     "name": "p22",
+     "bits": "[13:12]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 22. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 22, otherwise no effect."
+    },
+    {
+     "name": "p23",
+     "bits": "[15:14]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 23. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 23, otherwise no effect."
+    },
+    {
+     "name": "p24",
+     "bits": "[17:16]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 24. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 24, otherwise no effect."
+    },
+    {
+     "name": "p25",
+     "bits": "[19:18]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 25. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 25, otherwise no effect."
+    },
+    {
+     "name": "p26",
+     "bits": "[21:20]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 26. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 26, otherwise no effect."
+    },
+    {
+     "name": "p27",
+     "bits": "[23:22]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 27. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 27, otherwise no effect."
+    },
+    {
+     "name": "p28",
+     "bits": "[25:24]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 28. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 28, otherwise no effect."
+    },
+    {
+     "name": "p29",
+     "bits": "[27:26]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 29. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 29, otherwise no effect."
+    },
+    {
+     "name": "p30",
+     "bits": "[29:28]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 30. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 30, otherwise no effect."
+    },
+    {
+     "name": "p31",
+     "bits": "[31:30]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Pad function select of pin 31. It chooses the source that drives the pad and the alternate input that sees the pad.\n\nUsage: Write while the selected peripheral is idle; for a locked pin the IP reloads the locked value in the next cycle.\n\nValues:\n0x0 GPIO: the pin is driven by gpio_out, gpio_oe and gpio_od (reset value unless PARA_ALT_BOOT_LO/HI select otherwise);\n0x1 alternate function 0: the pin follows i_alt0_out and i_alt0_oe;\n0x2 alternate function 1: the pin follows i_alt1_out and i_alt1_oe;\n0x3 reserved, behaves as GPIO.\n\nUnit: none.\n\nLimits: selection values above gpio_hwcfg.alt_num behave as GPIO; exists when PARA_PIN_NUM is above 31, otherwise no effect."
+    }
+   ]
+  },
+  {
+   "name": "gpio_alt_idle",
+   "offset": "0x138",
+   "description": "GPIO alternate input idle register. Sets the level an alternate function sees while it does not own the pin.",
+   "fields": [
+    {
+     "name": "idle",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Idle level of o_alt0_in and o_alt1_in for the pin while the pin is not selected for that alternate function. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Set to 1 for an input that idles high, for example a UART receive line, so the peripheral sees no break while the pin is a GPIO.\n\nValues:\n0x0 alternate input reads 0 when not selected (reset value);\n0x1 alternate input reads 1 when not selected.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_safe_en",
+   "offset": "0x140",
+   "description": "GPIO safe-state enable register. Selects the pins that i_safe_req forces into their safe state.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Safe-state enable of the pin. While the safe request is active the pad takes gpio_safe_oe and gpio_safe_val, overriding GPIO and alternate functions. Requires PARA_SAFE_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_safe_oe and gpio_safe_val first; lock the pin to protect the setting.\n\nValues:\n0x0 pin ignores the safe request (reset value);\n0x1 pin takes its safe state on the safe request.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_safe_oe",
+   "offset": "0x144",
+   "description": "GPIO safe-state output enable register. Sets the pad driver state of each pin in the safe state.",
+   "fields": [
+    {
+     "name": "oe",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Safe-state output enable of the pin, driven on o_pad_oe while the safe request is active and gpio_safe_en is 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write before gpio_safe_en; 0 gives a high-impedance pad that the board pulls to its safe level.\n\nValues:\n0x0 pad released (high impedance) (reset value);\n0x1 pad driven with gpio_safe_val.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_safe_val",
+   "offset": "0x148",
+   "description": "GPIO safe-state value register. Sets the level driven on each pin in the safe state.",
+   "fields": [
+    {
+     "name": "val",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Safe-state output level of the pin, driven on o_pad_out while the safe request is active, gpio_safe_en is 1 and gpio_safe_oe is 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write before gpio_safe_en.\n\nValues:\n0x0 drive low (reset value);\n0x1 drive high.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_safe_ctrl",
+   "offset": "0x14C",
+   "description": "GPIO safe-state control register. Selects whether the safe state follows i_safe_req or holds until software releases it.",
+   "fields": [
+    {
+     "name": "latch",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Safe-state hold select. With 1 the safe state stays after i_safe_req returns to 0 until software writes gpio_safe_rel.rel; with 0 it ends with the request.\n\nUsage: Set for a fault that must be investigated before the outputs restart, for example a motor over-current. Requires PARA_SAFE_EN = 1.\n\nValues:\n0x0 follow i_safe_req (reset value);\n0x1 hold until released by software.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_safe_sts",
+   "offset": "0x150",
+   "description": "GPIO safe-state status register. Reports the safe request and the hold state.",
+   "fields": [
+    {
+     "name": "req",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Safe request level, the copy of the input i_safe_req after the synchronizer to the APB clock.\n\nUsage: Read before releasing a held safe state; the release needs req = 0.\n\nValues:\n0x0 no request (reset value);\n0x1 request active.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "hold",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Safe-state hold flag. It is 1 while a latched safe state keeps the pins in their safe state after the request ended.\n\nUsage: Read after a safe-state event; write gpio_safe_rel to clear.\n\nValues:\n0x0 no hold (reset value);\n0x1 safe state held.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_safe_rel",
+   "offset": "0x154",
+   "description": "GPIO safe-state release register. Ends a held safe state.",
+   "fields": [
+    {
+     "name": "rel",
+     "bits": "[0]",
+     "type": "wo",
+     "reset": "0x0",
+     "description": "Safe-state release. Writing 1 clears gpio_safe_sts.hold when gpio_safe_sts.req is 0; with the request still active the write has no effect. Reads return 0.\n\nUsage: Write after the fault cause is removed and the outputs are ready to restart.\n\nValues:\n0x0 no action;\n0x1 release the held safe state.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_ochk_en",
+   "offset": "0x160",
+   "description": "GPIO output loopback check enable register. Selects the output pins whose pad level is compared with the driven level.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[31:0]",
+     "type": "rw",
+     "reset": "0x00000000",
+     "description": "Loopback check enable of the pin. The check runs while the pin drives the pad (o_pad_oe = 1) and compares the synchronized pad level with o_pad_out. Requires PARA_OCHK_EN = 1. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Program gpio_ochk_cfg first; enable only pins whose pad input is connected and whose load settles within the filter time.\n\nValues:\n0x0 no check (reset value);\n0x1 pad level checked against the driven level.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_ochk_cfg",
+   "offset": "0x164",
+   "description": "GPIO output loopback check configuration register. Sets the mismatch filter time shared by all pins.",
+   "fields": [
+    {
+     "name": "presc",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x00",
+     "description": "Loopback check tick prescaler. One check tick lasts presc + 1 cycles of i_clk_apb.\n\nUsage: Write while every gpio_ochk_en bit is 0.\n\nValues:\n0x00 to 0xFF tick of presc + 1 i_clk_apb cycles; 0x00 is the reset value.\n\nUnit: i_clk_apb cycle.\n\nLimits: 1 to 256 cycles."
+    },
+    {
+     "name": "len",
+     "bits": "[11:8]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Loopback mismatch length. A pin is reported after its pad level differed from the driven level on len consecutive ticks; any change of the driven level restarts the count.\n\nUsage: Choose len x (presc + 1) longer than the pad round trip and the rise time of the load.\n\nValues:\n0x0 same as 0x1 (reset value);\n0x1 to 0xF 1 to 15 ticks.\n\nUnit: check tick.\n\nLimits: 1 to 15 ticks."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:12]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_ochk_sts",
+   "offset": "0x168",
+   "description": "GPIO output loopback check status register. Records the pins whose pad level did not follow the driven level.",
+   "fields": [
+    {
+     "name": "p0",
+     "bits": "[0]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 0. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p1",
+     "bits": "[1]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 1. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 1; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p2",
+     "bits": "[2]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 2. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 2; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p3",
+     "bits": "[3]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 3. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 3; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p4",
+     "bits": "[4]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 4. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 4; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p5",
+     "bits": "[5]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 5. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 5; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p6",
+     "bits": "[6]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 6. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 6; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p7",
+     "bits": "[7]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 7. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 7; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p8",
+     "bits": "[8]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 8. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 8; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p9",
+     "bits": "[9]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 9. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 9; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p10",
+     "bits": "[10]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 10. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 10; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p11",
+     "bits": "[11]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 11. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 11; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p12",
+     "bits": "[12]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 12. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 12; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p13",
+     "bits": "[13]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 13. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 13; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p14",
+     "bits": "[14]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 14. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 14; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p15",
+     "bits": "[15]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 15. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 15; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p16",
+     "bits": "[16]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 16. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 16; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p17",
+     "bits": "[17]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 17. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 17; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p18",
+     "bits": "[18]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 18. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 18; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p19",
+     "bits": "[19]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 19. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 19; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p20",
+     "bits": "[20]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 20. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 20; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p21",
+     "bits": "[21]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 21. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 21; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p22",
+     "bits": "[22]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 22. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 22; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p23",
+     "bits": "[23]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 23. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 23; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p24",
+     "bits": "[24]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 24. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 24; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p25",
+     "bits": "[25]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 25. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 25; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p26",
+     "bits": "[26]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 26. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 26; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p27",
+     "bits": "[27]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 27. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 27; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p28",
+     "bits": "[28]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 28. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 28; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p29",
+     "bits": "[29]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 29. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 29; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p30",
+     "bits": "[30]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 30. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 30; otherwise the bit stores events of an existing pin only."
+    },
+    {
+     "name": "p31",
+     "bits": "[31]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Loopback mismatch status of pin 31. Hardware sets it when the check of the pin reported a mismatch; it stays set until software clears it.\n\nUsage: Write 1 to clear after the cause is found. A hardware set in the same cycle wins over the clear.\n\nValues:\n0x0 no mismatch (reset value);\n0x1 mismatch found; write 0x1 to clear.\n\nUnit: none.\n\nLimits: exists when PARA_PIN_NUM is above 31; otherwise the bit stores events of an existing pin only."
+    }
+   ]
+  },
+  {
+   "name": "gpio_par_ctrl",
+   "offset": "0x170",
+   "description": "GPIO APB parity control register. Injects a read data parity error for a test of the requester checker.",
+   "fields": [
+    {
+     "name": "inj",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Read data parity injection. While 1, every read response of the IP inverts bit 0 of o_apb_prdatachk, so the requester sees a parity error. Requires PARA_APB_PAR_EN = 1.\n\nUsage: Set, perform one read, then write 0; the write response is not affected.\n\nValues:\n0x0 correct parity (reset value);\n0x1 inverted read data parity.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_par_sts",
+   "offset": "0x174",
+   "description": "GPIO APB parity status register. Reports the last access rejected for an APB parity error.",
+   "fields": [
+    {
+     "name": "addr",
+     "bits": "[15:0]",
+     "type": "ro",
+     "reset": "0x0000",
+     "description": "Byte address of the last APB access rejected for a parity error.\n\nUsage: Read in the handler of gpio_sraw.par_err.\n\nValues:\n0x0000 to 0xFFFF address; 0x0000 is the reset value.\n\nUnit: byte.\n\nLimits: 16-bit address."
+    },
+    {
+     "name": "src",
+     "bits": "[18:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Failing check group of the last parity error, one bit per group.\n\nUsage: Read with addr to locate the failing wire group.\n\nValues:\n0x0 no error since reset (reset value);\n0x1 address, control or select check;\n0x2 write data or strobe check;\n0x4 enable check;\n0x3 to 0x7 several groups in the same access.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:19]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_cchk_ctrl",
+   "offset": "0x180",
+   "description": "GPIO configuration integrity check control register. Enables the parity check of the pad configuration registers.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Configuration check enable. With 1 the IP compares the parity of each protected register with the parity stored at its last legal update and sets gpio_sraw.cfg_err on a difference. Requires PARA_CFG_CHK_EN = 1.\n\nUsage: Set after the configuration is written. The protected registers are gpio_oe, gpio_od, gpio_alt_sel0, gpio_alt_sel1, gpio_safe_en, gpio_safe_oe, gpio_safe_val and gpio_safe_ctrl.\n\nValues:\n0x0 check off; stored parity tracks the registers (reset value);\n0x1 check on.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "inj",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Configuration check injection. A 0 to 1 change inverts the stored parity of gpio_oe once, so the check reports an error.\n\nUsage: Write 0 and then 1 for each injection while en is 1.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject on the 0 to 1 change.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_ecnt",
    "offset": "0x200",
    "description": "GPIO edge counter register. Counts the selected edges of pin i.",
    "fields": [

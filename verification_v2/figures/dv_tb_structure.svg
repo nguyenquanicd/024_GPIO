@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="690" font-family="Arial" font-size="12">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<line x1="290" y1="191" x2="426" y2="230" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="358" y="206" text-anchor="middle" fill="#7a1f1f" font-size="11">i_clk_apb, i_clk_aon</text>
+<line x1="290" y1="257" x2="330" y2="257" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="310" y="253" text-anchor="middle" fill="#7a1f1f" font-size="11">i_rst_n_*</text>
+<line x1="530" y1="290" x2="530" y2="310" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="530" y="296" text-anchor="middle" fill="#7a1f1f" font-size="11">dut_* outputs</text>
+<line x1="622" y1="310" x2="844" y2="250" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="733" y="276" text-anchor="middle" fill="#7a1f1f" font-size="11">pad_*, int_*</text>
+<line x1="636" y1="230" x2="849" y2="170" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="742" y="196" text-anchor="middle" fill="#7a1f1f" font-size="11">APB</text>
+<line x1="530" y1="400" x2="530" y2="200" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="530" y="296" text-anchor="middle" fill="#7a1f1f" font-size="11">API calls</text>
+<line x1="730" y1="435" x2="770" y2="435" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="750" y="431" text-anchor="middle" fill="#7a1f1f" font-size="11">end of test</text>
+<line x1="290" y1="435" x2="330" y2="435" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="310" y="431" text-anchor="middle" fill="#7a1f1f" font-size="11">+TEST +SEED</text>
+<rect x="40" y="30" width="1100" height="50" rx="6" fill="#e1d5e7" stroke="#333"/>
+<text x="590.0" y="59" text-anchor="middle">tb_gpio_top (tb_gpio_top.sv)</text>
+<rect x="40" y="110" width="250" height="90" rx="6" fill="#dae8fc" stroke="#333"/>
+<text x="165.0" y="145" text-anchor="middle">clocks clk_apb / clk_aon</text>
+<text x="165.0" y="159" text-anchor="middle">+APB_PERIOD_PS +AON_PERIOD_PS</text>
+<text x="165.0" y="173" text-anchor="middle">apb_run / aon_run</text>
+<rect x="40" y="220" width="250" height="70" rx="6" fill="#dae8fc" stroke="#333"/>
+<text x="165.0" y="252" text-anchor="middle">reset_dut() (tb_drivers.svh)</text>
+<text x="165.0" y="266" text-anchor="middle">APB / AON resets</text>
+<rect x="330" y="110" width="400" height="90" rx="6" fill="#e1d5e7" stroke="#333"/>
+<text x="530.0" y="145" text-anchor="middle">includes: gpio_regmap.svh, tb_common.svh,</text>
+<text x="530.0" y="159" text-anchor="middle">tb_model.svh, tb_apb_bfm.svh, tb_drivers.svh,</text>
+<text x="530.0" y="173" text-anchor="middle">tb_faults.svh, tb_probes.svh</text>
+<rect x="330" y="230" width="400" height="60" rx="6" fill="#f8cecc" stroke="#333"/>
+<text x="530.0" y="264" text-anchor="middle">dut: m_gpio_top #(P_*)</text>
+<rect x="330" y="310" width="400" height="50" rx="6" fill="#e1d5e7" stroke="#333"/>
+<text x="530.0" y="339" text-anchor="middle">output override wires (f_* masks)</text>
+<rect x="770" y="110" width="370" height="60" rx="6" fill="#d5e8d4" stroke="#333" stroke-dasharray="6,4"/>
+<text x="955.0" y="144" text-anchor="middle">u_apb_chk: gpio_apb_chk</text>
+<rect x="770" y="190" width="370" height="60" rx="6" fill="#d5e8d4" stroke="#333" stroke-dasharray="6,4"/>
+<text x="955.0" y="224" text-anchor="middle">u_spec_chk: gpio_spec_chk</text>
+<rect x="330" y="400" width="400" height="70" rx="6" fill="#e1d5e7" stroke="#333"/>
+<text x="530.0" y="432" text-anchor="middle">test layer: tests/t_*.svh tasks</text>
+<text x="530.0" y="446" text-anchor="middle">dispatcher case (tname) -&gt; tb_finish()</text>
+<rect x="770" y="400" width="370" height="70" rx="6" fill="#d5e8d4" stroke="#333" stroke-dasharray="6,4"/>
+<text x="955.0" y="432" text-anchor="middle">watchdog +WATCHDOG_NS</text>
+<text x="955.0" y="446" text-anchor="middle">verdict line (tb_common.svh)</text>
+<rect x="40" y="400" width="250" height="70" rx="6" fill="#e1d5e7" stroke="#333"/>
+<text x="165.0" y="432" text-anchor="middle">scripts/run_tb.py + filelist_tb.f</text>
+<text x="165.0" y="446" text-anchor="middle">(build, run, regress, faults)</text>
+<text x="20" y="622" font-weight="bold">Legend</text>
+<rect x="80" y="610" width="30" height="16" fill="#dae8fc" stroke="#333"/>
+<text x="116" y="622">active: drives the DUT</text>
+<rect x="300" y="610" width="30" height="16" fill="#d5e8d4" stroke="#333" stroke-dasharray="6,4"/>
+<text x="336" y="622">passive: observes only</text>
+<rect x="520" y="610" width="30" height="16" fill="#fff2cc" stroke="#333" stroke-dasharray="6,4"/>
+<text x="556" y="622">reads a DUT-internal signal</text>
+<rect x="740" y="610" width="30" height="16" fill="#f8cecc" stroke="#333"/>
+<text x="776" y="622">DUT</text>
+<rect x="960" y="610" width="30" height="16" fill="#e1d5e7" stroke="#333"/>
+<text x="996" y="622">control / test layer</text>
+<text x="20" y="650">Arrows: signal or call direction; labels name the interface or signal group.</text>
+</svg>

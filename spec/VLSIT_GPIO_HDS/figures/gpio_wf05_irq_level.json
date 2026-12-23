@@ -51,11 +51,15 @@
    "Interrupt",
    {
     "name": "gpio_irq_raw.p0",
-    "wave": "0..1.............0.."
+    "wave": "0..1............0..."
    },
    {
     "name": "o_int_pin[0]",
-    "wave": "0...1.............0."
+    "wave": "0...1............0.."
+   },
+   {
+    "name": "o_evt_pin[0]",
+    "wave": "0..10..............."
    }
   ]
  ],
@@ -63,7 +67,7 @@
   "text": "WF-005 Low-level interrupt set again until the cause is removed"
  },
  "foot": {
-  "text": "gpio_int_lvl[0] = 1, gpio_int_pol[0] = 1: the first clear is overridden while the level is active"
+  "text": "gpio_int_lvl[0] = 1, gpio_int_pol[0] = 1: the first clear is overridden while the level is active; gpio_evt_en[0] = 1: one event pulse"
  },
  "config": {
   "hscale": 1

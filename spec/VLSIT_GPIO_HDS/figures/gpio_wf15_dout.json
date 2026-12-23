@@ -10,48 +10,48 @@
   },
   {
    "name": "o_dma_out_req",
-   "wave": "0..1....0..1..."
+   "wave": "0...1....0..1.."
   },
   [
    "APB",
    {
     "name": "i_apb_psel",
-    "wave": "0...1..0......."
+    "wave": "0....1..0......"
    },
    {
     "name": "i_apb_penable",
-    "wave": "0....1.0......."
+    "wave": "0.....1.0......"
    },
    {
     "name": "i_apb_pwrite",
-    "wave": "x...1..x......."
+    "wave": "x....1..x......"
    },
    {
     "name": "i_apb_paddr",
-    "wave": "x...=..x.......",
+    "wave": "x....=..x......",
     "data": [
      "0x118"
     ]
    },
    {
     "name": "i_apb_pwdata",
-    "wave": "x...=..x.......",
+    "wave": "x....=..x......",
     "data": [
      "0xA5"
     ]
    },
    {
     "name": "o_apb_pready",
-    "wave": "0.....10......."
+    "wave": "0......10......"
    }
   ],
   {
    "name": "o_reg_wr_en",
-   "wave": "0......10......"
+   "wave": "0.....10......."
   },
   {
    "name": "i_dma_out_ack",
-   "wave": "0......10......"
+   "wave": "0.......10....."
   },
   {
    "name": "gpio_out.out",

@@ -16,7 +16,7 @@ csr_spec: "VLSIT_GPIO_CSR.xlsx"
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional. Every mandatory requirement has a REQ-<AREA>-<NNN> identifier and a verification method.
 >
-> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0.
+> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-026 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options).
 
 ## Document map
 
@@ -51,18 +51,18 @@ The GPIO IP connects up to 32 chip pads to the software of a System-on-Chip (SoC
 
 The feature set follows the corpus study `../../research/gpio_dma_capture_research_report_2026-12-22_v3.md` (19 commercial product families, 5 open RTL designs, 11 peer-reviewed papers): features present in most product families are always built; less common features are elaboration options with a `PARA_*` parameter so that an SoC pays area only for what it uses.
 
-**Included:** pin output data and direction with atomic set, clear and toggle; open-drain drive; input readback with a selectable synchronizer; two-sample glitch filter; per-pin edge (rising, falling, both) and level (high, low) interrupts with detect enable, mask, masked status and injection; system interrupt group; hardware configuration register; optional edge counters, programmable debounce, AON wake-up, event outputs, pattern-match units, parallel capture with DMA, DMA masked output, pin-triggered DMA and configuration lock.
+**Included:** pin output data and direction with atomic set, clear and toggle; open-drain drive; input readback with a selectable synchronizer; two-sample glitch filter; per-pin edge (rising, falling, both) and level (high, low) interrupts with detect enable, mask, masked status and injection; system interrupt group; hardware configuration register; optional edge counters, programmable debounce, AON wake-up, event outputs, pattern-match units, parallel capture with DMA, DMA masked output, pin-triggered DMA and configuration lock; optional pad-level functions added on 2026-12-23: up to two alternate hardware functions per pin, a parameter-defined boot pin state, per-pin capability masks, a hardware safe state, an output loopback check, APB5 interface parity, a configuration integrity check and a selectable synchronizer depth.
 
-**Excluded:** pad cells, pull-up and pull-down resistors, drive strength, slew rate and pin multiplexing (owned by the SoC pad ring and the I/O multiplexer); a DMA master port (the SoC DMA controller performs every transfer); the SoC event fabric; analog functions.
+**Excluded:** pad cells, pull-up and pull-down resistors, drive strength, slew rate and SoC-level pin multiplexing beyond two alternate functions per pin (owned by the SoC pad ring and the I/O multiplexer); lock-step duplication of the control logic; a DMA master port (the SoC DMA controller performs every transfer); the SoC event fabric; analog functions.
 
 ### 1.2 Deployment assumptions
 
 | Item | Specification |
 |---|---|
 | Target SoC / product class | Microcontroller-class SoC for IoT sensor nodes, industrial controllers and camera front ends, with one GPIO instance per port of 1 to 32 pins |
-| Technology / library assumptions | Technology independent; timing targets in FO4 (ASM-002); library tie cells, synchronizer and reset-synchronizer cells come from the SoC library wrappers `m_vlsit_tie`, `m_vlsit_sync` and `m_vlsit_rst_sync` |
+| Technology / library assumptions | Technology independent; timing targets in FO4 (ASM-002); library tie cells, synchronizer and reset-synchronizer cells come from the SoC library wrappers `m_vlsit_tie`, `m_vlsit_afifo_cell_sync` and `m_vlsit_rst_sync` |
 | Operating modes and workload | Run (both clocks on), sleep (APB clock stopped, AON clock on, wake-up armed) |
-| Security / privilege context | Optional APB protection check (`PPROT[1]`) of the generated CSR, enabled by `i_ctrl_protect_en`; configuration lock against firmware faults (FEAT-016) |
+| Security / privilege context | Optional APB protection check (`PPROT[1]`) of the generated CSR, enabled by `i_ctrl_protect_en`; configuration lock against firmware faults (FEAT-016); optional safety mechanisms for functional-safety SoCs: hardware safe state, output loopback check, APB5 interface parity and configuration integrity check (FEAT-020 to FEAT-023) |
 | External dependencies | SoC DMA controller with 4-phase request/acknowledge pairs in the APB clock domain; SoC event fabric for `o_evt_pin`; SoC interrupt controller; AON clock source of 32.768 kHz to 100 MHz; pad ring |
 
 ### 1.3 Feature summary
@@ -85,10 +85,18 @@ The feature set follows the corpus study `../../research/gpio_dma_capture_resear
 | FEAT-014 | DMA-paced masked output | Optional | `PARA_DOUT_EN` = 1 | REQ-FUNC-018, REQ-IF-004 |
 | FEAT-015 | Pin-triggered DMA request channels | Optional | `PARA_PDMA_NUM` = 1 or 2 | REQ-FUNC-019, REQ-IF-005 |
 | FEAT-016 | Configuration lock with key | Optional | `PARA_LOCK_EN` = 1 | REQ-FUNC-020 |
+| FEAT-017 | Up to two alternate hardware functions per pin with registered selection, lock coverage and idle level of the alternate input | Optional | `PARA_ALT_NUM` = 1 or 2 | REQ-FUNC-021, REQ-FUNC-022 |
+| FEAT-018 | Parameter-defined boot pin state (output enable, data, open-drain, pad function) during and after reset | Optional | `PARA_OE_BOOT`, `PARA_OUT_BOOT`, `PARA_OD_BOOT`, `PARA_ALT_BOOT_LO`, `PARA_ALT_BOOT_HI` not 0 | REQ-PARAM-005 |
+| FEAT-019 | Per-pin capability masks for interrupt, debounce and counter logic, reported to software | Optional | `PARA_IRQ_PINS`, `PARA_DBNC_PINS`, `PARA_CNT_PINS` not all ones | REQ-PARAM-004 |
+| FEAT-020 | Hardware safe state forced by `i_safe_req` without a clock, with optional hold until software release | Optional | `PARA_SAFE_EN` = 1 | REQ-FUNC-023, REQ-FUNC-024 |
+| FEAT-021 | Output loopback check of the pad level against the driven level | Optional | `PARA_OCHK_EN` = 1 | REQ-FUNC-025 |
+| FEAT-022 | APB5 interface parity on the completer port, with read parity injection | Optional | `PARA_APB_PAR_EN` = 1 | REQ-IF-006, REQ-IF-007 |
+| FEAT-023 | Configuration integrity check of the pad configuration registers, with injection | Optional | `PARA_CFG_CHK_EN` = 1 | REQ-FUNC-026 |
+| FEAT-024 | Selectable synchronizer depth of two or three flops | Optional | `PARA_SYNC_STAGES` = 3 | REQ-PARAM-006 |
 
 ### 1.4 Real-world applications of the features
 
-The applications were proposed with the feature options and selected by the user on 2026-12-22; the typical values are assumptions ASM-010 unless another source is named.
+The applications were proposed with the feature options and selected by the user on 2026-12-22 (FEAT-001 to FEAT-016) and 2026-12-23 (FEAT-017 to FEAT-024); the typical values are assumptions ASM-010 unless another source is named.
 
 | Feature ID | Real-world application (named system, example product) | What the application needs from the feature | Typical values | Consequence if missing or wrong | Requirements | Source |
 |---|---|---|---|---|---|---|
@@ -108,6 +116,14 @@ The applications were proposed with the feature options and selected by the user
 | FEAT-014 | 8-bit 8080-style parallel LCD controller (ILI9341) and a stepper-motor micro-step pattern | Write a pattern to a group of pins from memory without CPU work and without disturbing the other pins | LCD write cycle 66 ns minimum (15 MHz); 4 to 16 pins in the mask | CPU fully loaded by a display refresh; corrupted pins outside the bus | REQ-FUNC-018 | Research report F1 (MSPM0G DMAMASK); ASM-010 |
 | FEAT-015 | External 24-bit delta-sigma ADC (ADS1256) whose DRDY pin falls when a sample is ready | Start the DMA read of the sample on the DRDY edge | 30 kSPS, 33 us between samples | Dropped samples when the interrupt latency is long | REQ-FUNC-019 | Research report F2 (6 of 17 families); ASM-010 |
 | FEAT-016 | Enable pin of an H-bridge in an industrial conveyor drive | Firmware faults must not turn the pin into an input or an open-drain output after start-up | 1 lock sequence of 2 APB writes after initialization; up to 32 pins locked; cleared only by reset | A floating enable pin starts the motor unexpectedly | REQ-FUNC-020 | STM32 LCKR (research D11 to D15); ASM-010 |
+| FEAT-017 | Bluetooth Low Energy sensor SoC whose pin 4 is the UART0 transmit line in production firmware and a GPIO in board test, and a timer PWM that borrows an LED pin | Hand a pin to a peripheral and back without a separate pin-multiplexer IP, and keep the peripheral input quiet while it does not own the pin | 2 alternate functions per pin; switch by one APB write; UART receive idles high (`gpio_alt_idle` = 1) | A pin-mux IP per port, or a UART that sees a break while its pin is a GPIO | REQ-FUNC-021, REQ-FUNC-022 | Pin multiplexing of every surveyed product family (REF-002); user selection 2026-12-23 |
+| FEAT-018 | Active-low reset line of an external Wi-Fi module and an active-low status LED that must stay inactive from power-up until the firmware runs | Drive a defined level from the first clock of reset, before the boot ROM and firmware start | Boot ROM time 1 ms to 50 ms; levels fixed per product by parameter | The module resets or the LED flashes during boot; an external pull resistor per pin is needed | REQ-PARAM-005 | User selection 2026-12-23; ASM-010 |
+| FEAT-019 | 32-pin keypad and remote-control port where only 8 pins need interrupts, 8 need debounce and 4 need edge counters | Pay area only for the pins that use a feature, while one driver reads which pins have it | Interrupt, debounce and counter logic on 8, 8 and 4 of 32 pins | Logic of 24 unused interrupt and debounce channels and 28 counters stays in the netlist | REQ-PARAM-004 | User selection 2026-12-23; ASM-010 |
+| FEAT-020 | Gate-driver enable pins of a three-phase brushless DC inverter that must turn off on an over-current comparator output even when the CPU is stalled | Force the pins to a safe level within the combinational delay of the IP, without software and without a running clock | Response below 2 ns (gate delay); hold until firmware has read the fault | Shoot-through current destroys the power stage before an interrupt routine runs | REQ-FUNC-023, REQ-FUNC-024 | User selection 2026-12-23; ASM-010 |
+| FEAT-021 | Relay and indicator outputs of an industrial controller output card that needs a diagnostic for a pin stuck high or low (IEC 61508 diagnostic coverage) | Detect that the pad level does not follow the driven level | Report within len x (presc + 1) cycles, for example 15 x 256 x 2 ns = 7.7 us at 500 MHz | A shorted output is not detected and the machine acts on a wrong state | REQ-FUNC-025 | User selection 2026-12-23; ASM-010 |
+| FEAT-022 | Automotive body controller with an APB5 interconnect that carries interface parity (ISO 26262 hardware metrics) | Detect a single-bit fault on the APB wires before a register is written | One check bit per 8 bits; error response in the same transfer | A corrupted write turns a pin into an output without detection | REQ-IF-006, REQ-IF-007 | AMBA APB5 interface protection (REF-001, ASM-011); user selection 2026-12-23 |
+| FEAT-023 | Heater and valve control pins of the same controller, exposed to soft errors in the configuration flops | Detect a flipped configuration flop without duplicating the logic | 8 parity flops for 8 protected registers; detection 1 cycle after the flip | A single-event upset turns a pin into an input or changes its safe state silently | REQ-FUNC-026 | User selection 2026-12-23; ASM-010 |
+| FEAT-024 | SoC in an advanced node at 500 MHz APB clock, where two synchronizer flops do not meet the mean time between failures target | Add a third synchronizer flop on every crossing | 3 flops instead of 2; one extra cycle (2 ns at 500 MHz) per crossing | Metastability failures of pad readback and interrupts in the field | REQ-PARAM-006 | User selection 2026-12-23; DEP-002 |
 
 ## 2. Normative references and precedence
 
@@ -115,7 +131,7 @@ The applications were proposed with the feature options and selected by the user
 
 | Ref ID | Document and revision | Applicable clauses | Authority / notes |
 |---|---|---|---|
-| REF-001 | AMBA APB Protocol Specification, Arm IHI 0024 Issue D (APB4 profile) | Transfers, PREADY, PSLVERR, PSTRB, PPROT | Protocol authority. The converted Markdown is not present on this machine; protocol statements are limited to the generated CSR behavior and listed as OPEN-001 |
+| REF-001 | AMBA APB Protocol Specification, Arm IHI 0024 Issue D (APB4 profile; APB5 interface parity for FEAT-022) | Transfers, PREADY, PSLVERR, PSTRB, PPROT; APB5 interface protection check signals | Protocol authority. The converted Markdown is not present on this machine; protocol statements are limited to the generated CSR behavior and listed as OPEN-001 |
 | REF-002 | `../../research/gpio_dma_capture_research_report_2026-12-22_v3.md` | Sections 5 and 10 | Feature prevalence and proposals O1 to O6 |
 | REF-003 | VLSIT RTL Design Rules v2, `VLSIT_RTL_Design_Rule.md` (skill vlsit-rtl-generator) | All applicable rules | Mandatory RTL coding, hierarchy, reset, CDC, and naming baseline |
 | REF-004 | IEEE 1800-2017 SystemVerilog | Synthesizable subset | Subject to REF-003 |
@@ -137,7 +153,7 @@ The applications were proposed with the feature options and selected by the user
 
 | Standard | Revision / profile | Role implemented | Options | Deviations |
 |---|---|---|---|---|
-| AMBA APB | IHI 0024 Issue D, APB4 | Completer (slave) | PSTRB, PPROT[1] check, PSLVERR | Partial-strobe writes are rejected with PSLVERR (generator behavior, DEC-003) |
+| AMBA APB | IHI 0024 Issue D, APB4 with the APB5 interface parity option | Completer (slave) | PSTRB, PPROT[1] check, PSLVERR; interface parity when `PARA_APB_PAR_EN` = 1 | Partial-strobe writes are rejected with PSLVERR when `i_ctrl_slverr_en` = 1 and write only the strobed bytes when 0 (generator behavior, DEC-003); no PNSE, PWAKEUP or user signals, so their check signals are absent (ASM-011) |
 
 ## 3. Requirements and traceability
 
@@ -146,7 +162,10 @@ The applications were proposed with the feature options and selected by the user
 | REQ-PARAM-001 | The IP shall implement `PARA_PIN_NUM` pins (1 to 32); register bits at and above `PARA_PIN_NUM` shall have no effect on pads, interrupts, events or DMA, and status bits at and above it shall read 0. | User 2026-12-22 | All | Simulation at 1, 8 and 32 pins |
 | REQ-PARAM-002 | Each optional feature shall be absent from the netlist when its parameter disables it; its outputs shall be tied to 0, its inputs ignored and its status fields shall read 0. | User 2026-12-22 | All | Elaboration, synthesis and simulation of CFG-BASE |
 | REQ-PARAM-003 | An illegal parameter combination of section 8 shall stop elaboration in the verification wrapper and lint. | REQ-PARAM-001 | All | Elaboration test |
-| REQ-FUNC-001 | `o_pad_out[i]` and `o_pad_oe[i]` shall follow `gpio_out.out[i]`, `gpio_oe.oe[i]` and `gpio_od.od[i]` as defined in 10.2 OP-001, from register flops without combinational paths from inputs. | REF-002 | All | Simulation, inspection |
+| REQ-PARAM-004 | Interrupt, debounce and edge-counter logic shall exist only for pins whose bit is 1 in `PARA_IRQ_PINS`, `PARA_DBNC_PINS` and `PARA_CNT_PINS` and below `PARA_PIN_NUM`; `gpio_hwcfg_irq`, `gpio_hwcfg_dbnc` and `gpio_hwcfg_cnt` shall report these pin sets; register bits of the other pins shall have no effect and their status bits shall read 0. | User 2026-12-23 | All | Simulation of CFG-SAFE16 |
+| REQ-PARAM-005 | From the assertion of the APB reset, the pads shall show the boot state of `PARA_OE_BOOT`, `PARA_OUT_BOOT`, `PARA_OD_BOOT`, `PARA_ALT_BOOT_LO` and `PARA_ALT_BOOT_HI` (with the open-drain rule of OP-001); `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0` and `gpio_alt_sel1` shall read these values from the second APB cycle after reset release, with no pad change. | User 2026-12-23 | All | Simulation of CFG-SAFE16 |
+| REQ-PARAM-006 | Every synchronizer of the IP shall have `PARA_SYNC_STAGES` flops (2 or 3); each latency of section 10.2 shall grow by one cycle per crossing when the value is 3. | User 2026-12-23 | All | Simulation of CFG-SAFE16 |
+| REQ-FUNC-001 | `o_pad_out[i]` and `o_pad_oe[i]` shall follow `gpio_out.out[i]`, `gpio_oe.oe[i]` and `gpio_od.od[i]` as defined in 10.2 OP-001, from register flops without combinational paths from inputs, except the alternate-function paths of REQ-FUNC-021 and the safe-state path of REQ-FUNC-023. | REF-002 | All | Simulation, inspection |
 | REQ-FUNC-002 | A write of `gpio_out_set`, `gpio_out_clr`, `gpio_out_tgl` or `gpio_dout_data` shall update only the selected bits of `gpio_out`, one APB cycle after the write completes. | REF-002 G6 | All | Simulation |
 | REQ-FUNC-003 | With `gpio_od.od[i]` = 1, the IP shall never drive pin i high: `o_pad_oe[i]` = `gpio_oe.oe[i]` AND NOT `gpio_out.out[i]` and `o_pad_out[i]` = 0. | ASM-010 | All | Simulation, formal property |
 | REQ-FUNC-004 | `gpio_in.in[i]` shall be the pad level through a two-flop synchronizer when `gpio_sync_en.sync[i]` = 1, or through one register when 0. | Release 1.x | All | Simulation |
@@ -156,21 +175,29 @@ The applications were proposed with the feature options and selected by the user
 | REQ-FUNC-008 | bit i of `gpio_irq_sts` shall equal bit i of `gpio_irq_raw` AND bit i of `gpio_irq_en`; `o_int_pin[i]` shall be its registered copy and `o_int_gpio` the OR of `o_int_pin`. | Release 1.x | All | Simulation |
 | REQ-FUNC-009 | A level event shall set bit i of `gpio_irq_raw` in every APB cycle while the level is active and detected. | Release 1.x | All | Simulation |
 | REQ-FUNC-010 | The system events of `gpio_sraw` shall be set by the conditions of section 12, masked by `gpio_sen`, reported in `gpio_ssts` and combined into `o_int_sys`. | R-040 pattern | All | Simulation |
-| REQ-FUNC-011 | When `PARA_CNT_EN` = 1 and `gpio_cnt_en.en[i]` = 1, `gpio_edge_cnt_i.cnt` shall increment by one on each edge selected by `gpio_cnt_fall` and `gpio_cnt_both` and wrap from 0xFFFFFFFF to 0; an increment shall win over a same-cycle clear. | Release 1.x | PARA_CNT_EN = 1 | Simulation |
+| REQ-FUNC-011 | When `PARA_CNT_EN` = 1 and `gpio_cnt_en.en[i]` = 1, `gpio_ecnt_i.cnt` shall increment by one on each edge selected by `gpio_cnt_fall` and `gpio_cnt_both` and wrap from 0xFFFFFFFF to 0; an increment shall win over a same-cycle clear. | Release 1.x | PARA_CNT_EN = 1 | Simulation |
 | REQ-FUNC-012 | When `PARA_DBNC_EN` = 1 and `gpio_dbnc_en.en[i]` = 1, a new level of pin i shall be accepted only after it was sampled equal on `gpio_dbnc_cfg.len` consecutive debounce ticks of `gpio_dbnc_cfg.presc` + 1 AON cycles. | User 2026-12-22 | PARA_DBNC_EN = 1 | Simulation |
 | REQ-FUNC-013 | When `PARA_WAKE_EN` = 1, an enabled wake edge shall set the AON wake status of the pin and assert `o_int_wake` with `i_clk_apb` stopped; the status shall clear only by `gpio_wake_clr` or AON reset. | User 2026-12-22 | PARA_WAKE_EN = 1 | Simulation with the APB clock stopped |
-| REQ-FUNC-014 | When `PARA_EVT_EN` = 1 and `gpio_evt_en.en[i]` = 1, each pin event selected by the trigger type shall produce a one-APB-cycle pulse on `o_evt_pin[i]`, independent of `gpio_det_en` and `gpio_irq_en`. | User 2026-12-22 | PARA_EVT_EN = 1 | Simulation |
+| REQ-FUNC-014 | When `PARA_EVT_EN` = 1 and `gpio_evt_en.en[i]` = 1, each pin event selected by the trigger type shall produce a one-APB-cycle pulse on `o_evt_pin[i]` (a level trigger gives one pulse each time its level becomes active), independent of `gpio_det_en` and `gpio_irq_en`. | User 2026-12-22 | PARA_EVT_EN = 1 | Simulation |
 | REQ-FUNC-015 | Pattern-match unit K (k below `PARA_PM_NUM`) shall evaluate its AND or OR condition every APB cycle and set `gpio_sraw.pmK` when the condition changes from false to true. | User 2026-12-22 | PARA_PM_NUM >= 1 | Simulation |
 | REQ-FUNC-016 | When `PARA_CAP_EN` = 1 and `gpio_cap_ctrl.en` = 1, each selected edge of `i_cap_strb` shall store `PARA_CAP_W` bits of `gpio_in` from pin `PARA_CAP_LSB` upward into the capture FIFO after 1 + `gpio_cap_ctrl.dly` APB cycles. | Release 1.x | PARA_CAP_EN = 1 | Simulation |
 | REQ-FUNC-017 | A strobe on a full FIFO shall be dropped and set `gpio_sraw.cap_ovf`; a strobe while the previous one is in the delay pipeline shall be dropped and set `gpio_sraw.cap_err`. | REF-002 O4 | PARA_CAP_EN = 1 | Simulation |
 | REQ-FUNC-018 | When `PARA_DOUT_EN` = 1 and `gpio_dout_ctrl.en` = 1, the IP shall request one DMA write of `gpio_dout_data` per completed handshake (free running) or per `i_dout_trig` pulse (triggered). | User 2026-12-22 | PARA_DOUT_EN = 1 | Simulation |
 | REQ-FUNC-019 | Pin DMA channel K (k below `PARA_PDMA_NUM`) shall raise `o_dma_pin_req[k]` on the selected edge of the selected pin and set `gpio_sraw.pdK_miss` for an edge that arrives while the previous request is pending. | User 2026-12-22 | PARA_PDMA_NUM >= 1 | Simulation |
-| REQ-FUNC-020 | When `PARA_LOCK_EN` = 1, a write of `gpio_lock_set` directly after the key write shall lock `gpio_oe` and `gpio_od` of the selected pins until APB reset; writes that change a locked bit shall be undone in the next cycle and set `gpio_sraw.lck_viol`. | User 2026-12-22 | PARA_LOCK_EN = 1 | Simulation |
+| REQ-FUNC-020 | When `PARA_LOCK_EN` = 1, a write of `gpio_lock_set` directly after the key write shall lock `gpio_oe`, `gpio_od`, the `gpio_alt_sel0`/`gpio_alt_sel1` field, `gpio_safe_en`, `gpio_safe_oe` and `gpio_safe_val` of the selected pins until APB reset; writes that change a locked bit shall be undone in the next cycle and set `gpio_sraw.lck_viol`. | User 2026-12-22 | PARA_LOCK_EN = 1 | Simulation |
+| REQ-FUNC-021 | When `PARA_ALT_NUM` >= 1, field `p0` to `p31` of `gpio_alt_sel0`/`gpio_alt_sel1` (2 bits per pin) shall select the pad source of the pin: 0 GPIO (OP-001), 1 alternate function 0 (`o_pad_out[i]` = `i_alt0_out[i]`, `o_pad_oe[i]` = `i_alt0_oe[i]`), 2 alternate function 1; a value of an absent function, and 3, shall behave as GPIO. The selection shall come from a register; the alternate signals shall reach the pads through combinational logic only. | User 2026-12-23 | PARA_ALT_NUM >= 1 | Simulation |
+| REQ-FUNC-022 | `o_alt0_in[i]` (`o_alt1_in[i]`) shall equal `i_pad_in[i]` while pin i selects alternate function 0 (1), and `gpio_alt_idle.idle[i]` otherwise. | User 2026-12-23 | PARA_ALT_NUM >= 1 | Simulation |
+| REQ-FUNC-023 | When `PARA_SAFE_EN` = 1, while `i_safe_req` = 1 or `gpio_safe_sts.hold` = 1, every pin with `gpio_safe_en.en[i]` = 1 shall have `o_pad_oe[i]` = `gpio_safe_oe.oe[i]` and `o_pad_out[i]` = `gpio_safe_val.val[i]` AND `gpio_safe_oe.oe[i]`, overriding GPIO and alternate functions; the path from `i_safe_req` to the pads shall need no clock edge. | User 2026-12-23 | PARA_SAFE_EN = 1 | Simulation with the APB clock stopped, formal property |
+| REQ-FUNC-024 | A rising edge of the synchronized safe request shall set `gpio_sraw.safe` and, when `gpio_safe_ctrl.latch` = 1, `gpio_safe_sts.hold`; hold shall clear only by a write of 1 to `gpio_safe_rel.rel` while the synchronized request is 0, or by APB reset. | User 2026-12-23 | PARA_SAFE_EN = 1 | Simulation |
+| REQ-FUNC-025 | When `PARA_OCHK_EN` = 1, for a pin with `gpio_ochk_en.en[i]` = 1 whose pad is driven (`o_pad_oe[i]` = 1) from the GPIO source or the safe state, the IP shall set bit i of `gpio_ochk_sts` and `gpio_sraw.ochk` when the synchronized pad level differs from `o_pad_out[i]` on `gpio_ochk_cfg.len` consecutive check ticks of `gpio_ochk_cfg.presc` + 1 APB cycles; any change of `o_pad_out[i]` or `o_pad_oe[i]` shall restart the count. | User 2026-12-23 | PARA_OCHK_EN = 1 | Simulation |
+| REQ-FUNC-026 | When `PARA_CFG_CHK_EN` = 1 and `gpio_cchk_ctrl.en` = 1, the IP shall set `gpio_sraw.cfg_err` when the parity of a protected register (`gpio_oe`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1`, `gpio_safe_en`, `gpio_safe_oe`, `gpio_safe_val`, `gpio_safe_ctrl`) differs from the parity stored at its last legal update; a rising edge of `gpio_cchk_ctrl.inj` shall invert the stored parity of `gpio_oe` once. | User 2026-12-23 | PARA_CFG_CHK_EN = 1 | Simulation with injection |
 | REQ-IF-001 | The APB slave shall behave as listed in section 11.4 (generated CSR, one wait state, full-word writes). | REF-006 | All | APB protocol checker |
 | REQ-IF-002 | Every DMA request output shall follow the 4-phase handshake of FSM hs (10.1): the request rises only while the acknowledge is low and falls one cycle after the acknowledge is seen high. | Release 1.x | Options with DMA | Simulation, assertion |
 | REQ-IF-003 | The capture DMA shall read `gpio_cap_data` before it raises `i_dma_cap_ack`; the oldest word shall be removed when the acknowledge is seen high. | Release 1.x | PARA_CAP_EN = 1 | Simulation |
 | REQ-IF-004 | The output DMA shall write `gpio_dout_data` before it raises `i_dma_out_ack`. | User 2026-12-22 | PARA_DOUT_EN = 1 | Simulation |
 | REQ-IF-005 | The pin DMA acknowledge `i_dma_pin_ack[k]` shall complete the handshake of channel K only; the IP moves no data for this channel. | User 2026-12-22 | PARA_PDMA_NUM >= 1 | Simulation |
+| REQ-IF-006 | When `PARA_APB_PAR_EN` = 1, the IP shall check the odd parity of every APB5 check input; an access with a check error in its setup phase shall not reach the CSR, shall complete in its first access cycle with `o_apb_pready` = 1, `o_apb_pslverr` = 1 and `o_apb_prdata` = 0, shall set `gpio_sraw.par_err` and shall load `gpio_par_sts`; an error of `i_apb_pselchk` or `i_apb_penablechk` outside a transfer shall set `gpio_sraw.par_err` only. | AMBA APB5 interface protection (REF-001, ASM-011); user 2026-12-23 | PARA_APB_PAR_EN = 1 | Simulation with single-bit errors on every check group |
+| REQ-IF-007 | When `PARA_APB_PAR_EN` = 1, `o_apb_prdatachk`, `o_apb_preadychk` and `o_apb_pslverrchk` shall carry the odd parity of `o_apb_prdata` (per byte), `o_apb_pready` and `o_apb_pslverr` in every cycle; bit 0 of `o_apb_prdatachk` shall be inverted on read responses while `gpio_par_ctrl.inj` = 1. When `PARA_APB_PAR_EN` = 0 the check outputs shall be 0. | REF-001, ASM-011 | All | Simulation |
 | REQ-CLK-001 | `i_clk_apb` shall run at up to 500 MHz and `i_clk_aon` at 32.768 kHz to 100 MHz; while both run, f(`i_clk_apb`) shall be at least f(`i_clk_aon`). | User 2026-12-22 | All | STA, simulation at clock corners |
 | REQ-CLK-002 | Every crossing between the two clock domains shall use one of the structures of section 7.2. | REF-003 CLK-01 | All | CDC analysis |
 | REQ-CLK-003 | The AON domain shall need no APB clock edge to detect, filter, debounce and report a wake edge. | User 2026-12-22 | PARA_WAKE_EN = 1 | Simulation, CDC analysis |
@@ -185,11 +212,12 @@ The applications were proposed with the feature options and selected by the user
 
 | Configuration ID | Enabled features | Disabled features | Interfaces / widths | Intended use | Verification target |
 |---|---|---|---|---|---|
-| CFG-FULL (default) | FEAT-001 to FEAT-016 | None | 8 pins, capture 8 bit, FIFO 4, 2 pattern units, 2 pin DMA channels | Delivered default; full regression | All tests |
-| CFG-BASE | FEAT-001 to FEAT-007 | FEAT-008 to FEAT-016 | 8 pins | Smallest port of a low-cost MCU | Common tests, REQ-PARAM-002 |
-| CFG-MCU32 | FEAT-001 to FEAT-012, FEAT-016 | FEAT-013 to FEAT-015 | 32 pins | Wide port with keypad, encoder and wake-up | Common and input tests at 32 pins |
-| CFG-CAM16 | FEAT-001 to FEAT-007, FEAT-013, FEAT-015 | FEAT-008 to FEAT-012, FEAT-014, FEAT-016 | 24 pins, capture 16 bit at LSB 8, FIFO 8 | Camera or parallel ADC front end | Capture and DMA tests |
-| CFG-MIN1 | FEAT-001 to FEAT-007 | FEAT-008 to FEAT-016 | 1 pin | Boundary of `PARA_PIN_NUM` | Elaboration and smoke test |
+| CFG-FULL (default) | FEAT-001 to FEAT-017, FEAT-020 to FEAT-023 | FEAT-018, FEAT-019 and FEAT-024 at their neutral values (boot state 0, all capabilities, 2 synchronizer flops) | 8 pins, capture 8 bit, FIFO 4, 2 pattern units, 2 pin DMA channels, 2 alternate functions | Delivered default; full regression | All tests |
+| CFG-BASE | FEAT-001 to FEAT-007 | FEAT-008 to FEAT-024 | 8 pins | Smallest port of a low-cost MCU | Common tests, REQ-PARAM-002 |
+| CFG-MCU32 | FEAT-001 to FEAT-012, FEAT-016, FEAT-017 | FEAT-013 to FEAT-015, FEAT-018 to FEAT-024 | 32 pins, 2 alternate functions | Wide port with keypad, encoder, wake-up and peripheral pins | Common and input tests at 32 pins |
+| CFG-CAM16 | FEAT-001 to FEAT-007, FEAT-013, FEAT-015 | FEAT-008 to FEAT-012, FEAT-014, FEAT-016 to FEAT-024 | 24 pins, capture 16 bit at LSB 8, FIFO 8 | Camera or parallel ADC front end | Capture and DMA tests |
+| CFG-MIN1 | FEAT-001 to FEAT-007 | FEAT-008 to FEAT-024 | 1 pin | Boundary of `PARA_PIN_NUM` | Elaboration and smoke test |
+| CFG-SAFE16 | FEAT-001 to FEAT-012, FEAT-016 to FEAT-024 | FEAT-013 to FEAT-015 | 16 pins; interrupts on pins 0 to 7, debounce on pins 0 to 7, counters on pins 0 to 3; boot state: pin 15 driven high, pin 14 open-drain released, pins 0 and 1 on alternate function 0; 3 synchronizer flops | Functional-safety motor or body controller | Safety, boot and capability tests |
 
 An optional feature disabled by its parameter is **absent**: its logic is not generated; its ports remain (static port list, REF-003) with outputs tied to 0 and inputs unused; its register fields still exist in the generated CSR and store writes, but have no effect, and its status fields read 0 (DEC-001). There is no runtime-disabled hardware other than the enable fields of the workbook.
 
@@ -206,9 +234,11 @@ The APB domain holds the register block, the pin output logic, interrupt and eve
 | u_ctrl (`m_gpio_ctrl`) | Readback, event detection, pin and system interrupts, output data and drive, lock, counters, pattern match, event outputs, output DMA and pin DMA | Filtered levels, register fields; pads out, interrupts, events, DMA | CLK-APB / RST-APB | Output, interrupt, counter and lock state |
 | u_cap (`m_gpio_cap`) | Strobe synchronizer, strobe delay, capture FIFO, capture DMA handshake | `i_cap_strb`, capture data, `i_dma_cap_ack`; `o_dma_cap_req`, FIFO status | CLK-APB / RST-APB | FIFO of `PARA_CAP_DEPTH` x `PARA_CAP_W` |
 | `m_gpio_hs` (4 instances) | 4-phase DMA request handshake requester | pending, acknowledge; request, done | CLK-APB / RST-APB | FSM hs |
-| `m_vlsit_sync`, `m_vlsit_rst_sync`, `m_vlsit_tie` | Library synchronizer, reset synchronizer, tie cells | | per use | |
+| u_pad (`m_gpio_pad`) | Pad source selection (GPIO, alternate functions), alternate input gating, safe-state override and hold, output loopback check, configuration integrity check | GPIO pad values from u_ctrl, alternate signals, `i_safe_req`, configuration fields; `o_pad_out`, `o_pad_oe`, `o_alt*_in`, safety events | CLK-APB / RST-APB, plus the clockless safe path | Registered pad selection, safe hold flag, loopback counters, stored parities |
+| APB parity (function block of `m_gpio_top`) | APB5 check of the request signals, access blocking with error response, parity generation of the response | APB ports and check signals; APB signals to u_csr; parity status | CLK-APB / RST-APB | Block flag, error address and group |
+| `m_vlsit_afifo_cell_sync`, `m_vlsit_rst_sync`, `m_vlsit_tie` | Library synchronizer, reset synchronizer, tie cells | | per use | |
 
-Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtered levels, so the interrupt latency includes one crossing; (2) all register storage is in the generated CSR, so unused pin bits of a 32-bit field remain as flops (DEC-001); (3) the capture data reuse the readback path of `gpio_in`.
+Fixed trade-offs: (0) the alternate-function and safe-state paths are combinational through `m_gpio_pad`, so the pads leave the flop-output rule of REQ-FUNC-001 only for these two paths; (1) pin events are detected in the APB domain from AON-filtered levels, so the interrupt latency includes one crossing; (2) all register storage is in the generated CSR, so unused pin bits of a 32-bit field remain as flops (DEC-001); (3) the capture data reuse the readback path of `gpio_in`.
 
 ### 5.2 Block diagram
 
@@ -256,7 +286,9 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
     "CDMA",
     "DMA",
     "CRAPB",
-    "CRAON"
+    "CRAON",
+    "ALT",
+    "SAFR"
   ],
   "blocks": [
     {
@@ -273,30 +305,18 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "source": "Section 14.2"
     },
     {
-      "key": "CSR",
+      "key": "PAR",
       "label": [
-        "u_csr",
-        "(m_vlsit_csr_gpio)"
+        "APB parity",
+        "(function)"
       ],
-      "width": 220,
+      "width": 140,
       "row": 0,
       "col": 1,
-      "row_name": "u_csr (m_vlsit_csr_gpio)",
-      "function": "Generated APB slave: stores every register field, decodes reads and writes and reports write and read events.",
-      "source": "Section 14.2"
-    },
-    {
-      "key": "TIE",
-      "label": [
-        "u_dont_touch_tie",
-        "(m_vlsit_tie)"
-      ],
-      "width": 220,
-      "row": 0,
-      "col": 2,
-      "row_name": "u_dont_touch_tie (m_vlsit_tie)",
-      "function": "Library tie cells that drive the version number and the configuration report.",
-      "source": "Section 14.2"
+      "row_name": "APB parity (function)",
+      "function": "Checks the APB5 parity of the request, blocks a failing access with an error response and generates the response parity.",
+      "source": "Section 14.2",
+      "block_type": "function"
     },
     {
       "key": "AON",
@@ -312,29 +332,29 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "source": "Section 14.2"
     },
     {
-      "key": "CTRL",
+      "key": "CSR",
       "label": [
-        "u_ctrl",
-        "(m_gpio_ctrl)"
+        "u_csr",
+        "(m_vlsit_csr_gpio)"
       ],
-      "width": 180,
+      "width": 220,
       "row": 1,
       "col": 1,
-      "row_name": "u_ctrl (m_gpio_ctrl)",
-      "function": "Register-clock pin logic: readback, event detection, interrupts, output drive, lock, counters, pattern match, event output and two DMA requesters.",
+      "row_name": "u_csr (m_vlsit_csr_gpio)",
+      "function": "Generated APB slave: stores every register field, decodes reads and writes and reports write and read events.",
       "source": "Section 14.2"
     },
     {
-      "key": "CAP",
+      "key": "TIE",
       "label": [
-        "u_cap",
-        "(m_gpio_cap)"
+        "u_dont_touch_tie",
+        "(m_vlsit_tie)"
       ],
-      "width": 180,
+      "width": 220,
       "row": 1,
       "col": 2,
-      "row_name": "u_cap (m_gpio_cap)",
-      "function": "Optional parallel capture: strobe synchronizer, strobe delay, capture buffer and capture DMA requester.",
+      "row_name": "u_dont_touch_tie (m_vlsit_tie)",
+      "function": "Library tie cells that drive the version number, the configuration report and the pin capability masks.",
       "source": "Section 14.2"
     },
     {
@@ -349,6 +369,45 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "row_name": "u_rst_sync_apb (m_vlsit_rst_sync)",
       "function": "Releases the register-clock reset synchronously to the register clock; bypassed in scan mode.",
       "source": "Section 14.2"
+    },
+    {
+      "key": "CTRL",
+      "label": [
+        "u_ctrl",
+        "(m_gpio_ctrl)"
+      ],
+      "width": 180,
+      "row": 2,
+      "col": 1,
+      "row_name": "u_ctrl (m_gpio_ctrl)",
+      "function": "Register-clock pin logic: readback, event detection, interrupts, GPIO pad values with boot load and lock, counters, pattern match, event output and two DMA requesters.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "CAP",
+      "label": [
+        "u_cap",
+        "(m_gpio_cap)"
+      ],
+      "width": 180,
+      "row": 2,
+      "col": 2,
+      "row_name": "u_cap (m_gpio_cap)",
+      "function": "Optional parallel capture: strobe synchronizer, strobe delay, capture buffer and capture DMA requester.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "PAD",
+      "label": [
+        "u_pad",
+        "(m_gpio_pad)"
+      ],
+      "width": 180,
+      "row": 3,
+      "col": 2,
+      "row_name": "u_pad (m_gpio_pad)",
+      "function": "Pad boundary: pad source selection, alternate inputs, safe state, output loopback check and configuration check.",
+      "source": "Section 14.2"
     }
   ],
   "connectors": [
@@ -357,6 +416,13 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "src": "RSTN",
       "src_side": "B",
       "dst": "AON",
+      "dst_side": "T"
+    },
+    {
+      "id": "APBI",
+      "src": "PAR",
+      "src_side": "B",
+      "dst": "CSR",
       "dst_side": "T"
     },
     {
@@ -383,7 +449,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
     {
       "id": "CFLD",
       "src": "CSR",
-      "src_side": "R",
+      "src_side": "B",
       "dst": "CAP",
       "dst_side": "T"
     },
@@ -406,13 +472,20 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "src": "RSTA",
       "src_side": "R",
       "dst": "CTRL",
-      "dst_side": "B"
+      "dst_side": "L"
+    },
+    {
+      "id": "PADV",
+      "src": "CTRL",
+      "src_side": "B",
+      "dst": "PAD",
+      "dst_side": "T"
     }
   ],
   "externals": [
     {
       "id": "APB",
-      "block": "CSR",
+      "block": "PAR",
       "side": "T",
       "dir": "in",
       "pos": 0,
@@ -423,7 +496,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
     },
     {
       "id": "CTLS",
-      "block": "CSR",
+      "block": "PAR",
       "side": "T",
       "dir": "in",
       "pos": 1,
@@ -465,17 +538,6 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       ]
     },
     {
-      "id": "PADO",
-      "block": "CTRL",
-      "side": "B",
-      "dir": "out",
-      "pos": 0,
-      "text": [
-        "PADO",
-        "o_pad_out, o_pad_oe"
-      ]
-    },
-    {
       "id": "INT",
       "block": "CTRL",
       "side": "B",
@@ -483,8 +545,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "pos": 1,
       "text": [
         "INT",
-        "o_int_gpio, o_int_pin,",
-        "o_int_sys, o_evt_pin"
+        "o_int_*, o_evt_pin"
       ]
     },
     {
@@ -492,7 +553,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "block": "CTRL",
       "side": "B",
       "dir": "out",
-      "pos": 3,
+      "pos": 2,
       "text": [
         "DMA",
         "*_dma_out_*, *_dma_pin_*"
@@ -529,16 +590,48 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
         "CRAPB",
         "i_clk_apb, i_rst_n_apb"
       ]
+    },
+    {
+      "id": "PADO",
+      "block": "PAD",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "PADO",
+        "o_pad_out, o_pad_oe"
+      ]
+    },
+    {
+      "id": "ALT",
+      "block": "PAD",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "ALT",
+        "i_alt*, o_alt*"
+      ]
+    },
+    {
+      "id": "SAFR",
+      "block": "PAD",
+      "side": "R",
+      "dir": "in",
+      "pos": 1,
+      "text": [
+        "i_safe_req"
+      ]
     }
   ],
   "nets": [],
   "interfaces": [
     {
       "id": "APB",
-      "name": "APB4 completer",
+      "name": "APB4 completer with APB5 parity",
       "category": "handshake",
       "active": "external -> TOP",
-      "signals": "external -> TOP: i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot; TOP -> external: o_apb_pready, o_apb_prdata, o_apb_pslverr"
+      "signals": "external -> TOP: i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot, i_apb_paddrchk, i_apb_pctrlchk, i_apb_pselchk, i_apb_penablechk, i_apb_pwdatachk, i_apb_pstrbchk; TOP -> external: o_apb_pready, o_apb_prdata, o_apb_pslverr, o_apb_preadychk, o_apb_prdatachk, o_apb_pslverrchk"
     },
     {
       "id": "CTLS",
@@ -583,6 +676,34 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "signals": "o_pad_out, o_pad_oe"
     },
     {
+      "id": "ALT",
+      "name": "Alternate function pins",
+      "category": "custom",
+      "active": "peripherals <-> TOP",
+      "signals": "peripherals -> TOP: i_alt0_out, i_alt0_oe, i_alt1_out, i_alt1_oe; TOP -> peripherals: o_alt0_in, o_alt1_in"
+    },
+    {
+      "id": "SAFR",
+      "name": "Safe request",
+      "category": "custom",
+      "active": "SoC fault logic -> TOP",
+      "signals": "i_safe_req"
+    },
+    {
+      "id": "APBI",
+      "name": "Checked APB request",
+      "category": "custom",
+      "active": "APB parity -> u_csr",
+      "signals": "APB parity -> u_csr: w_csr_psel, w_csr_penable, and the APB request signals; u_csr -> APB parity: w_csr_pready, w_csr_prdata, w_csr_pslverr; APB parity -> u_ctrl: w_par_err_evt"
+    },
+    {
+      "id": "PADV",
+      "name": "GPIO pad values, lock-filtered settings and pad levels",
+      "category": "custom",
+      "active": "u_ctrl -> u_pad",
+      "signals": "u_ctrl -> u_pad: w_gpio_out, w_gpio_oe, w_alt_sel_nxt, w_safe_en, w_safe_oe, w_safe_val, w_pad_sync, w_cfg_upd; u_pad -> u_ctrl: w_safe_evt, w_ochk_evt, w_cfg_err_evt; u_csr fields of u_pad pass beside u_ctrl (gpio_alt_idle, gpio_safe_ctrl, gpio_safe_rel, gpio_ochk_en, gpio_ochk_cfg, gpio_ochk_sts, gpio_cchk_ctrl)"
+    },
+    {
       "id": "INT",
       "name": "Interrupts and events",
       "category": "custom",
@@ -621,7 +742,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "id": "RAPB",
       "name": "Synchronized register reset",
       "category": "custom",
-      "active": "u_rst_sync_apb -> u_ctrl, u_csr, u_cap",
+      "active": "u_rst_sync_apb -> u_ctrl, u_csr, u_cap, u_pad, APB parity",
       "signals": "w_rst_n_apb"
     },
     {
@@ -636,7 +757,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "name": "Version and configuration ties",
       "category": "custom",
       "active": "u_dont_touch_tie -> u_csr",
-      "signals": "i_gpio_version_ver_major, i_gpio_version_ver_minor, i_gpio_hwcfg_pin_num, i_gpio_hwcfg_cnt_en, i_gpio_hwcfg_dbnc_en, i_gpio_hwcfg_wake_en, i_gpio_hwcfg_evt_en, i_gpio_hwcfg_pm_num, i_gpio_hwcfg_cap_en, i_gpio_hwcfg_cap_w16, i_gpio_hwcfg_cap_dpth, i_gpio_hwcfg_dout_en, i_gpio_hwcfg_pdma_num, i_gpio_hwcfg_lock_en"
+      "signals": "i_gpio_version_ver_major, i_gpio_version_ver_minor, i_gpio_hwcfg_pin_num, i_gpio_hwcfg_cnt_en, i_gpio_hwcfg_dbnc_en, i_gpio_hwcfg_wake_en, i_gpio_hwcfg_evt_en, i_gpio_hwcfg_pm_num, i_gpio_hwcfg_cap_en, i_gpio_hwcfg_cap_w16, i_gpio_hwcfg_cap_dpth, i_gpio_hwcfg_dout_en, i_gpio_hwcfg_pdma_num, i_gpio_hwcfg_lock_en, i_gpio_hwcfg_alt_num, i_gpio_hwcfg_safe_en, i_gpio_hwcfg_ochk_en, i_gpio_hwcfg_par_en, i_gpio_hwcfg_cchk_en, i_gpio_hwcfg_sync3, i_gpio_hwcfg_irq_pin, i_gpio_hwcfg_dbnc_pin, i_gpio_hwcfg_cnt_pin"
     },
     {
       "id": "CFLD",
@@ -649,8 +770,8 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "id": "FLD",
       "name": "Register fields and events",
       "category": "custom",
-      "active": "u_csr -> u_ctrl",
-      "signals": "o_reg_rd_en, o_reg_rd_addr, o_reg_wr_en, o_reg_wr_addr, o_gpio_oe_oe, i_hw_wdata_gpio_oe_oe, i_hw_we_gpio_oe_oe, o_gpio_out_out, i_hw_wdata_gpio_out_out, i_hw_we_gpio_out_out, o_gpio_out_set_set, i_hw_clr_gpio_out_set_set, o_gpio_out_clr_clr, i_hw_clr_gpio_out_clr_clr, o_gpio_out_tgl_tgl, i_hw_clr_gpio_out_tgl_tgl, o_gpio_od_od, i_hw_wdata_gpio_od_od, i_hw_we_gpio_od_od, i_gpio_in_in, o_gpio_sync_en_sync, o_gpio_irq_raw_p0, i_hw_wdata_gpio_irq_raw_p0, i_hw_we_gpio_irq_raw_p0, o_gpio_irq_raw_p1, i_hw_wdata_gpio_irq_raw_p1, i_hw_we_gpio_irq_raw_p1, o_gpio_irq_raw_p2, i_hw_wdata_gpio_irq_raw_p2, i_hw_we_gpio_irq_raw_p2, o_gpio_irq_raw_p3, i_hw_wdata_gpio_irq_raw_p3, i_hw_we_gpio_irq_raw_p3, o_gpio_irq_raw_p4, i_hw_wdata_gpio_irq_raw_p4, i_hw_we_gpio_irq_raw_p4, o_gpio_irq_raw_p5, i_hw_wdata_gpio_irq_raw_p5, i_hw_we_gpio_irq_raw_p5, o_gpio_irq_raw_p6, i_hw_wdata_gpio_irq_raw_p6, i_hw_we_gpio_irq_raw_p6, o_gpio_irq_raw_p7, i_hw_wdata_gpio_irq_raw_p7, i_hw_we_gpio_irq_raw_p7, o_gpio_irq_raw_p8, i_hw_wdata_gpio_irq_raw_p8, i_hw_we_gpio_irq_raw_p8, o_gpio_irq_raw_p9, i_hw_wdata_gpio_irq_raw_p9, i_hw_we_gpio_irq_raw_p9, o_gpio_irq_raw_p10, i_hw_wdata_gpio_irq_raw_p10, i_hw_we_gpio_irq_raw_p10, o_gpio_irq_raw_p11, i_hw_wdata_gpio_irq_raw_p11, i_hw_we_gpio_irq_raw_p11, o_gpio_irq_raw_p12, i_hw_wdata_gpio_irq_raw_p12, i_hw_we_gpio_irq_raw_p12, o_gpio_irq_raw_p13, i_hw_wdata_gpio_irq_raw_p13, i_hw_we_gpio_irq_raw_p13, o_gpio_irq_raw_p14, i_hw_wdata_gpio_irq_raw_p14, i_hw_we_gpio_irq_raw_p14, o_gpio_irq_raw_p15, i_hw_wdata_gpio_irq_raw_p15, i_hw_we_gpio_irq_raw_p15, o_gpio_irq_raw_p16, i_hw_wdata_gpio_irq_raw_p16, i_hw_we_gpio_irq_raw_p16, o_gpio_irq_raw_p17, i_hw_wdata_gpio_irq_raw_p17, i_hw_we_gpio_irq_raw_p17, o_gpio_irq_raw_p18, i_hw_wdata_gpio_irq_raw_p18, i_hw_we_gpio_irq_raw_p18, o_gpio_irq_raw_p19, i_hw_wdata_gpio_irq_raw_p19, i_hw_we_gpio_irq_raw_p19, o_gpio_irq_raw_p20, i_hw_wdata_gpio_irq_raw_p20, i_hw_we_gpio_irq_raw_p20, o_gpio_irq_raw_p21, i_hw_wdata_gpio_irq_raw_p21, i_hw_we_gpio_irq_raw_p21, o_gpio_irq_raw_p22, i_hw_wdata_gpio_irq_raw_p22, i_hw_we_gpio_irq_raw_p22, o_gpio_irq_raw_p23, i_hw_wdata_gpio_irq_raw_p23, i_hw_we_gpio_irq_raw_p23, o_gpio_irq_raw_p24, i_hw_wdata_gpio_irq_raw_p24, i_hw_we_gpio_irq_raw_p24, o_gpio_irq_raw_p25, i_hw_wdata_gpio_irq_raw_p25, i_hw_we_gpio_irq_raw_p25, o_gpio_irq_raw_p26, i_hw_wdata_gpio_irq_raw_p26, i_hw_we_gpio_irq_raw_p26, o_gpio_irq_raw_p27, i_hw_wdata_gpio_irq_raw_p27, i_hw_we_gpio_irq_raw_p27, o_gpio_irq_raw_p28, i_hw_wdata_gpio_irq_raw_p28, i_hw_we_gpio_irq_raw_p28, o_gpio_irq_raw_p29, i_hw_wdata_gpio_irq_raw_p29, i_hw_we_gpio_irq_raw_p29, o_gpio_irq_raw_p30, i_hw_wdata_gpio_irq_raw_p30, i_hw_we_gpio_irq_raw_p30, o_gpio_irq_raw_p31, i_hw_wdata_gpio_irq_raw_p31, i_hw_we_gpio_irq_raw_p31, o_gpio_irq_en_p0, o_gpio_irq_en_p1, o_gpio_irq_en_p2, o_gpio_irq_en_p3, o_gpio_irq_en_p4, o_gpio_irq_en_p5, o_gpio_irq_en_p6, o_gpio_irq_en_p7, o_gpio_irq_en_p8, o_gpio_irq_en_p9, o_gpio_irq_en_p10, o_gpio_irq_en_p11, o_gpio_irq_en_p12, o_gpio_irq_en_p13, o_gpio_irq_en_p14, o_gpio_irq_en_p15, o_gpio_irq_en_p16, o_gpio_irq_en_p17, o_gpio_irq_en_p18, o_gpio_irq_en_p19, o_gpio_irq_en_p20, o_gpio_irq_en_p21, o_gpio_irq_en_p22, o_gpio_irq_en_p23, o_gpio_irq_en_p24, o_gpio_irq_en_p25, o_gpio_irq_en_p26, o_gpio_irq_en_p27, o_gpio_irq_en_p28, o_gpio_irq_en_p29, o_gpio_irq_en_p30, o_gpio_irq_en_p31, o_gpio_irq_inj_p0, o_gpio_irq_inj_p1, o_gpio_irq_inj_p2, o_gpio_irq_inj_p3, o_gpio_irq_inj_p4, o_gpio_irq_inj_p5, o_gpio_irq_inj_p6, o_gpio_irq_inj_p7, o_gpio_irq_inj_p8, o_gpio_irq_inj_p9, o_gpio_irq_inj_p10, o_gpio_irq_inj_p11, o_gpio_irq_inj_p12, o_gpio_irq_inj_p13, o_gpio_irq_inj_p14, o_gpio_irq_inj_p15, o_gpio_irq_inj_p16, o_gpio_irq_inj_p17, o_gpio_irq_inj_p18, o_gpio_irq_inj_p19, o_gpio_irq_inj_p20, o_gpio_irq_inj_p21, o_gpio_irq_inj_p22, o_gpio_irq_inj_p23, o_gpio_irq_inj_p24, o_gpio_irq_inj_p25, o_gpio_irq_inj_p26, o_gpio_irq_inj_p27, o_gpio_irq_inj_p28, o_gpio_irq_inj_p29, o_gpio_irq_inj_p30, o_gpio_irq_inj_p31, i_gpio_irq_sts_p0, i_gpio_irq_sts_p1, i_gpio_irq_sts_p2, i_gpio_irq_sts_p3, i_gpio_irq_sts_p4, i_gpio_irq_sts_p5, i_gpio_irq_sts_p6, i_gpio_irq_sts_p7, i_gpio_irq_sts_p8, i_gpio_irq_sts_p9, i_gpio_irq_sts_p10, i_gpio_irq_sts_p11, i_gpio_irq_sts_p12, i_gpio_irq_sts_p13, i_gpio_irq_sts_p14, i_gpio_irq_sts_p15, i_gpio_irq_sts_p16, i_gpio_irq_sts_p17, i_gpio_irq_sts_p18, i_gpio_irq_sts_p19, i_gpio_irq_sts_p20, i_gpio_irq_sts_p21, i_gpio_irq_sts_p22, i_gpio_irq_sts_p23, i_gpio_irq_sts_p24, i_gpio_irq_sts_p25, i_gpio_irq_sts_p26, i_gpio_irq_sts_p27, i_gpio_irq_sts_p28, i_gpio_irq_sts_p29, i_gpio_irq_sts_p30, i_gpio_irq_sts_p31, o_gpio_det_en_det, o_gpio_int_lvl_lvl, o_gpio_int_pol_pol, o_gpio_int_both_both, o_gpio_sraw_cap_ovf, i_hw_wdata_gpio_sraw_cap_ovf, i_hw_we_gpio_sraw_cap_ovf, o_gpio_sraw_cap_err, i_hw_wdata_gpio_sraw_cap_err, i_hw_we_gpio_sraw_cap_err, o_gpio_sraw_pm0, i_hw_wdata_gpio_sraw_pm0, i_hw_we_gpio_sraw_pm0, o_gpio_sraw_pm1, i_hw_wdata_gpio_sraw_pm1, i_hw_we_gpio_sraw_pm1, o_gpio_sraw_lck_viol, i_hw_wdata_gpio_sraw_lck_viol, i_hw_we_gpio_sraw_lck_viol, o_gpio_sraw_pd0_miss, i_hw_wdata_gpio_sraw_pd0_miss, i_hw_we_gpio_sraw_pd0_miss, o_gpio_sraw_pd1_miss, i_hw_wdata_gpio_sraw_pd1_miss, i_hw_we_gpio_sraw_pd1_miss, o_gpio_sraw_dout_mis, i_hw_wdata_gpio_sraw_dout_mis, i_hw_we_gpio_sraw_dout_mis, o_gpio_sen_cap_ovf, o_gpio_sen_cap_err, o_gpio_sen_pm0, o_gpio_sen_pm1, o_gpio_sen_lck_viol, o_gpio_sen_pd0_miss, o_gpio_sen_pd1_miss, o_gpio_sen_dout_mis, o_gpio_sinj_cap_ovf, o_gpio_sinj_cap_err, o_gpio_sinj_pm0, o_gpio_sinj_pm1, o_gpio_sinj_lck_viol, o_gpio_sinj_pd0_miss, o_gpio_sinj_pd1_miss, o_gpio_sinj_dout_mis, i_gpio_ssts_cap_ovf, i_gpio_ssts_cap_err, i_gpio_ssts_pm0, i_gpio_ssts_pm1, i_gpio_ssts_lck_viol, i_gpio_ssts_pd0_miss, i_gpio_ssts_pd1_miss, i_gpio_ssts_dout_mis, o_gpio_cnt_en_en, o_gpio_cnt_fall_fall, o_gpio_cnt_both_both, i_gpio_wake_sts_pin, o_gpio_wake_clr_clr, i_hw_clr_gpio_wake_clr_clr, o_gpio_evt_en_en, o_gpio_pm_mask_0_mask, o_gpio_pm_mask_1_mask, o_gpio_pm_val_0_val, o_gpio_pm_val_1_val, o_gpio_pm_ctrl_0_en, o_gpio_pm_ctrl_0_any, o_gpio_pm_ctrl_1_en, o_gpio_pm_ctrl_1_any, i_gpio_pm_sts_m0, i_gpio_pm_sts_m1, o_gpio_lock_key_key, i_hw_clr_gpio_lock_key_key, o_gpio_lock_set_pin, i_hw_clr_gpio_lock_set_pin, i_gpio_lock_sts_pin, o_gpio_dout_ctrl_en, o_gpio_dout_ctrl_trig, o_gpio_dout_mask_mask, o_gpio_dout_data_data, i_hw_clr_gpio_dout_data_data, o_gpio_pdma_ctrl_0_en, o_gpio_pdma_ctrl_0_fall, o_gpio_pdma_ctrl_0_pin, o_gpio_pdma_ctrl_1_en, o_gpio_pdma_ctrl_1_fall, o_gpio_pdma_ctrl_1_pin, o_gpio_edge_cnt_cnt, i_hw_wdata_gpio_edge_cnt_cnt, i_hw_we_gpio_edge_cnt_cnt"
+      "active": "u_csr -> u_ctrl, u_pad",
+      "signals": "o_reg_rd_en, o_reg_rd_addr, o_reg_wr_en, o_reg_wr_addr, o_gpio_oe_oe, i_hw_wdata_gpio_oe_oe, i_hw_we_gpio_oe_oe, o_gpio_out_out, i_hw_wdata_gpio_out_out, i_hw_we_gpio_out_out, o_gpio_out_set_set, i_hw_clr_gpio_out_set_set, o_gpio_out_clr_clr, i_hw_clr_gpio_out_clr_clr, o_gpio_out_tgl_tgl, i_hw_clr_gpio_out_tgl_tgl, o_gpio_od_od, i_hw_wdata_gpio_od_od, i_hw_we_gpio_od_od, i_gpio_in_in, o_gpio_sync_en_sync, o_gpio_irq_raw_p0, i_hw_wdata_gpio_irq_raw_p0, i_hw_we_gpio_irq_raw_p0, o_gpio_irq_raw_p1, i_hw_wdata_gpio_irq_raw_p1, i_hw_we_gpio_irq_raw_p1, o_gpio_irq_raw_p2, i_hw_wdata_gpio_irq_raw_p2, i_hw_we_gpio_irq_raw_p2, o_gpio_irq_raw_p3, i_hw_wdata_gpio_irq_raw_p3, i_hw_we_gpio_irq_raw_p3, o_gpio_irq_raw_p4, i_hw_wdata_gpio_irq_raw_p4, i_hw_we_gpio_irq_raw_p4, o_gpio_irq_raw_p5, i_hw_wdata_gpio_irq_raw_p5, i_hw_we_gpio_irq_raw_p5, o_gpio_irq_raw_p6, i_hw_wdata_gpio_irq_raw_p6, i_hw_we_gpio_irq_raw_p6, o_gpio_irq_raw_p7, i_hw_wdata_gpio_irq_raw_p7, i_hw_we_gpio_irq_raw_p7, o_gpio_irq_raw_p8, i_hw_wdata_gpio_irq_raw_p8, i_hw_we_gpio_irq_raw_p8, o_gpio_irq_raw_p9, i_hw_wdata_gpio_irq_raw_p9, i_hw_we_gpio_irq_raw_p9, o_gpio_irq_raw_p10, i_hw_wdata_gpio_irq_raw_p10, i_hw_we_gpio_irq_raw_p10, o_gpio_irq_raw_p11, i_hw_wdata_gpio_irq_raw_p11, i_hw_we_gpio_irq_raw_p11, o_gpio_irq_raw_p12, i_hw_wdata_gpio_irq_raw_p12, i_hw_we_gpio_irq_raw_p12, o_gpio_irq_raw_p13, i_hw_wdata_gpio_irq_raw_p13, i_hw_we_gpio_irq_raw_p13, o_gpio_irq_raw_p14, i_hw_wdata_gpio_irq_raw_p14, i_hw_we_gpio_irq_raw_p14, o_gpio_irq_raw_p15, i_hw_wdata_gpio_irq_raw_p15, i_hw_we_gpio_irq_raw_p15, o_gpio_irq_raw_p16, i_hw_wdata_gpio_irq_raw_p16, i_hw_we_gpio_irq_raw_p16, o_gpio_irq_raw_p17, i_hw_wdata_gpio_irq_raw_p17, i_hw_we_gpio_irq_raw_p17, o_gpio_irq_raw_p18, i_hw_wdata_gpio_irq_raw_p18, i_hw_we_gpio_irq_raw_p18, o_gpio_irq_raw_p19, i_hw_wdata_gpio_irq_raw_p19, i_hw_we_gpio_irq_raw_p19, o_gpio_irq_raw_p20, i_hw_wdata_gpio_irq_raw_p20, i_hw_we_gpio_irq_raw_p20, o_gpio_irq_raw_p21, i_hw_wdata_gpio_irq_raw_p21, i_hw_we_gpio_irq_raw_p21, o_gpio_irq_raw_p22, i_hw_wdata_gpio_irq_raw_p22, i_hw_we_gpio_irq_raw_p22, o_gpio_irq_raw_p23, i_hw_wdata_gpio_irq_raw_p23, i_hw_we_gpio_irq_raw_p23, o_gpio_irq_raw_p24, i_hw_wdata_gpio_irq_raw_p24, i_hw_we_gpio_irq_raw_p24, o_gpio_irq_raw_p25, i_hw_wdata_gpio_irq_raw_p25, i_hw_we_gpio_irq_raw_p25, o_gpio_irq_raw_p26, i_hw_wdata_gpio_irq_raw_p26, i_hw_we_gpio_irq_raw_p26, o_gpio_irq_raw_p27, i_hw_wdata_gpio_irq_raw_p27, i_hw_we_gpio_irq_raw_p27, o_gpio_irq_raw_p28, i_hw_wdata_gpio_irq_raw_p28, i_hw_we_gpio_irq_raw_p28, o_gpio_irq_raw_p29, i_hw_wdata_gpio_irq_raw_p29, i_hw_we_gpio_irq_raw_p29, o_gpio_irq_raw_p30, i_hw_wdata_gpio_irq_raw_p30, i_hw_we_gpio_irq_raw_p30, o_gpio_irq_raw_p31, i_hw_wdata_gpio_irq_raw_p31, i_hw_we_gpio_irq_raw_p31, o_gpio_irq_en_p0, o_gpio_irq_en_p1, o_gpio_irq_en_p2, o_gpio_irq_en_p3, o_gpio_irq_en_p4, o_gpio_irq_en_p5, o_gpio_irq_en_p6, o_gpio_irq_en_p7, o_gpio_irq_en_p8, o_gpio_irq_en_p9, o_gpio_irq_en_p10, o_gpio_irq_en_p11, o_gpio_irq_en_p12, o_gpio_irq_en_p13, o_gpio_irq_en_p14, o_gpio_irq_en_p15, o_gpio_irq_en_p16, o_gpio_irq_en_p17, o_gpio_irq_en_p18, o_gpio_irq_en_p19, o_gpio_irq_en_p20, o_gpio_irq_en_p21, o_gpio_irq_en_p22, o_gpio_irq_en_p23, o_gpio_irq_en_p24, o_gpio_irq_en_p25, o_gpio_irq_en_p26, o_gpio_irq_en_p27, o_gpio_irq_en_p28, o_gpio_irq_en_p29, o_gpio_irq_en_p30, o_gpio_irq_en_p31, o_gpio_irq_inj_p0, o_gpio_irq_inj_p1, o_gpio_irq_inj_p2, o_gpio_irq_inj_p3, o_gpio_irq_inj_p4, o_gpio_irq_inj_p5, o_gpio_irq_inj_p6, o_gpio_irq_inj_p7, o_gpio_irq_inj_p8, o_gpio_irq_inj_p9, o_gpio_irq_inj_p10, o_gpio_irq_inj_p11, o_gpio_irq_inj_p12, o_gpio_irq_inj_p13, o_gpio_irq_inj_p14, o_gpio_irq_inj_p15, o_gpio_irq_inj_p16, o_gpio_irq_inj_p17, o_gpio_irq_inj_p18, o_gpio_irq_inj_p19, o_gpio_irq_inj_p20, o_gpio_irq_inj_p21, o_gpio_irq_inj_p22, o_gpio_irq_inj_p23, o_gpio_irq_inj_p24, o_gpio_irq_inj_p25, o_gpio_irq_inj_p26, o_gpio_irq_inj_p27, o_gpio_irq_inj_p28, o_gpio_irq_inj_p29, o_gpio_irq_inj_p30, o_gpio_irq_inj_p31, i_gpio_irq_sts_p0, i_gpio_irq_sts_p1, i_gpio_irq_sts_p2, i_gpio_irq_sts_p3, i_gpio_irq_sts_p4, i_gpio_irq_sts_p5, i_gpio_irq_sts_p6, i_gpio_irq_sts_p7, i_gpio_irq_sts_p8, i_gpio_irq_sts_p9, i_gpio_irq_sts_p10, i_gpio_irq_sts_p11, i_gpio_irq_sts_p12, i_gpio_irq_sts_p13, i_gpio_irq_sts_p14, i_gpio_irq_sts_p15, i_gpio_irq_sts_p16, i_gpio_irq_sts_p17, i_gpio_irq_sts_p18, i_gpio_irq_sts_p19, i_gpio_irq_sts_p20, i_gpio_irq_sts_p21, i_gpio_irq_sts_p22, i_gpio_irq_sts_p23, i_gpio_irq_sts_p24, i_gpio_irq_sts_p25, i_gpio_irq_sts_p26, i_gpio_irq_sts_p27, i_gpio_irq_sts_p28, i_gpio_irq_sts_p29, i_gpio_irq_sts_p30, i_gpio_irq_sts_p31, o_gpio_det_en_det, o_gpio_int_lvl_lvl, o_gpio_int_pol_pol, o_gpio_int_both_both, o_gpio_sraw_cap_ovf, i_hw_wdata_gpio_sraw_cap_ovf, i_hw_we_gpio_sraw_cap_ovf, o_gpio_sraw_cap_err, i_hw_wdata_gpio_sraw_cap_err, i_hw_we_gpio_sraw_cap_err, o_gpio_sraw_pm0, i_hw_wdata_gpio_sraw_pm0, i_hw_we_gpio_sraw_pm0, o_gpio_sraw_pm1, i_hw_wdata_gpio_sraw_pm1, i_hw_we_gpio_sraw_pm1, o_gpio_sraw_lck_viol, i_hw_wdata_gpio_sraw_lck_viol, i_hw_we_gpio_sraw_lck_viol, o_gpio_sraw_pd0_miss, i_hw_wdata_gpio_sraw_pd0_miss, i_hw_we_gpio_sraw_pd0_miss, o_gpio_sraw_pd1_miss, i_hw_wdata_gpio_sraw_pd1_miss, i_hw_we_gpio_sraw_pd1_miss, o_gpio_sraw_dout_mis, i_hw_wdata_gpio_sraw_dout_mis, i_hw_we_gpio_sraw_dout_mis, o_gpio_sraw_safe, i_hw_wdata_gpio_sraw_safe, i_hw_we_gpio_sraw_safe, o_gpio_sraw_ochk, i_hw_wdata_gpio_sraw_ochk, i_hw_we_gpio_sraw_ochk, o_gpio_sraw_par_err, i_hw_wdata_gpio_sraw_par_err, i_hw_we_gpio_sraw_par_err, o_gpio_sraw_cfg_err, i_hw_wdata_gpio_sraw_cfg_err, i_hw_we_gpio_sraw_cfg_err, o_gpio_sen_cap_ovf, o_gpio_sen_cap_err, o_gpio_sen_pm0, o_gpio_sen_pm1, o_gpio_sen_lck_viol, o_gpio_sen_pd0_miss, o_gpio_sen_pd1_miss, o_gpio_sen_dout_mis, o_gpio_sen_safe, o_gpio_sen_ochk, o_gpio_sen_par_err, o_gpio_sen_cfg_err, o_gpio_sinj_cap_ovf, o_gpio_sinj_cap_err, o_gpio_sinj_pm0, o_gpio_sinj_pm1, o_gpio_sinj_lck_viol, o_gpio_sinj_pd0_miss, o_gpio_sinj_pd1_miss, o_gpio_sinj_dout_mis, o_gpio_sinj_safe, o_gpio_sinj_ochk, o_gpio_sinj_par_err, o_gpio_sinj_cfg_err, i_gpio_ssts_cap_ovf, i_gpio_ssts_cap_err, i_gpio_ssts_pm0, i_gpio_ssts_pm1, i_gpio_ssts_lck_viol, i_gpio_ssts_pd0_miss, i_gpio_ssts_pd1_miss, i_gpio_ssts_dout_mis, i_gpio_ssts_safe, i_gpio_ssts_ochk, i_gpio_ssts_par_err, i_gpio_ssts_cfg_err, o_gpio_cnt_en_en, o_gpio_cnt_fall_fall, o_gpio_cnt_both_both, i_gpio_wake_sts_pin, o_gpio_wake_clr_clr, i_hw_clr_gpio_wake_clr_clr, o_gpio_evt_en_en, o_gpio_pm_mask_0_mask, o_gpio_pm_mask_1_mask, o_gpio_pm_val_0_val, o_gpio_pm_val_1_val, o_gpio_pm_ctrl_0_en, o_gpio_pm_ctrl_0_any, o_gpio_pm_ctrl_1_en, o_gpio_pm_ctrl_1_any, i_gpio_pm_sts_m0, i_gpio_pm_sts_m1, o_gpio_lock_key_key, i_hw_clr_gpio_lock_key_key, o_gpio_lock_set_pin, i_hw_clr_gpio_lock_set_pin, i_gpio_lock_sts_pin, o_gpio_dout_ctrl_en, o_gpio_dout_ctrl_trig, o_gpio_dout_mask_mask, o_gpio_dout_data_data, i_hw_clr_gpio_dout_data_data, o_gpio_pdma_ctrl_0_en, o_gpio_pdma_ctrl_0_fall, o_gpio_pdma_ctrl_0_pin, o_gpio_pdma_ctrl_1_en, o_gpio_pdma_ctrl_1_fall, o_gpio_pdma_ctrl_1_pin, o_gpio_alt_sel0_p0, i_hw_wdata_gpio_alt_sel0_p0, i_hw_we_gpio_alt_sel0_p0, o_gpio_alt_sel0_p1, i_hw_wdata_gpio_alt_sel0_p1, i_hw_we_gpio_alt_sel0_p1, o_gpio_alt_sel0_p2, i_hw_wdata_gpio_alt_sel0_p2, i_hw_we_gpio_alt_sel0_p2, o_gpio_alt_sel0_p3, i_hw_wdata_gpio_alt_sel0_p3, i_hw_we_gpio_alt_sel0_p3, o_gpio_alt_sel0_p4, i_hw_wdata_gpio_alt_sel0_p4, i_hw_we_gpio_alt_sel0_p4, o_gpio_alt_sel0_p5, i_hw_wdata_gpio_alt_sel0_p5, i_hw_we_gpio_alt_sel0_p5, o_gpio_alt_sel0_p6, i_hw_wdata_gpio_alt_sel0_p6, i_hw_we_gpio_alt_sel0_p6, o_gpio_alt_sel0_p7, i_hw_wdata_gpio_alt_sel0_p7, i_hw_we_gpio_alt_sel0_p7, o_gpio_alt_sel0_p8, i_hw_wdata_gpio_alt_sel0_p8, i_hw_we_gpio_alt_sel0_p8, o_gpio_alt_sel0_p9, i_hw_wdata_gpio_alt_sel0_p9, i_hw_we_gpio_alt_sel0_p9, o_gpio_alt_sel0_p10, i_hw_wdata_gpio_alt_sel0_p10, i_hw_we_gpio_alt_sel0_p10, o_gpio_alt_sel0_p11, i_hw_wdata_gpio_alt_sel0_p11, i_hw_we_gpio_alt_sel0_p11, o_gpio_alt_sel0_p12, i_hw_wdata_gpio_alt_sel0_p12, i_hw_we_gpio_alt_sel0_p12, o_gpio_alt_sel0_p13, i_hw_wdata_gpio_alt_sel0_p13, i_hw_we_gpio_alt_sel0_p13, o_gpio_alt_sel0_p14, i_hw_wdata_gpio_alt_sel0_p14, i_hw_we_gpio_alt_sel0_p14, o_gpio_alt_sel0_p15, i_hw_wdata_gpio_alt_sel0_p15, i_hw_we_gpio_alt_sel0_p15, o_gpio_alt_sel1_p16, i_hw_wdata_gpio_alt_sel1_p16, i_hw_we_gpio_alt_sel1_p16, o_gpio_alt_sel1_p17, i_hw_wdata_gpio_alt_sel1_p17, i_hw_we_gpio_alt_sel1_p17, o_gpio_alt_sel1_p18, i_hw_wdata_gpio_alt_sel1_p18, i_hw_we_gpio_alt_sel1_p18, o_gpio_alt_sel1_p19, i_hw_wdata_gpio_alt_sel1_p19, i_hw_we_gpio_alt_sel1_p19, o_gpio_alt_sel1_p20, i_hw_wdata_gpio_alt_sel1_p20, i_hw_we_gpio_alt_sel1_p20, o_gpio_alt_sel1_p21, i_hw_wdata_gpio_alt_sel1_p21, i_hw_we_gpio_alt_sel1_p21, o_gpio_alt_sel1_p22, i_hw_wdata_gpio_alt_sel1_p22, i_hw_we_gpio_alt_sel1_p22, o_gpio_alt_sel1_p23, i_hw_wdata_gpio_alt_sel1_p23, i_hw_we_gpio_alt_sel1_p23, o_gpio_alt_sel1_p24, i_hw_wdata_gpio_alt_sel1_p24, i_hw_we_gpio_alt_sel1_p24, o_gpio_alt_sel1_p25, i_hw_wdata_gpio_alt_sel1_p25, i_hw_we_gpio_alt_sel1_p25, o_gpio_alt_sel1_p26, i_hw_wdata_gpio_alt_sel1_p26, i_hw_we_gpio_alt_sel1_p26, o_gpio_alt_sel1_p27, i_hw_wdata_gpio_alt_sel1_p27, i_hw_we_gpio_alt_sel1_p27, o_gpio_alt_sel1_p28, i_hw_wdata_gpio_alt_sel1_p28, i_hw_we_gpio_alt_sel1_p28, o_gpio_alt_sel1_p29, i_hw_wdata_gpio_alt_sel1_p29, i_hw_we_gpio_alt_sel1_p29, o_gpio_alt_sel1_p30, i_hw_wdata_gpio_alt_sel1_p30, i_hw_we_gpio_alt_sel1_p30, o_gpio_alt_sel1_p31, i_hw_wdata_gpio_alt_sel1_p31, i_hw_we_gpio_alt_sel1_p31, o_gpio_alt_idle_idle, o_gpio_safe_en_en, i_hw_wdata_gpio_safe_en_en, i_hw_we_gpio_safe_en_en, o_gpio_safe_oe_oe, i_hw_wdata_gpio_safe_oe_oe, i_hw_we_gpio_safe_oe_oe, o_gpio_safe_val_val, i_hw_wdata_gpio_safe_val_val, i_hw_we_gpio_safe_val_val, o_gpio_safe_ctrl_latch, i_gpio_safe_sts_req, i_gpio_safe_sts_hold, o_gpio_safe_rel_rel, i_hw_clr_gpio_safe_rel_rel, o_gpio_ochk_en_en, o_gpio_ochk_cfg_presc, o_gpio_ochk_cfg_len, o_gpio_ochk_sts_p0, i_hw_wdata_gpio_ochk_sts_p0, i_hw_we_gpio_ochk_sts_p0, o_gpio_ochk_sts_p1, i_hw_wdata_gpio_ochk_sts_p1, i_hw_we_gpio_ochk_sts_p1, o_gpio_ochk_sts_p2, i_hw_wdata_gpio_ochk_sts_p2, i_hw_we_gpio_ochk_sts_p2, o_gpio_ochk_sts_p3, i_hw_wdata_gpio_ochk_sts_p3, i_hw_we_gpio_ochk_sts_p3, o_gpio_ochk_sts_p4, i_hw_wdata_gpio_ochk_sts_p4, i_hw_we_gpio_ochk_sts_p4, o_gpio_ochk_sts_p5, i_hw_wdata_gpio_ochk_sts_p5, i_hw_we_gpio_ochk_sts_p5, o_gpio_ochk_sts_p6, i_hw_wdata_gpio_ochk_sts_p6, i_hw_we_gpio_ochk_sts_p6, o_gpio_ochk_sts_p7, i_hw_wdata_gpio_ochk_sts_p7, i_hw_we_gpio_ochk_sts_p7, o_gpio_ochk_sts_p8, i_hw_wdata_gpio_ochk_sts_p8, i_hw_we_gpio_ochk_sts_p8, o_gpio_ochk_sts_p9, i_hw_wdata_gpio_ochk_sts_p9, i_hw_we_gpio_ochk_sts_p9, o_gpio_ochk_sts_p10, i_hw_wdata_gpio_ochk_sts_p10, i_hw_we_gpio_ochk_sts_p10, o_gpio_ochk_sts_p11, i_hw_wdata_gpio_ochk_sts_p11, i_hw_we_gpio_ochk_sts_p11, o_gpio_ochk_sts_p12, i_hw_wdata_gpio_ochk_sts_p12, i_hw_we_gpio_ochk_sts_p12, o_gpio_ochk_sts_p13, i_hw_wdata_gpio_ochk_sts_p13, i_hw_we_gpio_ochk_sts_p13, o_gpio_ochk_sts_p14, i_hw_wdata_gpio_ochk_sts_p14, i_hw_we_gpio_ochk_sts_p14, o_gpio_ochk_sts_p15, i_hw_wdata_gpio_ochk_sts_p15, i_hw_we_gpio_ochk_sts_p15, o_gpio_ochk_sts_p16, i_hw_wdata_gpio_ochk_sts_p16, i_hw_we_gpio_ochk_sts_p16, o_gpio_ochk_sts_p17, i_hw_wdata_gpio_ochk_sts_p17, i_hw_we_gpio_ochk_sts_p17, o_gpio_ochk_sts_p18, i_hw_wdata_gpio_ochk_sts_p18, i_hw_we_gpio_ochk_sts_p18, o_gpio_ochk_sts_p19, i_hw_wdata_gpio_ochk_sts_p19, i_hw_we_gpio_ochk_sts_p19, o_gpio_ochk_sts_p20, i_hw_wdata_gpio_ochk_sts_p20, i_hw_we_gpio_ochk_sts_p20, o_gpio_ochk_sts_p21, i_hw_wdata_gpio_ochk_sts_p21, i_hw_we_gpio_ochk_sts_p21, o_gpio_ochk_sts_p22, i_hw_wdata_gpio_ochk_sts_p22, i_hw_we_gpio_ochk_sts_p22, o_gpio_ochk_sts_p23, i_hw_wdata_gpio_ochk_sts_p23, i_hw_we_gpio_ochk_sts_p23, o_gpio_ochk_sts_p24, i_hw_wdata_gpio_ochk_sts_p24, i_hw_we_gpio_ochk_sts_p24, o_gpio_ochk_sts_p25, i_hw_wdata_gpio_ochk_sts_p25, i_hw_we_gpio_ochk_sts_p25, o_gpio_ochk_sts_p26, i_hw_wdata_gpio_ochk_sts_p26, i_hw_we_gpio_ochk_sts_p26, o_gpio_ochk_sts_p27, i_hw_wdata_gpio_ochk_sts_p27, i_hw_we_gpio_ochk_sts_p27, o_gpio_ochk_sts_p28, i_hw_wdata_gpio_ochk_sts_p28, i_hw_we_gpio_ochk_sts_p28, o_gpio_ochk_sts_p29, i_hw_wdata_gpio_ochk_sts_p29, i_hw_we_gpio_ochk_sts_p29, o_gpio_ochk_sts_p30, i_hw_wdata_gpio_ochk_sts_p30, i_hw_we_gpio_ochk_sts_p30, o_gpio_ochk_sts_p31, i_hw_wdata_gpio_ochk_sts_p31, i_hw_we_gpio_ochk_sts_p31, o_gpio_par_ctrl_inj, i_gpio_par_sts_addr, i_gpio_par_sts_src, o_gpio_cchk_ctrl_en, o_gpio_cchk_ctrl_inj, o_gpio_ecnt_cnt, i_hw_wdata_gpio_ecnt_cnt, i_hw_we_gpio_ecnt_cnt"
     },
     {
       "id": "LVL",
@@ -667,7 +788,7 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
       "signals": "u_ctrl -> u_cap: w_in_apb (readback levels); u_cap -> u_ctrl: w_cap_ovf, w_cap_err"
     }
   ],
-  "legend_note": "The enclosing frame is the top module; blocks inside are its instances. u_cap exists only when PARA_CAP_EN = 1."
+  "legend_note": "The enclosing frame is the top module; solid blocks are its instances, the dashed block is a function block of the top RTL. u_cap exists only when PARA_CAP_EN = 1."
 }
 ```
 
@@ -676,17 +797,21 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
 ### 5.3 Transaction and dataflow
 
 1. **Input:** pad, AON synchronizer, glitch filter, optional debounce, AON-to-APB synchronizer (`w_lvl_apb`), edge and level detection, interrupt raw bit, mask, `o_int_pin`. The same detected event feeds the edge counter, the event output and the pin DMA trigger; the synchronized level feeds the pattern-match units.
-2. **Output:** APB write, CSR field (`gpio_out`, `gpio_oe`, `gpio_od`), open-drain logic, `o_pad_out` and `o_pad_oe`. Atomic and masked writes are APB writes to write-only registers; the write event loads the new value into `gpio_out` one cycle later.
+2. **Output:** APB write, CSR field (`gpio_out`, `gpio_oe`, `gpio_od`), open-drain logic and GPIO pad flops in u_ctrl, pad source selection and safe-state override in u_pad, `o_pad_out` and `o_pad_oe`. Atomic and masked writes are APB writes to write-only registers; the write event loads the new value into `gpio_out` one cycle later.
 3. **Capture:** strobe synchronizer, edge detect, delay pipeline, FIFO write of `gpio_in` bits, request, DMA read of `gpio_cap_data`, acknowledge, FIFO pop.
 4. **Wake-up:** filtered level in AON, edge detector, sticky status, `o_int_wake`; software clears through a toggle handshake.
+5. **Safe state:** `i_safe_req` (or the hold flag) selects the safe values in u_pad without a clock; the synchronized request sets `gpio_sraw.safe` and, when latched, the hold flag.
+6. **APB parity:** APB inputs, odd-parity check, block flag, either u_csr or the error response, response parity generation.
 
 ### 5.4 Invariants
 
-- `o_pad_out[i]` = 0 whenever `gpio_od.od[i]` = 1 (REQ-FUNC-003).
+- `o_pad_out[i]` = 0 whenever `gpio_od.od[i]` = 1 and pin i uses the GPIO source outside the safe state (REQ-FUNC-003).
+- While the safe request or the hold flag is active, a pin with `gpio_safe_en.en[i]` = 1 shows its safe state, whatever its source (REQ-FUNC-023).
+- An access with an APB parity error never changes a register (REQ-IF-006).
 - At most one register update source acts on `gpio_out` in one cycle, because APB transfers are serialized and take at least 3 cycles (setup, access, wait state).
 - A DMA request output is never high while its acknowledge has not returned low since the previous transfer (REQ-IF-002).
 - The capture FIFO never holds more than `PARA_CAP_DEPTH` words; a write on full never overwrites.
-- A locked pin's `o_pad_oe` and open-drain selection never change until APB reset.
+- A locked pin's output enable, open-drain selection, pad function and safe-state settings never change until APB reset.
 
 ## 6. External interfaces and ports
 
@@ -702,6 +827,9 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
 | IF-006 | Output DMA handshake and trigger | DMA requester | In/out | CLK-APB | Ports always; active with PARA_DOUT_EN = 1 | All |
 | IF-007 | Pin DMA handshakes | DMA requester | In/out | CLK-APB | Ports always; active with PARA_PDMA_NUM >= 1 | All |
 | IF-008 | Clocks, resets, DFT and static controls | Sink | In | per port | Required | All |
+| IF-009 | Alternate function pins (custom) | Pad source and input for two SoC peripherals | In/out | peripheral clocks; combinational through the IP | Ports always; active with PARA_ALT_NUM >= 1 | All |
+| IF-010 | Safe request (level) | Fault input from the SoC safety logic | In | async | Port always; active with PARA_SAFE_EN = 1 | All |
+| IF-011 | APB5 interface parity check signals | Completer side of IF-001 | In/out | CLK-APB | Ports always; active with PARA_APB_PAR_EN = 1 | All |
 
 ### 6.2 Complete port list
 
@@ -726,15 +854,15 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
 | o_apb_pready | Output | 1 | APB ready | CLK-APB | Level (one cycle per transfer) | 0 | 1 wait state, 0 for an error | All |
 | o_apb_prdata | Output | 32 | APB read data | CLK-APB | Data (valid with o_apb_pready on a read) | 0 | Registered | All |
 | o_apb_pslverr | Output | 1 | APB error | CLK-APB | Data (valid with o_apb_pready) | 0 | Registered | All |
-| i_pad_in | Input | N | Pad input levels | async; `m_vlsit_sync` to CLK-APB and CLK-AON | Level (held at least 2 AON cycles to be seen) | Pad dependent | Asynchronous | All |
-| o_pad_out | Output | N | Pad output data | CLK-APB | Level | 0 | Flop output | All |
-| o_pad_oe | Output | N | Pad output enable, active high | CLK-APB | Level | 0 | Flop output | All |
+| i_pad_in | Input | N | Pad input levels | async; `m_vlsit_afifo_cell_sync` to CLK-APB and CLK-AON | Level (held at least 2 AON cycles to be seen) | Pad dependent | Asynchronous | All |
+| o_pad_out | Output | N | Pad output data | CLK-APB; combinational from IF-009 and `i_safe_req` | Level | boot value (REQ-PARAM-005) | GPIO: flop output; alternate and safe paths combinational | All |
+| o_pad_oe | Output | N | Pad output enable, active high | CLK-APB; combinational from IF-009 and `i_safe_req` | Level | boot value (REQ-PARAM-005) | GPIO: flop output; alternate and safe paths combinational | All |
 | o_int_gpio | Output | 1 | Combined pin interrupt, OR of o_int_pin | CLK-APB | Level (held until cleared) | 0 | OR of flops | All |
 | o_int_pin | Output | N | Per-pin interrupt | CLK-APB | Level (held until cleared) | 0 | Flop outputs | All |
 | o_int_sys | Output | 1 | System interrupt, OR of `gpio_ssts` | CLK-APB | Level (held until cleared) | 0 | Flop output | All |
 | o_int_wake | Output | 1 | Wake-up request to the power controller | CLK-AON | Level (held until gpio_wake_clr) | 0 | Flop output | All; 0 when PARA_WAKE_EN = 0 |
 | o_evt_pin | Output | N | Per-pin event pulse to the SoC event fabric | CLK-APB | Pulse (1 cycle per event) | 0 | Flop outputs | All; 0 when PARA_EVT_EN = 0 |
-| i_cap_strb | Input | 1 | Capture strobe | async; `m_vlsit_sync` to CLK-APB | Level (each phase held at least 2 APB cycles) | 0 | Selected edge captures | All; unused when PARA_CAP_EN = 0 |
+| i_cap_strb | Input | 1 | Capture strobe | async; `m_vlsit_afifo_cell_sync` to CLK-APB | Level (each phase held at least 2 APB cycles) | 0 | Selected edge captures | All; unused when PARA_CAP_EN = 0 |
 | o_dma_cap_req | Output | 1 | Capture DMA request | CLK-APB | Level (held until i_dma_cap_ack) | 0 | 4-phase | All; 0 when PARA_CAP_EN = 0 |
 | i_dma_cap_ack | Input | 1 | Capture DMA acknowledge | CLK-APB | Level (held until o_dma_cap_req falls) | 0 | 4-phase | All |
 | i_dout_trig | Input | 1 | Output DMA trigger | CLK-APB | Pulse (1 cycle per trigger) | 0 | Sampled each cycle | All; unused when PARA_DOUT_EN = 0 |
@@ -742,6 +870,22 @@ Fixed trade-offs: (1) pin events are detected in the APB domain from AON-filtere
 | i_dma_out_ack | Input | 1 | Output DMA acknowledge | CLK-APB | Level (held until o_dma_out_req falls) | 0 | 4-phase | All |
 | o_dma_pin_req | Output | 2 | Pin DMA requests, one per channel | CLK-APB | Level (held until i_dma_pin_ack) | 0 | 4-phase | All; channel K is 0 when K is not below PARA_PDMA_NUM |
 | i_dma_pin_ack | Input | 2 | Pin DMA acknowledges | CLK-APB | Level (held until o_dma_pin_req falls) | 0 | 4-phase | All |
+| i_alt0_out | Input | N | Pad data of alternate function 0 | peripheral clock (combinational to `o_pad_out`) | Level | 0 | Passed when the pin selects function 0 | All; unused when PARA_ALT_NUM = 0 |
+| i_alt0_oe | Input | N | Pad output enable of alternate function 0 | peripheral clock (combinational to `o_pad_oe`) | Level | 0 | Passed when the pin selects function 0 | All; unused when PARA_ALT_NUM = 0 |
+| o_alt0_in | Output | N | Pad input level for alternate function 0 | async (combinational from `i_pad_in`) | Level | `gpio_alt_idle` | Pad level when selected, idle level otherwise | All; idle level when PARA_ALT_NUM = 0 |
+| i_alt1_out | Input | N | Pad data of alternate function 1 | peripheral clock (combinational to `o_pad_out`) | Level | 0 | Passed when the pin selects function 1 | All; unused when PARA_ALT_NUM < 2 |
+| i_alt1_oe | Input | N | Pad output enable of alternate function 1 | peripheral clock (combinational to `o_pad_oe`) | Level | 0 | Passed when the pin selects function 1 | All; unused when PARA_ALT_NUM < 2 |
+| o_alt1_in | Output | N | Pad input level for alternate function 1 | async (combinational from `i_pad_in`) | Level | `gpio_alt_idle` | Pad level when selected, idle level otherwise | All; idle level when PARA_ALT_NUM < 2 |
+| i_safe_req | Input | 1 | Safe-state request from the SoC fault logic | async; `m_vlsit_afifo_cell_sync` to CLK-APB for status | Level (glitch-free; held at least PARA_SYNC_STAGES + 1 APB cycles to be recorded) | 0 | Combinational override of the pads; synchronized copy for status | All; ignored when PARA_SAFE_EN = 0 |
+| i_apb_paddrchk | Input | 2 | Odd parity of `i_apb_paddr`, one bit per byte | CLK-APB | Data (valid with i_apb_psel) | 0 | Checked in the setup phase | All; ignored when PARA_APB_PAR_EN = 0 |
+| i_apb_pctrlchk | Input | 1 | Odd parity of `i_apb_pprot` and `i_apb_pwrite` | CLK-APB | Data (valid with i_apb_psel) | 0 | Checked in the setup phase | All; ignored when PARA_APB_PAR_EN = 0 |
+| i_apb_pselchk | Input | 1 | Odd parity of `i_apb_psel` | CLK-APB | Level | 1 (parity of psel = 0) | Checked every cycle | All; ignored when PARA_APB_PAR_EN = 0 |
+| i_apb_penablechk | Input | 1 | Odd parity of `i_apb_penable` | CLK-APB | Level | 1 (parity of penable = 0) | Checked every cycle | All; ignored when PARA_APB_PAR_EN = 0 |
+| i_apb_pwdatachk | Input | 4 | Odd parity of `i_apb_pwdata`, one bit per byte | CLK-APB | Data (valid with i_apb_psel and i_apb_pwrite) | 0 | Checked in the setup phase of a write | All; ignored when PARA_APB_PAR_EN = 0 |
+| i_apb_pstrbchk | Input | 1 | Odd parity of `i_apb_pstrb` | CLK-APB | Data (valid with i_apb_psel and i_apb_pwrite) | 0 | Checked in the setup phase of a write | All; ignored when PARA_APB_PAR_EN = 0 |
+| o_apb_preadychk | Output | 1 | Odd parity of `o_apb_pready` | CLK-APB | Level | 1 | Every cycle | All; 0 when PARA_APB_PAR_EN = 0 |
+| o_apb_prdatachk | Output | 4 | Odd parity of `o_apb_prdata`, one bit per byte | CLK-APB | Data (valid with o_apb_pready on a read) | 0xF | Every cycle; bit 0 inverted on reads while `gpio_par_ctrl.inj` = 1 | All; 0 when PARA_APB_PAR_EN = 0 |
+| o_apb_pslverrchk | Output | 1 | Odd parity of `o_apb_pslverr` | CLK-APB | Level | 1 | Every cycle | All; 0 when PARA_APB_PAR_EN = 0 |
 
 ### 6.3 Protocol behavior
 
@@ -753,6 +897,9 @@ APB transfers are handled entirely by the generated CSR (REF-006); the cases are
 | DMA acknowledge | Acknowledge rises after the DMA read (capture) or write (output), held until the request falls | Acknowledge pulse shorter than the request fall | Request falls one cycle after the acknowledge is seen high; next request waits for acknowledge low | REQ-IF-002 to REQ-IF-005 |
 | Capture strobe | Each phase held at least 2 APB cycles | Shorter phase | Edge may be missed by the synchronizer; not detectable (DEC-005) | REQ-FUNC-016 |
 | Output trigger | One-cycle pulse | Pulse while a request is pending | Pulse counted as missed, `gpio_sraw.dout_mis` set | REQ-FUNC-018 |
+| APB parity | Every check input has odd parity over its signal group (ASM-011) | A check bit with even parity | Setup-phase error: access blocked, PSLVERR in the first access cycle, `gpio_sraw.par_err`, `gpio_par_sts`; select or enable error outside a transfer: `gpio_sraw.par_err` only | REQ-IF-006 |
+| Safe request | Glitch-free level from the SoC fault logic | Glitch or pulse shorter than PARA_SYNC_STAGES + 1 APB cycles | The pads follow the request combinationally; a short pulse may not be recorded in `gpio_sraw.safe` or the hold flag | REQ-FUNC-023, REQ-FUNC-024 |
+| Alternate function | Peripheral drives `i_altK_out`/`i_altK_oe` in its own clock domain | Switching `gpio_alt_sel` while the peripheral drives | One glitch of the pad at the register update is possible; software switches with the peripheral idle (11.2) | REQ-FUNC-021 |
 
 ### 6.4 Interrupts and events
 
@@ -777,15 +924,18 @@ APB transfers are handled entirely by the generated CSR (REF-006); the cases are
 
 | Crossing ID | From → to | Signals | Structure | Reset handling | Constraints / verification |
 |---|---|---|---|---|---|
-| CDC-001 | pad → CLK-APB | `i_pad_in` readback | `m_vlsit_sync` per pin (2 flops) | RST-APB | Single-bit levels; CDC tool |
-| CDC-002 | pad → CLK-AON | `i_pad_in` event path | `m_vlsit_sync` per pin | RST-AON | Single-bit levels |
-| CDC-003 | CLK-AON → CLK-APB | filtered levels and a valid flag | `m_vlsit_sync` per bit; event detection waits for the synchronized valid flag | RST-APB | Independent single-bit levels, each held at least 2 AON cycles (REQ-CLK-001) |
+| CDC-001 | pad → CLK-APB | `i_pad_in` readback | `m_vlsit_afifo_cell_sync` per pin (2 flops) | RST-APB | Single-bit levels; CDC tool |
+| CDC-002 | pad → CLK-AON | `i_pad_in` event path | `m_vlsit_afifo_cell_sync` per pin | RST-AON | Single-bit levels |
+| CDC-003 | CLK-AON → CLK-APB | filtered levels and a valid flag | `m_vlsit_afifo_cell_sync` per bit; event detection waits for the synchronized valid flag | RST-APB | Independent single-bit levels, each held at least 2 AON cycles (REQ-CLK-001) |
 | CDC-004 | CLK-APB → CLK-AON | wake clear mask with toggle request; toggle acknowledge back | Bundled data held stable until the synchronized acknowledge toggle returns | Both resets clear the toggles | Data stable 3 AON cycles before use; CDC tool |
-| CDC-005 | CLK-APB → CLK-AON | debounce and wake settings (`gpio_dbnc_*`, `gpio_wake_en`, `_fall`, `_both`) | `m_vlsit_sync` per bit; quasi-static | RST-AON | Software changes them only while the feature is disabled (11.2); waived as static in CDC |
-| CDC-006 | CLK-AON → CLK-APB | wake status bits | `m_vlsit_sync` per bit | RST-APB | Sticky single-bit levels |
-| CDC-007 | async → CLK-APB | `i_cap_strb` | `m_vlsit_sync` | RST-APB | Single bit |
+| CDC-005 | CLK-APB → CLK-AON | debounce and wake settings (`gpio_dbnc_*`, `gpio_wake_en`, `_fall`, `_both`) | `m_vlsit_afifo_cell_sync` per bit; quasi-static | RST-AON | Software changes them only while the feature is disabled (11.2); waived as static in CDC |
+| CDC-006 | CLK-AON → CLK-APB | wake status bits | `m_vlsit_afifo_cell_sync` per bit | RST-APB | Sticky single-bit levels |
+| CDC-007 | async → CLK-APB | `i_cap_strb` | `m_vlsit_afifo_cell_sync` | RST-APB | Single bit |
+| CDC-008 | async → CLK-APB | `i_safe_req` status | `m_vlsit_afifo_cell_sync` (PARA_SYNC_STAGES flops) | RST-APB | Single-bit level; the override path itself is combinational and not a crossing |
+| CDC-009 | pad → CLK-APB | `i_pad_in` loopback compare | Shares the CDC-001 synchronizer output | RST-APB | Single-bit levels |
+| FT-001 | peripheral → pad (feedthrough) | `i_altK_out`, `i_altK_oe` to `o_pad_*`; `i_pad_in` to `o_altK_in` | Combinational mux, selection from a CLK-APB register (static while the peripheral runs) | none | Constrained by the SoC as a feedthrough (EXC-005); the selection is a quasi-static crossing |
 
-RDC: the two resets are independent. An AON reset alone clears the AON valid flag; CDC-003 then holds the APB-side levels, so no event is created (REQ-RESET-002). An APB reset alone restarts the APB side, which waits for the synchronized valid flag before detecting events.
+RDC: `i_safe_req` comes from the SoC fault logic, which may be in another reset domain; it acts on the pads only through `gpio_safe_en`, which is 0 while RST-APB is asserted, and its synchronized copy is reset by RST-APB. The two resets are independent. An AON reset alone clears the AON valid flag; CDC-003 then holds the APB-side levels, so no event is created (REQ-RESET-002). An APB reset alone restarts the APB side, which waits for the synchronized valid flag before detecting events.
 
 ### 7.3 Reset domains and sequencing
 
@@ -817,18 +967,33 @@ The IP has no internal power switch. The SoC may place `m_gpio_aon` in an always
 | PARA_DOUT_EN | Output DMA present | 1 | 0, 1 | none | FEAT-014 |
 | PARA_PDMA_NUM | Pin DMA channels | 2 | 0 to 2 | none | FEAT-015 |
 | PARA_LOCK_EN | Configuration lock present | 1 | 0, 1 | none | FEAT-016 |
+| PARA_ALT_NUM | Alternate functions per pin | 2 | 0 to 2 | none | FEAT-017 |
+| PARA_OE_BOOT | Boot output enable, bit i for pin i | 0 | 32-bit vector | bits at and above PARA_PIN_NUM ignored | FEAT-018 |
+| PARA_OUT_BOOT | Boot output data | 0 | 32-bit vector | as above | FEAT-018 |
+| PARA_OD_BOOT | Boot open-drain select | 0 | 32-bit vector | as above | FEAT-018 |
+| PARA_ALT_BOOT_LO | Boot pad function of pins 0 to 15, 2 bits per pin as `gpio_alt_sel0` | 0 | 32-bit vector | values above PARA_ALT_NUM behave as GPIO | FEAT-018 |
+| PARA_ALT_BOOT_HI | Boot pad function of pins 16 to 31, as `gpio_alt_sel1` | 0 | 32-bit vector | as above | FEAT-018 |
+| PARA_IRQ_PINS | Pins with interrupt logic | 0xFFFFFFFF | 32-bit vector | bits at and above PARA_PIN_NUM ignored | FEAT-019 |
+| PARA_DBNC_PINS | Pins with debounce logic | 0xFFFFFFFF | 32-bit vector | as above; no effect when PARA_DBNC_EN = 0 | FEAT-019 |
+| PARA_CNT_PINS | Pins with edge-counter logic | 0xFFFFFFFF | 32-bit vector | as above; no effect when PARA_CNT_EN = 0 | FEAT-019 |
+| PARA_SAFE_EN | Safe state present | 1 | 0, 1 | none | FEAT-020 |
+| PARA_OCHK_EN | Output loopback check present | 1 | 0, 1 | none | FEAT-021 |
+| PARA_APB_PAR_EN | APB5 interface parity present | 1 | 0, 1 | none | FEAT-022 |
+| PARA_CFG_CHK_EN | Configuration integrity check present | 1 | 0, 1 | none | FEAT-023 |
+| PARA_SYNC_STAGES | Flops per synchronizer | 2 | 2, 3 | none | FEAT-024; selects the cell type SYNC2 or SYNC3 of `m_vlsit_afifo_cell_sync` |
 
-Derived local parameters: `LPARA_CAP_PTR_W` = log2(`PARA_CAP_DEPTH`), `LPARA_CAP_CNT_W` = `LPARA_CAP_PTR_W` + 1. In RTL every parameter is `parameter logic [31:0] PARA_*` with the three comment lines of REF-003 PAR-02. The CSR parameter `PARA_GPIO_EDGE_CNT_COUNT` of the counter bank is driven by `PARA_PIN_NUM`.
+Derived local parameters: `LPARA_CAP_PTR_W` = log2(`PARA_CAP_DEPTH`), `LPARA_CAP_CNT_W` = `LPARA_CAP_PTR_W` + 1. In RTL every parameter is `parameter logic [31:0] PARA_*` with the three comment lines of REF-003 PAR-02. The CSR parameter `PARA_GPIO_ECNT_COUNT` of the counter bank is driven by `PARA_PIN_NUM`. Derived pin sets: `LPARA_IRQ_PINS` = `PARA_IRQ_PINS` AND the mask of `PARA_PIN_NUM` pins, and likewise `LPARA_DBNC_PINS` and `LPARA_CNT_PINS`; they drive `gpio_hwcfg_irq`, `gpio_hwcfg_dbnc` and `gpio_hwcfg_cnt` through tie cells. A disabled option keeps its ports (6.2); the counter registers of pins outside `LPARA_CNT_PINS` remain as CSR flops (DEC-001) but have no incrementer.
 
 | Configuration | Parameter overrides | Features/interfaces | Expected hierarchy | Elaboration/lint/synthesis target |
 |---|---|---|---|---|
 | CFG-FULL | defaults | all | all modules, 4 `m_gpio_hs` | lint, synthesis, full regression |
-| CFG-BASE | CNT/DBNC/WAKE/EVT/CAP/DOUT/LOCK_EN = 0, PM_NUM = 0, PDMA_NUM = 0 | common | no u_cap, no `m_gpio_hs` | lint, synthesis, common tests |
-| CFG-MCU32 | PIN_NUM = 32, CAP_EN = 0, DOUT_EN = 0, PDMA_NUM = 0 | input options | no u_cap | lint, synthesis, input tests |
-| CFG-CAM16 | PIN_NUM = 24, CAP_W = 16, CAP_LSB = 8, CAP_DEPTH = 8, CNT/DBNC/WAKE/EVT/DOUT/LOCK_EN = 0, PM_NUM = 0 | capture, pin DMA | u_cap, 3 `m_gpio_hs` | capture tests |
+| CFG-BASE | CNT/DBNC/WAKE/EVT/CAP/DOUT/LOCK/SAFE/OCHK/APB_PAR/CFG_CHK_EN = 0, PM_NUM = 0, PDMA_NUM = 0, ALT_NUM = 0 | common | no u_cap, no `m_gpio_hs`; u_pad passes the GPIO pad values | lint, synthesis, common tests |
+| CFG-MCU32 | PIN_NUM = 32, CAP_EN = 0, DOUT_EN = 0, PDMA_NUM = 0, SAFE/OCHK/APB_PAR/CFG_CHK_EN = 0 | input options, alternate functions | no u_cap | lint, synthesis, input tests |
+| CFG-CAM16 | PIN_NUM = 24, CAP_W = 16, CAP_LSB = 8, CAP_DEPTH = 8, CNT/DBNC/WAKE/EVT/DOUT/LOCK/SAFE/OCHK/APB_PAR/CFG_CHK_EN = 0, PM_NUM = 0, ALT_NUM = 0 | capture, pin DMA | u_cap, 3 `m_gpio_hs` | capture tests |
 | CFG-MIN1 | PIN_NUM = 1, as CFG-BASE | common | as CFG-BASE | elaboration, smoke test |
+| CFG-SAFE16 | PIN_NUM = 16, CAP_EN = 0, DOUT_EN = 0, PDMA_NUM = 0, IRQ_PINS = 0x00FF, DBNC_PINS = 0x00FF, CNT_PINS = 0x000F, OE_BOOT = 0xC000, OUT_BOOT = 0xC000, OD_BOOT = 0x4000, ALT_BOOT_LO = 0x00000005, SYNC_STAGES = 3 | safety, boot, capability masks | no u_cap, no `m_gpio_hs` | safety tests |
 
-Illegal configurations (any value outside the ranges, or `PARA_CAP_EN` = 1 with `PARA_CAP_LSB` + `PARA_CAP_W` > `PARA_PIN_NUM`) stop elaboration of the verification wrapper and fail lint (REQ-PARAM-003).
+Illegal configurations (any value outside the ranges, `PARA_SYNC_STAGES` other than 2 or 3, or `PARA_CAP_EN` = 1 with `PARA_CAP_LSB` + `PARA_CAP_W` > `PARA_PIN_NUM`) stop elaboration of the verification wrapper and fail lint (REQ-PARAM-003).
 
 ## 9. Data representation and arithmetic
 
@@ -841,6 +1006,10 @@ Illegal configurations (any value outside the ranges, or `PARA_CAP_EN` = 1 with 
 | Capture word | PARA_CAP_W | pins PARA_CAP_LSB + j at bit j | zero-extended to 16 bits in `gpio_cap_data` | none |
 | Capture FIFO pointers | LPARA_CAP_PTR_W | binary | wrap by dropping the carry of a power-of-two pointer | count in LPARA_CAP_CNT_W bits, 0 to PARA_CAP_DEPTH |
 | Pin index of pin DMA | 5 | 0 to 31 | index not below N selects a constant 0 level, so no trigger | none |
+| Pad function select | 2 per pin | 0 GPIO, 1 alternate function 0, 2 alternate function 1, 3 reserved (GPIO) | values of absent functions behave as GPIO | none |
+| Loopback mismatch count | 4 per pin | 0 to `gpio_ochk_cfg.len` | len 0 treated as 1 | saturates; restarts on a change of the driven value |
+| APB check bit | 1 per byte or group | odd parity: the check bit makes the number of ones of the group and the check bit odd | none | even parity is an error |
+| Stored configuration parity | 1 per protected register | XOR of the 32 register bits | none | none |
 
 ## 10. Detailed functional behavior
 
@@ -1056,24 +1225,31 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 
 | Operation ID | Inputs / preconditions | Processing semantics | Result / completion | Latency / ordering |
 |---|---|---|---|---|
-| OP-001 Pin drive | `gpio_oe`, `gpio_out`, `gpio_od` | push-pull: `o_pad_oe[i]` = oe[i], `o_pad_out[i]` = out[i]; open-drain: `o_pad_oe[i]` = oe[i] AND NOT out[i], `o_pad_out[i]` = 0 | Pad level | Registered: 1 cycle after the register update |
+| OP-001 Pin drive | `gpio_oe`, `gpio_out`, `gpio_od`; pin in GPIO mode and not in the safe state | push-pull: `o_pad_oe[i]` = oe[i], `o_pad_out[i]` = out[i]; open-drain: `o_pad_oe[i]` = oe[i] AND NOT out[i], `o_pad_out[i]` = 0 | Pad level | Registered: 1 cycle after the register update |
 | OP-002 Atomic and masked output write | write event of `gpio_out_set`, `_clr`, `_tgl` or `gpio_dout_data` | new out = out OR set; out AND NOT clr; out XOR tgl; (out AND NOT mask) OR (data AND mask) | `gpio_out` loaded through `i_hw_we_gpio_out_out` | 1 cycle after the write event |
 | OP-003 Readback | `i_pad_in`, `gpio_sync_en` | sync or direct sample | `gpio_in` | 3 or 1 APB cycles |
 | OP-004 Event detection | `w_lvl_apb` (AON-filtered, synchronized), valid flag, trigger type | rise = lvl AND NOT lvl_d; fall = NOT lvl AND lvl_d; level = lvl XOR pol | per-pin event vector `w_evt` | 4 AON + 4 APB cycles from the pad |
 | OP-005 Pin interrupt | `w_evt`, `gpio_det_en`, `gpio_irq_inj` rising edge | set raw; sts = raw AND en; `o_int_pin` registered | `gpio_irq_raw`, `o_int_pin`, `o_int_gpio` | +1 cycle for `o_int_pin` |
-| OP-006 Edge count | edge per `gpio_cnt_fall`/`_both`, `gpio_cnt_en` | cnt + 1 loaded into `gpio_edge_cnt_i` | count | same cycle as the raw set of the same edge |
+| OP-006 Edge count | edge per `gpio_cnt_fall`/`_both`, `gpio_cnt_en` | cnt + 1 loaded into `gpio_ecnt_i` | count | same cycle as the raw set of the same edge |
 | OP-007 Debounce | filtered AON level, `gpio_dbnc_*` | per-pin stable counter counts ticks while sample equals candidate; accept at len | debounced level | len x (presc + 1) AON cycles |
 | OP-008 Wake-up | debounced AON level, wake settings | edge sets sticky AON status; `o_int_wake` = OR of status | `o_int_wake`, `gpio_wake_sts` | 1 AON cycle after the filtered edge |
-| OP-009 Event output | `w_evt` edge, `gpio_evt_en` | pulse | `o_evt_pin` | 1 cycle after detection |
+| OP-009 Event output | selected edge, or the first cycle of an active level trigger; `gpio_evt_en` | one pulse per edge or level activation | `o_evt_pin` | 1 cycle after detection |
 | OP-010 Pattern match | `w_lvl_apb`, `gpio_pm_*` | AND: all masked bits equal val; OR: any masked bit equals val | `gpio_pm_sts`, `gpio_sraw.pmK` on false-to-true | 1 cycle |
 | OP-011 Capture | strobe edge, `gpio_cap_ctrl` | sync, edge detect, delay 1 + dly, FIFO write of `gpio_in` bits | FIFO word, request | 3 + 1 + dly cycles from the strobe edge |
 | OP-012 Output DMA | `gpio_dout_ctrl`, `i_dout_trig` | pending in free mode or after a trigger; FSM hs | `o_dma_out_req`; data applied by OP-002 | request 1 cycle after pending |
-| OP-013 Pin DMA | edge of selected pin, `gpio_pdma_ctrl_K` | pending set on edge; FSM hs; miss if pending | `o_dma_pin_req[k]` | 1 cycle after detection |
-| OP-014 Lock | FSM lock, write events of `gpio_oe`, `gpio_od` | locked bits reloaded from the lock copy; violation flag | `gpio_lock_sts`, `gpio_sraw.lck_viol` | reload 1 cycle after the write |
+| OP-013 Pin DMA | edge of selected pin, `gpio_pdma_ctrl_K` | pending set on edge; FSM hs; miss if pending | `o_dma_pin_req[k]` | 2 cycles after detection (pending flag, then the request flop of FSM hs); miss flag 1 cycle after detection |
+| OP-014 Lock | FSM lock, write events of `gpio_oe`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1`, `gpio_safe_en`, `gpio_safe_oe`, `gpio_safe_val` | locked bits reloaded from the lock copy; violation flag | `gpio_lock_sts`, `gpio_sraw.lck_viol` | reload 1 cycle after the write |
+| OP-015 Pad source selection | registered copy of `gpio_alt_sel0`/`gpio_alt_sel1` | per pin: GPIO pad flops, alternate function 0 or 1 | `o_pad_out`, `o_pad_oe` | selection: 1 cycle after the register update; alternate signals: combinational |
+| OP-016 Alternate input | selection, `gpio_alt_idle` | `o_altK_in[i]` = selected ? `i_pad_in[i]` : idle[i] | `o_alt0_in`, `o_alt1_in` | combinational |
+| OP-017 Boot state | APB reset | GPIO pad flops and the selection copy reset to the boot parameters; one hardware load writes the boot values into the CSR fields in the first cycle after reset release | pads during and after reset; CSR fields | fields valid from the second cycle after release |
+| OP-018 Safe state | `i_safe_req`, hold flag, `gpio_safe_*` | override = (req OR hold) AND safe_en; `o_pad_oe` = safe_oe, `o_pad_out` = safe_val AND safe_oe; synchronized rising edge sets `gpio_sraw.safe` and, with latch, hold | pads, `gpio_safe_sts` | pads: combinational; status: PARA_SYNC_STAGES + 1 cycles |
+| OP-019 Loopback check | `gpio_ochk_*`, synchronized pad level, driven level | tick every presc + 1 cycles; per pin count of ticks with mismatch, restart on a change of the driven value or enable, report at len | bit of `gpio_ochk_sts`, `gpio_sraw.ochk` | len x (presc + 1) cycles after the last change |
+| OP-020 APB parity | APB inputs and check bits | odd-parity check in the setup phase; on error block u_csr and answer with PSLVERR; generate response parity | APB response, `gpio_sraw.par_err`, `gpio_par_sts` | error response in the first access cycle |
+| OP-021 Configuration check | protected registers, write events, hardware loads | stored parity reloads during the 3-cycle update window of a register and whenever the check is off; outside the window a parity difference sets the error | `gpio_sraw.cfg_err` | 2 cycles after the flip (registered error pulse, then the raw bit) |
 
 ### 10.3 Cycle-level behavior
 
-**Waveform plan (rule R-024).** Confirmed by the user on 2026-12-23: the proposed list of 18 waveforms plus the corner cases WF-019 to WF-022. Signals named `w_*` and `reg_*` are internal and use the names the RTL shall use.
+**Waveform plan (rule R-024).** Confirmed by the user on 2026-12-23: the proposed list of 18 waveforms plus the corner cases WF-019 to WF-022. WF-023 to WF-028 (FEAT-017 to FEAT-023) and the extra corner cases WF-029 and WF-030 were confirmed by the user on 2026-12-23 (answer: the proposed list plus extra corner cases). Signals named `w_*` and `reg_*` are internal and use the names the RTL shall use.
 
 | Waveform ID | Function / operation | Scenario (success / error / corner) | Signals shown | Figure | Confirmed by user |
 |---|---|---|---|---|---|
@@ -1081,11 +1257,11 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 | WF-002 | APB write with partial strobe and misaligned read (IF-001, ERR-006) | error | APB signals, `o_apb_pslverr` | figures/gpio_wf02_apb_error.svg | 2026-12-23 |
 | WF-003 | OP-001, OP-002, OP-003 atomic set and toggle, open-drain, readback | success | APB write, `o_reg_wr_en`, `gpio_out`, pads, `gpio_in` | figures/gpio_wf03_out_atomic.svg | 2026-12-23 |
 | WF-004 | OP-004, OP-005 both-edge interrupt and clear | success | `i_pad_in`, `w_lvl_aon`, `w_lvl_apb`, `gpio_irq_raw`, `o_int_pin`, `o_int_gpio` | figures/gpio_wf04_irq_both.svg | 2026-12-23 |
-| WF-005 | OP-005 level interrupt set again until the cause is removed | corner | `w_lvl_apb`, raw bit, APB clear | figures/gpio_wf05_irq_level.svg | 2026-12-23 |
+| WF-005 | OP-005 level interrupt set again until the cause is removed; OP-009 one event pulse per activation | corner | `w_lvl_apb`, raw bit, APB clear, `o_evt_pin` | figures/gpio_wf05_irq_level.svg | 2026-12-23 |
 | WF-006 | Glitch filter rejecting a 1-cycle AON pulse (REQ-FUNC-005) | error | `i_clk_aon`, `i_pad_in`, synchronizer, `w_lvl_aon` | figures/gpio_wf06_glitch.svg | 2026-12-23 |
 | WF-007 | OP-007 debounce of a bouncing key | success | debounce tick, filtered level, stable count, debounced level | figures/gpio_wf07_debounce.svg | 2026-12-23 |
 | WF-008 | OP-008 wake-up with `i_clk_apb` stopped and clear handshake | success | clocks, pad, `o_int_wake`, clear toggles, `gpio_wake_sts` | figures/gpio_wf08_wake.svg | 2026-12-23 |
-| WF-009 | OP-006 edge count and same-cycle clear | corner | edge, APB clear, `gpio_edge_cnt_0` | figures/gpio_wf09_edge_cnt.svg | 2026-12-23 |
+| WF-009 | OP-006 edge count and same-cycle clear | corner | edge, APB clear, `gpio_ecnt_0` | figures/gpio_wf09_edge_cnt.svg | 2026-12-23 |
 | WF-010 | OP-009 event output pulse with interrupt masked | success | level, event, `o_evt_pin`, `o_int_pin` | figures/gpio_wf10_event.svg | 2026-12-23 |
 | WF-011 | OP-010 pattern match AND unit | success | pins, `gpio_pm_sts`, `gpio_sraw.pm0`, `o_int_sys` | figures/gpio_wf11_pm.svg | 2026-12-23 |
 | WF-012 | OP-011 capture of back-to-back strobes with DMA handshake (IF-005) | success | `i_cap_strb`, FIFO count, `gpio_cap_data`, `o_dma_cap_req`, `i_dma_cap_ack` | figures/gpio_wf12_cap_dma.svg | 2026-12-23 |
@@ -1099,6 +1275,14 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 | WF-020 | OP-008 wake clear in the cycle of a new wake edge | corner | clear pulse, wake edges, AON status, `o_int_wake` | figures/gpio_wf20_wake_race.svg | 2026-12-23 |
 | WF-021 | OP-005 software clear and hardware set of `gpio_irq_raw` in one cycle | corner | APB clear, events, `gpio_irq_raw` | figures/gpio_wf21_raw_race.svg | 2026-12-23 |
 | WF-022 | OP-014 lock key followed by another access (ERR-005) | error | APB accesses, read and write events, FSM lock, `gpio_sraw.lck_viol` | figures/gpio_wf22_lock_disarm.svg | 2026-12-23 |
+| WF-023 | OP-015, OP-016 pin hand-over from GPIO to alternate function 0 and back | success | APB write, selection copy, `i_alt0_out`, `o_pad_out`, `i_pad_in`, `o_alt0_in` | figures/gpio_wf23_alt.svg | 2026-12-23 |
+| WF-024 | OP-017 boot state through reset release | corner | `i_rst_n_apb`, reset, pads, boot load, `gpio_oe` | figures/gpio_wf24_boot.svg | 2026-12-23 |
+| WF-025 | OP-018 safe request with the APB clock stopped, hold and release | success and corner | `i_clk_apb`, `i_safe_req`, synchronized request, `o_pad_oe`, `o_pad_out`, hold, `gpio_sraw.safe` | figures/gpio_wf25_safe.svg | 2026-12-23 |
+| WF-026 | OP-019 loopback mismatch detected after len ticks, with restart on a change | error | tick, driven level, pad level, count, `gpio_ochk_sts`, `gpio_sraw.ochk` | figures/gpio_wf26_ochk.svg | 2026-12-23 |
+| WF-027 | OP-020 APB write with a write-data parity error, then a read with injection | error | APB signals and check bits, block flag, `o_apb_pslverr`, `gpio_sraw.par_err` | figures/gpio_wf27_apb_par.svg | 2026-12-23 |
+| WF-028 | OP-021 configuration check: legal write, then injection | error | write event, update window, stored parity, `gpio_sraw.cfg_err` | figures/gpio_wf28_cfg_chk.svg | 2026-12-23 |
+| WF-029 | OP-018 with OP-015: safe request while the pin is on an alternate function | corner | selection copy, `i_alt0_out`, `i_safe_req`, `o_pad_out`, `o_pad_oe` | figures/gpio_wf29_safe_alt.svg | 2026-12-23 |
+| WF-030 | OP-014 with OP-015: write of a locked pad selection | corner | APB write, `gpio_alt_sel0.p0`, lock reload, lock-filtered selection, `gpio_sraw.lck_viol` | figures/gpio_wf30_lock_alt.svg | 2026-12-23 |
 
 | Cycle / event | Input condition | State/action | Output condition |
 |---|---|---|---|
@@ -1108,13 +1292,18 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 | APB t2 | synchronized level differs from its delayed copy | `w_evt` computed | none |
 | APB t3 | event, det = 1 | `gpio_irq_raw` set (hardware load) | `gpio_irq_sts` |
 | APB t4 | raw AND en | `o_int_pin` flop set | `o_int_pin`, `o_int_gpio` high |
+| APB write s | SETUP cycle (`i_apb_psel` = 1, `i_apb_penable` = 0) | u_csr samples address, data and strobes | none |
+| APB write s + 1 | first ACCESS cycle, `o_apb_pready` = 0 | `o_reg_wr_en` = 1; the field flop loads at the end of the cycle | none |
+| APB write s + 2 | `o_apb_pready` = 1 | field holds the new value; a `w1c` bit is cleared; a write to a `wo` register takes effect at the end of the cycle | CSR field outputs |
+| APB write s + 3 | cycle after the transfer | pad flops, selection copy; `gpio_out` after an atomic or masked write; FSM lock state; lock restore | `o_pad_oe`, `o_pad_out` after a direct write |
+| APB write s + 4 | second cycle after the transfer | pad flops after an atomic or masked write | `o_pad_out` |
 
 #### Waveform figures
 
 ![WF-001 APB write and read of gpio_oe](figures/gpio_wf01_apb_wr_rd.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p........"},["APB",{"name":"i_apb_psel","wave":"01..01..0"},{"name":"i_apb_penable","wave":"0.1.0.1.0"},{"name":"i_apb_pwrite","wave":"x1..x0..x"},{"name":"i_apb_paddr","wave":"x=..x=..x","data":["0x010","0x010"]},{"name":"i_apb_pwdata","wave":"x=..x....","data":["0x0F"]},{"name":"o_apb_pready","wave":"0..10..10"},{"name":"o_apb_prdata","wave":"0......=0","data":["0x0F"]},{"name":"o_apb_pslverr","wave":"0........"}],["Design",{"name":"gpio_oe.oe","wave":"=...=....","data":["0x00","0x0F"]},{"name":"o_pad_oe[3:0]","wave":"=....=...","data":["0x0","0xF"]}]],"head":{"text":"WF-001 APB write and read of gpio_oe"},"foot":{"text":"One wait state per transfer; the field changes after the write edge, o_pad_oe one cycle later"},"config":{"hscale":2}}
+{"signal":[{"name":"i_clk_apb","wave":"p........"},["APB",{"name":"i_apb_psel","wave":"01..01..0"},{"name":"i_apb_penable","wave":"0.1.0.1.0"},{"name":"i_apb_pwrite","wave":"x1..x0..x"},{"name":"i_apb_paddr","wave":"x=..x=..x","data":["0x010","0x010"]},{"name":"i_apb_pwdata","wave":"x=..x....","data":["0x0F"]},{"name":"o_apb_pready","wave":"0..10..10"},{"name":"o_apb_prdata","wave":"0......=0","data":["0x0F"]},{"name":"o_apb_pslverr","wave":"0........"}],["Design",{"name":"gpio_oe.oe","wave":"=..=.....","data":["0x00","0x0F"]},{"name":"o_pad_oe[3:0]","wave":"=...=....","data":["0x0","0xF"]}]],"head":{"text":"WF-001 APB write and read of gpio_oe"},"foot":{"text":"One wait state per transfer; the field shows the new value in the PREADY cycle, o_pad_oe one cycle later"},"config":{"hscale":2}}
 ```
 
 *Figure 10-3. WF-001 APB write and read of gpio_oe (source: `figures/gpio_wf01_apb_wr_rd.json`).*
@@ -1130,7 +1319,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-003 Atomic set and toggle, open-drain pin 0, readback](figures/gpio_wf03_out_atomic.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p............."},["APB",{"name":"i_apb_psel","wave":"01..01..0....."},{"name":"i_apb_penable","wave":"0.1.0.1.0....."},{"name":"i_apb_pwrite","wave":"x1..x1..x....."},{"name":"i_apb_paddr","wave":"x=..x=..x.....","data":["set","tgl"]},{"name":"i_apb_pwdata","wave":"x=..x=..x.....","data":["0x05","0x03"]},{"name":"o_apb_pready","wave":"0..10..10....."}],["CSR",{"name":"o_reg_wr_en","wave":"0...10..10...."},{"name":"gpio_out.out","wave":"=....=...=....","data":["0x00","0x05","0x06"]}],["Pads",{"name":"o_pad_out[3:0]","wave":"=.....=...=...","data":["0x0","0x4","0x6"]},{"name":"o_pad_oe[3:0]","wave":"=.....=...=...","data":["0xF","0xE","0xF"]},{"name":"i_pad_in[3:0]","wave":"=.....=...=...","data":["0x0","0x5","0x6"]},{"name":"gpio_in.in","wave":"=........=...=","data":["0x00","0x05","0x06"]}]],"head":{"text":"WF-003 Atomic set and toggle, open-drain pin 0, readback"},"foot":{"text":"gpio_oe = 0x0F, gpio_od = 0x01, pull-up on pin 0; set 0x05 then toggle 0x03; gpio_in with synchronizer"},"config":{"hscale":2}}
+{"signal":[{"name":"i_clk_apb","wave":"p............."},["APB",{"name":"i_apb_psel","wave":"01..01..0....."},{"name":"i_apb_penable","wave":"0.1.0.1.0....."},{"name":"i_apb_pwrite","wave":"x1..x1..x....."},{"name":"i_apb_paddr","wave":"x=..x=..x.....","data":["set","tgl"]},{"name":"i_apb_pwdata","wave":"x=..x=..x.....","data":["0x05","0x03"]},{"name":"o_apb_pready","wave":"0..10..10....."}],["CSR",{"name":"o_reg_wr_en","wave":"0.10..10......"},{"name":"gpio_out.out","wave":"=...=...=.....","data":["0x00","0x05","0x06"]}],["Pads",{"name":"o_pad_out[3:0]","wave":"=....=...=....","data":["0x0","0x4","0x6"]},{"name":"o_pad_oe[3:0]","wave":"=....=...=....","data":["0xF","0xE","0xF"]},{"name":"i_pad_in[3:0]","wave":"=....=...=....","data":["0x0","0x5","0x6"]},{"name":"gpio_in.in","wave":"=.......=...=.","data":["0x00","0x05","0x06"]}]],"head":{"text":"WF-003 Atomic set and toggle, open-drain pin 0, readback"},"foot":{"text":"gpio_oe = 0x0F, gpio_od = 0x01, pull-up on pin 0; set 0x05 then toggle 0x03; gpio_in with synchronizer"},"config":{"hscale":2}}
 ```
 
 *Figure 10-5. WF-003 Atomic set and toggle, open-drain pin 0, readback (source: `figures/gpio_wf03_out_atomic.json`).*
@@ -1138,7 +1327,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-004 Both-edge interrupt of pin 0 and its clear](figures/gpio_wf04_irq_both.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p..................."},{"name":"i_clk_aon","wave":"p..................."},{"name":"i_pad_in[0]","wave":"0.1.......0........."},{"name":"w_lvl_aon[0]","wave":"0.....1.......0....."},{"name":"w_lvl_apb[0]","wave":"0.......1.......0..."},{"name":"w_evt[0]","wave":"0.......10......10.."},["APB",{"name":"i_apb_psel","wave":"0.........1..0......"},{"name":"i_apb_penable","wave":"0..........1.0......"},{"name":"i_apb_pwrite","wave":"x.........1..x......"},{"name":"i_apb_paddr","wave":"x.........=..x......","data":["0x040"]},{"name":"i_apb_pwdata","wave":"x.........=..x......","data":["0x01"]},{"name":"o_apb_pready","wave":"0...........10......"}],["Interrupt",{"name":"gpio_irq_raw.p0","wave":"0........1...0...1.."},{"name":"o_int_pin[0]","wave":"0.........1...0...1."},{"name":"o_int_gpio","wave":"0.........1...0...1."}]],"head":{"text":"WF-004 Both-edge interrupt of pin 0 and its clear"},"foot":{"text":"gpio_int_both[0] = 1, gpio_det_en[0] = 1, gpio_irq_en[0] = 1; clocks drawn at the same rate"},"config":{"hscale":1}}
+{"signal":[{"name":"i_clk_apb","wave":"p..................."},{"name":"i_clk_aon","wave":"p..................."},{"name":"i_pad_in[0]","wave":"0.1.......0........."},{"name":"w_lvl_aon[0]","wave":"0.....1.......0....."},{"name":"w_lvl_apb[0]","wave":"0.......1.......0..."},{"name":"w_evt[0]","wave":"0.......10......10.."},["APB",{"name":"i_apb_psel","wave":"0.........1..0......"},{"name":"i_apb_penable","wave":"0..........1.0......"},{"name":"i_apb_pwrite","wave":"x.........1..x......"},{"name":"i_apb_paddr","wave":"x.........=..x......","data":["0x040"]},{"name":"i_apb_pwdata","wave":"x.........=..x......","data":["0x01"]},{"name":"o_apb_pready","wave":"0...........10......"}],["Interrupt",{"name":"gpio_irq_raw.p0","wave":"0........1..0....1.."},{"name":"o_int_pin[0]","wave":"0.........1..0....1."},{"name":"o_int_gpio","wave":"0.........1..0....1."}]],"head":{"text":"WF-004 Both-edge interrupt of pin 0 and its clear"},"foot":{"text":"gpio_int_both[0] = 1, gpio_det_en[0] = 1, gpio_irq_en[0] = 1; clocks drawn at the same rate"},"config":{"hscale":1}}
 ```
 
 *Figure 10-6. WF-004 Both-edge interrupt of pin 0 and its clear (source: `figures/gpio_wf04_irq_both.json`).*
@@ -1146,7 +1335,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-005 Low-level interrupt set again until the cause is removed](figures/gpio_wf05_irq_level.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p..................."},{"name":"w_lvl_apb[0]","wave":"1.0.........1......."},{"name":"w_evt[0]","wave":"0.1.........0......."},["APB",{"name":"i_apb_psel","wave":"0...1..0......1..0.."},{"name":"i_apb_penable","wave":"0....1.0.......1.0.."},{"name":"i_apb_pwrite","wave":"x...1..x......1..x.."},{"name":"i_apb_paddr","wave":"x...=..x......=..x..","data":["0x040","0x040"]},{"name":"i_apb_pwdata","wave":"x...=..x......=..x..","data":["0x01","0x01"]},{"name":"o_apb_pready","wave":"0.....10........10.."}],["Interrupt",{"name":"gpio_irq_raw.p0","wave":"0..1.............0.."},{"name":"o_int_pin[0]","wave":"0...1.............0."}]],"head":{"text":"WF-005 Low-level interrupt set again until the cause is removed"},"foot":{"text":"gpio_int_lvl[0] = 1, gpio_int_pol[0] = 1: the first clear is overridden while the level is active"},"config":{"hscale":1}}
+{"signal":[{"name":"i_clk_apb","wave":"p..................."},{"name":"w_lvl_apb[0]","wave":"1.0.........1......."},{"name":"w_evt[0]","wave":"0.1.........0......."},["APB",{"name":"i_apb_psel","wave":"0...1..0......1..0.."},{"name":"i_apb_penable","wave":"0....1.0.......1.0.."},{"name":"i_apb_pwrite","wave":"x...1..x......1..x.."},{"name":"i_apb_paddr","wave":"x...=..x......=..x..","data":["0x040","0x040"]},{"name":"i_apb_pwdata","wave":"x...=..x......=..x..","data":["0x01","0x01"]},{"name":"o_apb_pready","wave":"0.....10........10.."}],["Interrupt",{"name":"gpio_irq_raw.p0","wave":"0..1............0..."},{"name":"o_int_pin[0]","wave":"0...1............0.."},{"name":"o_evt_pin[0]","wave":"0..10..............."}]],"head":{"text":"WF-005 Low-level interrupt set again until the cause is removed"},"foot":{"text":"gpio_int_lvl[0] = 1, gpio_int_pol[0] = 1: the first clear is overridden while the level is active; gpio_evt_en[0] = 1: one event pulse"},"config":{"hscale":1}}
 ```
 
 *Figure 10-7. WF-005 Low-level interrupt set again until the cause is removed (source: `figures/gpio_wf05_irq_level.json`).*
@@ -1178,7 +1367,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-009 Edge counter with a clear in the cycle of an increment](figures/gpio_wf09_edge_cnt.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p..........."},{"name":"w_evt_cnt[0]","wave":"0.1.1..1...."},["APB",{"name":"i_apb_psel","wave":"0....1.....0"},{"name":"i_apb_penable","wave":"0.....1.0.10"},{"name":"i_apb_pwrite","wave":"x....1.....x"},{"name":"i_apb_paddr","wave":"x....=.....x","data":["0x200"]},{"name":"i_apb_pwdata","wave":"x....=.....x","data":["0xFFFFFFFF"]},{"name":"o_apb_pready","wave":"0......10.10"}],{"name":"gpio_edge_cnt_0.cnt","wave":"=..=.=..=..=","data":["5","6","7","8","0"]}],"head":{"text":"WF-009 Edge counter with a clear in the cycle of an increment"},"foot":{"text":"Clear and increment in cycle 7: increment wins (8). Clear in cycle 10 without an edge: 0"},"config":{"hscale":2}}
+{"signal":[{"name":"i_clk_apb","wave":"p..........."},{"name":"w_evt_cnt[0]","wave":"0.101010...."},["APB",{"name":"i_apb_psel","wave":"0....1.....0"},{"name":"i_apb_penable","wave":"0.....1.01.0"},{"name":"i_apb_pwrite","wave":"x....1.....x"},{"name":"i_apb_paddr","wave":"x....=.....x","data":["0x200"]},{"name":"i_apb_pwdata","wave":"x....=.....x","data":["0xFFFFFFFF"]},{"name":"o_apb_pready","wave":"0......10.10"}],{"name":"gpio_ecnt_0.cnt","wave":"=..=.=.=..=.","data":["5","6","7","8","0"]}],"head":{"text":"WF-009 Edge counter with a clear in the cycle of an increment"},"foot":{"text":"Clear and increment in cycle 6: increment wins (8). Clear in cycle 9 without an edge: 0"},"config":{"hscale":2}}
 ```
 
 *Figure 10-11. WF-009 Edge counter with a clear in the cycle of an increment (source: `figures/gpio_wf09_edge_cnt.json`).*
@@ -1226,7 +1415,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-015 Triggered DMA output with a missed trigger](figures/gpio_wf15_dout.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p.............."},{"name":"i_dout_trig","wave":"0.10.10...10..."},{"name":"o_dma_out_req","wave":"0..1....0..1..."},["APB",{"name":"i_apb_psel","wave":"0...1..0......."},{"name":"i_apb_penable","wave":"0....1.0......."},{"name":"i_apb_pwrite","wave":"x...1..x......."},{"name":"i_apb_paddr","wave":"x...=..x.......","data":["0x118"]},{"name":"i_apb_pwdata","wave":"x...=..x.......","data":["0xA5"]},{"name":"o_apb_pready","wave":"0.....10......."}],{"name":"o_reg_wr_en","wave":"0......10......"},{"name":"i_dma_out_ack","wave":"0......10......"},{"name":"gpio_out.out","wave":"=.......=......","data":["0x00","0x05"]},{"name":"gpio_sraw.dout_mis","wave":"0.....1........"}],"head":{"text":"WF-015 Triggered DMA output with a missed trigger"},"foot":{"text":"trig = 1, gpio_dout_mask = 0x0F: gpio_out = (0x00 AND NOT 0x0F) OR (0xA5 AND 0x0F)"},"config":{"hscale":1}}
+{"signal":[{"name":"i_clk_apb","wave":"p.............."},{"name":"i_dout_trig","wave":"0.10.10...10..."},{"name":"o_dma_out_req","wave":"0...1....0..1.."},["APB",{"name":"i_apb_psel","wave":"0....1..0......"},{"name":"i_apb_penable","wave":"0.....1.0......"},{"name":"i_apb_pwrite","wave":"x....1..x......"},{"name":"i_apb_paddr","wave":"x....=..x......","data":["0x118"]},{"name":"i_apb_pwdata","wave":"x....=..x......","data":["0xA5"]},{"name":"o_apb_pready","wave":"0......10......"}],{"name":"o_reg_wr_en","wave":"0.....10......."},{"name":"i_dma_out_ack","wave":"0.......10....."},{"name":"gpio_out.out","wave":"=.......=......","data":["0x00","0x05"]},{"name":"gpio_sraw.dout_mis","wave":"0.....1........"}],"head":{"text":"WF-015 Triggered DMA output with a missed trigger"},"foot":{"text":"trig = 1, gpio_dout_mask = 0x0F: gpio_out = (0x00 AND NOT 0x0F) OR (0xA5 AND 0x0F)"},"config":{"hscale":1}}
 ```
 
 *Figure 10-17. WF-015 Triggered DMA output with a missed trigger (source: `figures/gpio_wf15_dout.json`).*
@@ -1234,7 +1423,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-016 Pin DMA channel 0 on falling edges of pin 3](figures/gpio_wf16_pin_dma.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p............."},{"name":"w_lvl_apb[3]","wave":"1.0.10....10.."},{"name":"o_dma_pin_req[0]","wave":"0..1...0....1."},{"name":"i_dma_pin_ack[0]","wave":"0.....10......"},{"name":"gpio_sraw.pd0_miss","wave":"0.....1......."}],"head":{"text":"WF-016 Pin DMA channel 0 on falling edges of pin 3"},"foot":{"text":"gpio_pdma_ctrl_0: en = 1, fall = 1, pin = 3; the edge in cycle 5 finds a pending request"},"config":{"hscale":2}}
+{"signal":[{"name":"i_clk_apb","wave":"p............."},{"name":"w_lvl_apb[3]","wave":"1.0.10....10.."},{"name":"o_dma_pin_req[0]","wave":"0...1..0.....1"},{"name":"i_dma_pin_ack[0]","wave":"0.....10......"},{"name":"gpio_sraw.pd0_miss","wave":"0.....1......."}],"head":{"text":"WF-016 Pin DMA channel 0 on falling edges of pin 3"},"foot":{"text":"gpio_pdma_ctrl_0: en = 1, fall = 1, pin = 3; the request rises 2 cycles after the edge; the edge in cycle 5 finds a pending request"},"config":{"hscale":2}}
 ```
 
 *Figure 10-18. WF-016 Pin DMA channel 0 on falling edges of pin 3 (source: `figures/gpio_wf16_pin_dma.json`).*
@@ -1242,7 +1431,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-017 Lock sequence of pin 0 and a violating write](figures/gpio_wf17_lock.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p..............."},["APB",{"name":"i_apb_psel","wave":"01..01..01..0..."},{"name":"i_apb_penable","wave":"0.1.0.1.0.1.0..."},{"name":"i_apb_pwrite","wave":"x1..x1..x1..x..."},{"name":"i_apb_paddr","wave":"x=..x=..x=..x...","data":["key","set","oe"]},{"name":"i_apb_pwdata","wave":"x=..x=..x=..x...","data":["C0DE5AFE","0x01","0x00"]},{"name":"o_apb_pready","wave":"0..10..10..10..."}],{"name":"o_reg_wr_en","wave":"0...10..10..10.."},{"name":"reg_lock_st","wave":"=....=...=......","data":["IDLE","ARMED","IDLE"]},{"name":"gpio_lock_sts.pin","wave":"=........=......","data":["0x00","0x01"]},{"name":"gpio_oe.oe","wave":"=...........==..","data":["0x01","0x00","0x01"]},{"name":"o_pad_oe[0]","wave":"1..............."},{"name":"gpio_sraw.lck_viol","wave":"0............1.."}],"head":{"text":"WF-017 Lock sequence of pin 0 and a violating write"},"foot":{"text":"gpio_oe = 0x01 before the sequence; o_pad_oe uses the locked copy, so the pad never changes"},"config":{"hscale":1.5}}
+{"signal":[{"name":"i_clk_apb","wave":"p..............."},["APB",{"name":"i_apb_psel","wave":"01..01..01..0..."},{"name":"i_apb_penable","wave":"0.1.0.1.0.1.0..."},{"name":"i_apb_pwrite","wave":"x1..x1..x1..x..."},{"name":"i_apb_paddr","wave":"x=..x=..x=..x...","data":["key","set","oe"]},{"name":"i_apb_pwdata","wave":"x=..x=..x=..x...","data":["C0DE5AFE","0x01","0x00"]},{"name":"o_apb_pready","wave":"0..10..10..10..."}],{"name":"o_reg_wr_en","wave":"0.10..10..10...."},{"name":"reg_lock_st","wave":"=...=...=.......","data":["IDLE","ARMED","IDLE"]},{"name":"gpio_lock_sts.pin","wave":"=.......=.......","data":["0x00","0x01"]},{"name":"gpio_oe.oe","wave":"=..........==...","data":["0x01","0x00","0x01"]},{"name":"o_pad_oe[0]","wave":"1..............."},{"name":"gpio_sraw.lck_viol","wave":"0...........1..."}],"head":{"text":"WF-017 Lock sequence of pin 0 and a violating write"},"foot":{"text":"gpio_oe = 0x01 before the sequence; o_pad_oe uses the locked copy, so the pad never changes"},"config":{"hscale":1.5}}
 ```
 
 *Figure 10-19. WF-017 Lock sequence of pin 0 and a violating write (source: `figures/gpio_wf17_lock.json`).*
@@ -1274,7 +1463,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-021 Software clear and hardware set of gpio_irq_raw in one cycle](figures/gpio_wf21_raw_race.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p......."},["APB",{"name":"i_apb_psel","wave":"01..0..."},{"name":"i_apb_penable","wave":"0.1.0..."},{"name":"i_apb_pwrite","wave":"x1..x..."},{"name":"i_apb_paddr","wave":"x=..x...","data":["0x040"]},{"name":"i_apb_pwdata","wave":"x=..x...","data":["0x03"]},{"name":"o_apb_pready","wave":"0..10..."}],{"name":"w_evt[1:0]","wave":"=..==...","data":["0","1","0"]},{"name":"gpio_irq_raw[1:0]","wave":"=...=...","data":["0x03","0x01"]}],"head":{"text":"WF-021 Software clear and hardware set of gpio_irq_raw in one cycle"},"foot":{"text":"Write 1 to clear pins 0 and 1 while pin 0 has a new event: pin 0 stays set"},"config":{"hscale":2}}
+{"signal":[{"name":"i_clk_apb","wave":"p......."},["APB",{"name":"i_apb_psel","wave":"01..0..."},{"name":"i_apb_penable","wave":"0.1.0..."},{"name":"i_apb_pwrite","wave":"x1..x..."},{"name":"i_apb_paddr","wave":"x=..x...","data":["0x040"]},{"name":"i_apb_pwdata","wave":"x=..x...","data":["0x03"]},{"name":"o_apb_pready","wave":"0..10..."}],{"name":"w_evt[1:0]","wave":"=.==....","data":["0","1","0"]},{"name":"gpio_irq_raw[1:0]","wave":"=..=....","data":["0x03","0x01"]}],"head":{"text":"WF-021 Software clear and hardware set of gpio_irq_raw in one cycle"},"foot":{"text":"Write 1 to clear pins 0 and 1 while pin 0 has a new event: pin 0 stays set"},"config":{"hscale":2}}
 ```
 
 *Figure 10-23. WF-021 Software clear and hardware set of gpio_irq_raw in one cycle (source: `figures/gpio_wf21_raw_race.json`).*
@@ -1282,10 +1471,74 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-022 Lock key followed by another access](figures/gpio_wf22_lock_disarm.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p.............."},["APB",{"name":"i_apb_psel","wave":"01..01..01..0.."},{"name":"i_apb_penable","wave":"0.1.0.1.0.1.0.."},{"name":"i_apb_pwrite","wave":"x1..x0..x1..x.."},{"name":"i_apb_paddr","wave":"x=..x=..x=..x..","data":["key","in","set"]},{"name":"i_apb_pwdata","wave":"x=..x...x=..x..","data":["C0DE5AFE","0x01"]},{"name":"o_apb_pready","wave":"0..10..10..10.."}],{"name":"o_reg_wr_en","wave":"0...10......10."},{"name":"o_reg_rd_en","wave":"0.......10....."},{"name":"reg_lock_st","wave":"=....=...=.....","data":["IDLE","ARMED","IDLE"]},{"name":"gpio_lock_sts.pin","wave":"=..............","data":["0x00"]},{"name":"gpio_sraw.lck_viol","wave":"0............1."}],"head":{"text":"WF-022 Lock key followed by another access"},"foot":{"text":"The read of gpio_in disarms the lock; the later gpio_lock_set write is ignored and flagged"},"config":{"hscale":1.5}}
+{"signal":[{"name":"i_clk_apb","wave":"p.............."},["APB",{"name":"i_apb_psel","wave":"01..01..01..0.."},{"name":"i_apb_penable","wave":"0.1.0.1.0.1.0.."},{"name":"i_apb_pwrite","wave":"x1..x0..x1..x.."},{"name":"i_apb_paddr","wave":"x=..x=..x=..x..","data":["key","in","set"]},{"name":"i_apb_pwdata","wave":"x=..x...x=..x..","data":["C0DE5AFE","0x01"]},{"name":"o_apb_pready","wave":"0..10..10..10.."}],{"name":"o_reg_wr_en","wave":"0.10......10..."},{"name":"o_reg_rd_en","wave":"0.....10......."},{"name":"reg_lock_st","wave":"=...=...=......","data":["IDLE","ARMED","IDLE"]},{"name":"gpio_lock_sts.pin","wave":"=..............","data":["0x00"]},{"name":"gpio_sraw.lck_viol","wave":"0...........1.."}],"head":{"text":"WF-022 Lock key followed by another access"},"foot":{"text":"The read of gpio_in disarms the lock; the later gpio_lock_set write is ignored and flagged"},"config":{"hscale":1.5}}
 ```
 
 *Figure 10-24. WF-022 Lock key followed by another access (source: `figures/gpio_wf22_lock_disarm.json`).*
+
+![WF-023 Pin 0 handed from GPIO to alternate function 0](figures/gpio_wf23_alt.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p..........."},["APB",{"name":"i_apb_psel","wave":"01..0......."},{"name":"i_apb_penable","wave":"0.1.0......."},{"name":"i_apb_pwrite","wave":"x1..x......."},{"name":"i_apb_paddr","wave":"x=..x.......","data":["0x130"]},{"name":"i_apb_pwdata","wave":"x=..x.......","data":["0x1"]},{"name":"o_apb_pready","wave":"0..10......."}],{"name":"gpio_alt_sel0.p0","wave":"=..=........","data":["0","1"]},{"name":"reg_alt_sel[0]","wave":"=...=.......","data":["0","1"]},{"name":"gpio_out[0]","wave":"0..........."},{"name":"i_alt0_out[0]","wave":"0......1.0.."},{"name":"o_pad_out[0]","wave":"0......1.0.."},{"name":"i_pad_in[0]","wave":"0......1.0.."},{"name":"o_alt0_in[0]","wave":"1...0..1.0.."}],"head":{"text":"WF-023 Pin 0 handed from GPIO to alternate function 0"},"foot":{"text":"gpio_alt_idle.p0 = 1: o_alt0_in reads 1 until the selection copy changes, then follows the pad"},"config":{"hscale":2}}
+```
+
+*Figure 10-25. WF-023 Pin 0 handed from GPIO to alternate function 0 (source: `figures/gpio_wf23_alt.json`).*
+
+![WF-024 Boot state through APB reset release](figures/gpio_wf24_boot.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p........."},{"name":"i_rst_n_apb","wave":"0...1....."},{"name":"w_rst_n_apb","wave":"0.....1..."},{"name":"o_pad_oe[15]","wave":"1........."},{"name":"o_pad_out[15]","wave":"1........."},{"name":"reg_boot_pend","wave":"1......0.."},{"name":"w_boot_we","wave":"0.....10.."},{"name":"gpio_oe.oe","wave":"=......=..","data":["0x0000","0xC000"]}],"head":{"text":"WF-024 Boot state through APB reset release"},"foot":{"text":"PARA_OE_BOOT = PARA_OUT_BOOT = 0xC000: pin 15 drives 1 from reset; the CSR fields load the boot values once"},"config":{"hscale":2}}
+```
+
+*Figure 10-26. WF-024 Boot state through APB reset release (source: `figures/gpio_wf24_boot.json`).*
+
+![WF-025 Safe request while the APB clock is stopped](figures/gpio_wf25_safe.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p...l......p...."},{"name":"i_safe_req","wave":"0.....1......0.."},{"name":"gpio_safe_en.en[0]","wave":"1..............."},{"name":"gpio_out[0]","wave":"1..............."},{"name":"o_pad_out[0]","wave":"1.....0........."},{"name":"o_pad_oe[0]","wave":"1..............."},{"name":"w_safe_sync","wave":"0...........1..0"},{"name":"gpio_safe_sts.hold","wave":"0............1.."},{"name":"gpio_sraw.safe","wave":"0............1.."}],"head":{"text":"WF-025 Safe request while the APB clock is stopped"},"foot":{"text":"Safe level 0 on pin 0 without a clock; latch = 1 keeps it after i_safe_req ends"},"config":{"hscale":2}}
+```
+
+*Figure 10-27. WF-025 Safe request while the APB clock is stopped (source: `figures/gpio_wf25_safe.json`).*
+
+![WF-026 Loopback mismatch with restart on a change](figures/gpio_wf26_ochk.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p..............."},{"name":"w_ochk_tick","wave":"1..............."},{"name":"o_pad_out[0]","wave":"0...1..0..1....."},{"name":"w_pad_sync[0]","wave":"0..............."},{"name":"reg_ochk_cnt[0]","wave":"=....===...===..","data":["0","1","2","0","1","2","3"]},{"name":"gpio_ochk_sts.p0","wave":"0.............1."},{"name":"gpio_sraw.ochk","wave":"0.............1."}],"head":{"text":"WF-026 Loopback mismatch with restart on a change"},"foot":{"text":"presc = 0, len = 3: pad stuck low; each change of o_pad_out restarts the count"},"config":{"hscale":2}}
+```
+
+*Figure 10-28. WF-026 Loopback mismatch with restart on a change (source: `figures/gpio_wf26_ochk.json`).*
+
+![WF-027 APB write with a data parity error, then a read with injection](figures/gpio_wf27_apb_par.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p........."},["APB",{"name":"i_apb_psel","wave":"01.0.1..0."},{"name":"i_apb_penable","wave":"0.10..1.0."},{"name":"i_apb_pwrite","wave":"x1.x.0..x."},{"name":"i_apb_paddr","wave":"x=.x.=..x.","data":["oe","in"]},{"name":"i_apb_pwdata","wave":"x=.x......","data":["0x01"]},{"name":"o_apb_pready","wave":"0.10...10."},{"name":"o_apb_prdata","wave":"x......=x.","data":["data"]},{"name":"o_apb_pslverr","wave":"0.10......"}],{"name":"i_apb_pwdatachk[0]","wave":"x=.x......","data":["bad"]},{"name":"w_par_err","wave":"0.10......"},{"name":"w_csr_psel","wave":"0....1..0."},{"name":"gpio_par_ctrl.inj","wave":"1........."},{"name":"o_apb_prdatachk[0]","wave":"=......==.","data":["ok","inv","ok"]},{"name":"gpio_sraw.par_err","wave":"0..1......"},{"name":"gpio_par_sts.addr","wave":"=..=......","data":["0x0000","oe"]}],"head":{"text":"WF-027 APB write with a data parity error, then a read with injection"},"foot":{"text":"The write is blocked and answered in its first access cycle; the read returns inverted PRDATACHK[0]"},"config":{"hscale":2.5}}
+```
+
+*Figure 10-29. WF-027 APB write with a data parity error, then a read with injection (source: `figures/gpio_wf27_apb_par.json`).*
+
+![WF-028 Configuration check: legal write, then injection](figures/gpio_wf28_cfg_chk.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p..........."},{"name":"gpio_cchk_ctrl.en","wave":"1..........."},{"name":"w_oe_we","wave":"0...10......"},{"name":"gpio_oe.oe","wave":"=....=......","data":["0x00","0x01"]},{"name":"w_in_win[0]","wave":"0....1..0..."},{"name":"w_par_oe","wave":"0....1......"},{"name":"reg_par_oe","wave":"0.....1..01."},{"name":"gpio_cchk_ctrl.inj","wave":"0.......1..."},{"name":"gpio_sraw.cfg_err","wave":"0..........1"}],"head":{"text":"WF-028 Configuration check: legal write, then injection"},"foot":{"text":"The stored parity tracks during the update window; the injection makes the parity differ and sets cfg_err; the stored parity then reloads (DEC-016)"},"config":{"hscale":2}}
+```
+
+*Figure 10-30. WF-028 Configuration check: legal write, then injection (source: `figures/gpio_wf28_cfg_chk.json`).*
+
+![WF-029 Safe request while pin 0 is on alternate function 0](figures/gpio_wf29_safe_alt.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p........."},{"name":"reg_alt_sel[0]","wave":"=.........","data":["1"]},{"name":"gpio_safe_en.en[0]","wave":"1........."},{"name":"gpio_safe_val.val[0]","wave":"0........."},{"name":"i_alt0_out[0]","wave":"01.0.1..0."},{"name":"i_safe_req","wave":"0..1...0.."},{"name":"o_pad_out[0]","wave":"01.0...10."},{"name":"o_pad_oe[0]","wave":"1........."}],"head":{"text":"WF-029 Safe request while pin 0 is on alternate function 0"},"foot":{"text":"Safe state wins over the alternate function; latch = 0, so the pad follows i_alt0_out again after the request"},"config":{"hscale":2}}
+```
+
+*Figure 10-31. WF-029 Safe request while pin 0 is on alternate function 0 (source: `figures/gpio_wf29_safe_alt.json`).*
+
+![WF-030 Write of a locked pad selection](figures/gpio_wf30_lock_alt.svg)
+
+```wavedrom
+{"signal":[{"name":"i_clk_apb","wave":"p........."},["APB",{"name":"i_apb_psel","wave":"01..0....."},{"name":"i_apb_penable","wave":"0.1.0....."},{"name":"i_apb_pwrite","wave":"x1..x....."},{"name":"i_apb_paddr","wave":"x=..x.....","data":["0x130"]},{"name":"i_apb_pwdata","wave":"x=..x.....","data":["0x0"]},{"name":"o_apb_pready","wave":"0..10....."}],{"name":"gpio_lock_sts.pin[0]","wave":"1........."},{"name":"gpio_alt_sel0.p0","wave":"=..==.....","data":["1","0","1"]},{"name":"w_lock_we","wave":"0..10....."},{"name":"o_alt_sel_nxt[1:0]","wave":"=.........","data":["1"]},{"name":"reg_alt_sel[0]","wave":"=.........","data":["1"]},{"name":"gpio_sraw.lck_viol","wave":"0...1....."}],"head":{"text":"WF-030 Write of a locked pad selection"},"foot":{"text":"The field changes for one cycle and is restored; the lock-filtered selection and the pad never change"},"config":{"hscale":2}}
+```
+
+*Figure 10-32. WF-030 Write of a locked pad selection (source: `figures/gpio_wf30_lock_alt.json`).*
 
 ### 10.4 Arbitration, buffering, and throughput
 
@@ -1293,6 +1546,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 - Capture throughput: one word per handshake; the request falls one cycle after the acknowledge and rises again one cycle after the acknowledge is low, so the DMA path allows one word per 3 APB cycles plus the DMA latency. The strobe phases must each last at least 2 APB cycles (strobe below f(CLK-APB)/4, 125 MHz at 500 MHz) and successive strobe edges must be at least 2 + `gpio_cap_ctrl.dly` cycles apart. The FIFO absorbs a DMA stall of `PARA_CAP_DEPTH` - 1 strobe periods.
 - Edge counting rate per pin: at most one edge per 2 AON cycles (glitch filter), at most 50 M edges/s at 100 MHz.
 - Pin DMA and output DMA have one outstanding request each; extra triggers set a miss flag and are not queued.
+- Pad source priority per pin, highest first: safe state (request or hold, with `gpio_safe_en`), selected alternate function, GPIO.
 
 ### 10.5 Memories and storage
 
@@ -1312,7 +1566,7 @@ The CSR specification of this IP is defined only in the workbook `VLSIT_GPIO_CSR
 |---|---|
 | CSR workbook file | `VLSIT_GPIO_CSR.xlsx` (this folder), generated from `gpio_regs.json` by `vlsit_csr_tool.py fill` |
 | Sheet used for this IP | CSR |
-| Workbook revision / date | 2.0-draft1, 2026-12-22 |
+| Workbook revision / date | 2.0-draft2, 2026-12-23 (67 registers; FEAT-017 to FEAT-024 added) |
 | CSR generator | APB-CSR-Generator v3.3 (`https://github.com/nguyenquanicd/APB-CSR-Generator`); register event sideband enabled |
 | CSR module name | `m_vlsit_csr_gpio` |
 | Register prefix | `gpio` |
@@ -1320,7 +1574,7 @@ The CSR specification of this IP is defined only in the workbook `VLSIT_GPIO_CSR
 | Asynchronous | 0 (one clock, `i_clk_apb`) |
 | APB clock and register clock | CLK-APB for both; `i_clk_reg` and `i_rst_n_reg` of the CSR are tied to `i_clk_apb` and the synchronized APB reset |
 | Source of `i_protect_en` and `i_slverr_en` | Top ports `i_ctrl_protect_en` and `i_ctrl_slverr_en`, constant after reset |
-| Repeated registers | `gpio_pm_mask`, `gpio_pm_val`, `gpio_pm_ctrl`, `gpio_pdma_ctrl`: FIXED, 2 copies; `gpio_edge_cnt`: PARAMETERIZED, `PARA_GPIO_EDGE_CNT_COUNT` = `PARA_PIN_NUM` (max 32) |
+| Repeated registers | `gpio_pm_mask`, `gpio_pm_val`, `gpio_pm_ctrl`, `gpio_pdma_ctrl`: FIXED, 2 copies; `gpio_ecnt`: PARAMETERIZED, `PARA_GPIO_ECNT_COUNT` = `PARA_PIN_NUM` (max 32) |
 
 ### 11.2 Software sequences
 
@@ -1535,10 +1789,10 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 |---|---|---|---|---|---|
 | S01 | Release resets | M | N/A: reset controller drives `i_rst_n_apb`, `i_rst_n_aon` | N/A: no register access during reset | Starts both domains |
 | S02 | Identify IP | M | APB read | Read `gpio_version`, `gpio_hwcfg` | Confirms version 2.0 and the available options |
-| S03 | Configure outputs | O (pins used as outputs) | APB write | `gpio_out`, `gpio_od`, then `gpio_oe` | Sets a defined level before the driver turns on |
+| S03 | Configure outputs | O (pins used as outputs) | APB write | `gpio_out`, `gpio_od`, then `gpio_oe`; `gpio_alt_idle` and `gpio_alt_sel0`/`gpio_alt_sel1` for peripheral pins (11.2.16); `gpio_safe_*` for safety pins (11.2.17) | Sets a defined level before the driver turns on |
 | S04 | Configure input filters | O (debounce present and needed) | APB write | `gpio_dbnc_cfg`, `gpio_dbnc_en` | Removes switch bounce |
 | S05 | Configure interrupts | O (pins used as interrupts) | APB write | `gpio_int_lvl`, `gpio_int_pol`, `gpio_int_both`, `gpio_det_en`, clear `gpio_irq_raw`, `gpio_irq_en` | Arms pin interrupts |
-| S06 | Configure options | O (per option) | APB write | sequences 11.2.5 to 11.2.15 | Starts counters, wake-up, events, pattern match, capture, DMA output, pin DMA |
+| S06 | Configure options | O (per option) | APB write | sequences 11.2.5 to 11.2.19 | Starts counters, wake-up, events, pattern match, capture, DMA output, pin DMA, loopback check and configuration check |
 | S07 | Lock configuration | O (PARA_LOCK_EN = 1) | APB write | `gpio_lock_key`, `gpio_lock_set` | Protects the pin configuration |
 | S08 | Operate | M | APB read/write, interrupts, DMA | `gpio_in`, `gpio_out_set`, `gpio_irq_sts`, ... | Normal use |
 
@@ -1556,7 +1810,7 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 | I04 | Select drive type | O (open-drain pins) | APB write | `gpio_od.od` = 1 for open-drain pins | Avoids driving a shared line high |
 | I05 | Enable drivers | O (output pins) | APB write | `gpio_oe.oe` | Turns the pad drivers on |
 | I06 | Select readback path | O (same-clock inputs) | APB write | `gpio_sync_en.sync` = 0 for those pins | Cuts readback latency to 1 cycle |
-| I07 | Clear reset events | M | APB write | `gpio_irq_raw` = 0xFFFFFFFF, `gpio_sraw` = 0xFF | Removes events created while the inputs settled |
+| I07 | Clear reset events | M | APB write | `gpio_irq_raw` = 0xFFFFFFFF, `gpio_sraw` = 0xFFF | Removes events created while the inputs settled |
 
 #### 11.2.3 Interrupt service
 
@@ -1626,9 +1880,9 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 | No. | Step | Option (M/O) | Interface | CSR | Description |
 |---|---|---|---|---|---|
 | M301 | Select edge | M | APB write | `gpio_cnt_fall`, `gpio_cnt_both` | Chooses the counted edges |
-| M302 | Clear | M | APB write | `gpio_edge_cnt_i.cnt` = 0xFFFFFFFF | Starts from 0 |
+| M302 | Clear | M | APB write | `gpio_ecnt_i.cnt` = 0xFFFFFFFF | Starts from 0 |
 | M303 | Start | M | APB write | `gpio_cnt_en.en` = 1 | Counts |
-| M304 | Read | M | APB read | `gpio_edge_cnt_i.cnt` | Gets the count |
+| M304 | Read | M | APB read | `gpio_ecnt_i.cnt` | Gets the count |
 | M305 | Stop | O | APB write | `gpio_cnt_en.en` = 0 | Freezes the count |
 
 #### 11.2.8 Mode 4: debounced key input
@@ -1736,6 +1990,62 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 | M1102 | Lock | M | APB write | `gpio_lock_set.pin` = pins | Freezes the configuration |
 | M1103 | Verify | M | APB read | `gpio_lock_sts.pin` | Confirms the lock |
 
+#### 11.2.16 Mode 12: alternate function hand-over
+
+**Scope and prerequisites:** `gpio_hwcfg.alt_num` >= 1; the peripheral of the function is configured but idle; the pin is not locked.
+
+**Limitations:** the pad may glitch for one cycle at the selection update if the peripheral already drives a different level; the loopback check does not run on alternate pins (DEC-010).
+
+| No. | Step | Option (M/O) | Interface | CSR | Description |
+|---|---|---|---|---|---|
+| M1201 | Set idle input level | O (input functions that idle high) | APB write | `gpio_alt_idle.idle` | The peripheral sees its idle level while it does not own the pin |
+| M1202 | Prepare GPIO fallback | O (function given back later) | APB write | `gpio_out`, `gpio_oe` | Level the pin takes when it returns to GPIO |
+| M1203 | Select function | M | APB write | `gpio_alt_sel0`/`gpio_alt_sel1` field of the pin (`p0` to `p31`) = 1 or 2 | Hands the pin to the peripheral |
+| M1204 | Start peripheral | M | Peripheral registers | N/A: register of the peripheral, not of this IP | The peripheral drives `i_altK_out`/`i_altK_oe` |
+| M1205 | Return pin | O (test or low-power mode) | APB write | field of the pin = 0 after the peripheral is idle | The pin takes the GPIO level of M1202 |
+
+#### 11.2.17 Mode 13: safe state
+
+**Scope and prerequisites:** `gpio_hwcfg.safe_en` = 1; `i_safe_req` connected to the SoC fault logic.
+
+**Limitations:** a request shorter than PARA_SYNC_STAGES + 1 APB cycles acts on the pads but may not be recorded; the hold flag needs `i_clk_apb` to be set and released.
+
+| No. | Step | Option (M/O) | Interface | CSR | Description |
+|---|---|---|---|---|---|
+| M1301 | Program safe levels | M | APB write | `gpio_safe_oe`, `gpio_safe_val` | Defines the level or high impedance of each safety pin |
+| M1302 | Select hold | O (fault must be analyzed before restart) | APB write | `gpio_safe_ctrl.latch` = 1 | Keeps the safe state after the request ends |
+| M1303 | Enable pins | M | APB write | `gpio_safe_en.en` | Arms the override |
+| M1304 | Enable event | O (interrupt wanted) | APB write | clear `gpio_sraw.safe`, set `gpio_sen.safe` | Reports the request on `o_int_sys` |
+| M1305 | Lock | O (lock present) | APB write | sequence 11.2.15 | Freezes the safe-state settings of the pins |
+| M1306 | Release after a fault | O (hold used) | APB read, APB write | read `gpio_safe_sts.req` = 0, write `gpio_safe_rel.rel` = 1 | Ends the safe state |
+
+#### 11.2.18 Mode 14: output loopback check
+
+**Scope and prerequisites:** `gpio_hwcfg.ochk_en` = 1; output pins configured; the pad input buffer of each checked pin is enabled by the pad ring.
+
+**Limitations:** pins on an alternate function and open-drain pins released high are not checked (DEC-010); the filter time must exceed the pad round trip and the load settling time.
+
+| No. | Step | Option (M/O) | Interface | CSR | Description |
+|---|---|---|---|---|---|
+| M1401 | Set filter time | M | APB write | `gpio_ochk_cfg.presc`, `gpio_ochk_cfg.len` | len x (presc + 1) APB cycles |
+| M1402 | Clear status | M | APB write | `gpio_ochk_sts` = 0xFFFFFFFF, `gpio_sraw.ochk` = 1 | Removes stale results |
+| M1403 | Enable checks | M | APB write | `gpio_ochk_en.en`, `gpio_sen.ochk` | Starts the comparison |
+| M1404 | Serve a mismatch | M | APB read, APB write | read `gpio_ochk_sts`, clear the bits and `gpio_sraw.ochk` | Names the failing pins |
+
+#### 11.2.19 Mode 15: bus and configuration integrity
+
+**Scope and prerequisites:** `gpio_hwcfg.par_en` = 1 with an APB5 requester that drives the check signals, and/or `gpio_hwcfg.cchk_en` = 1; configuration written.
+
+**Limitations:** a flip inside the 3-cycle update window of a register is not detected; after a configuration error software rewrites the register to reload its stored parity.
+
+| No. | Step | Option (M/O) | Interface | CSR | Description |
+|---|---|---|---|---|---|
+| M1501 | Enable error events | M | APB write | clear `gpio_sraw.par_err`, `gpio_sraw.cfg_err`; set the `gpio_sen` bits | Reports integrity errors on `o_int_sys` |
+| M1502 | Test bus parity | O (start-up self test) | APB write, APB read | `gpio_par_ctrl.inj` = 1, one read, `gpio_par_ctrl.inj` = 0 | The requester must report the read parity error |
+| M1503 | Start configuration check | O (configuration check present) | APB write | `gpio_cchk_ctrl.en` = 1 | Compares the stored parities from now on |
+| M1504 | Test configuration check | O (start-up self test) | APB write, APB read | `gpio_cchk_ctrl.inj` 0 then 1; read `gpio_sraw.cfg_err` = 1; rewrite `gpio_oe`; clear the bit | Proves the checker |
+| M1505 | Serve an error | M | APB read, APB write | `gpio_par_sts`, `gpio_sraw` | Logs the address or rewrites the configuration |
+
 ### 11.3 CSR connection to the design
 
 | Workbook register.field | Direction at the CSR | Design signal | Clock domain of the signal | Behavior notes |
@@ -1751,7 +2061,7 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 | gpio_irq_en.p0 to p31, gpio_irq_inj.p0 to p31, gpio_det_en, gpio_int_* | control out | u_ctrl | CLK-APB | |
 | gpio_irq_sts.p0 to p31 | status in | raw AND en, per pin | CLK-APB | |
 | gpio_sraw.*, gpio_sen.*, gpio_sinj.*, gpio_ssts.* | load / out / out / in | u_ctrl system interrupt; event sources in u_ctrl and u_cap | CLK-APB | |
-| gpio_cnt_*, gpio_edge_cnt_i.cnt | out / hardware load | u_ctrl counters | CLK-APB | Increment loads cnt + 1 |
+| gpio_cnt_*, gpio_ecnt_i.cnt | out / hardware load | u_ctrl counters | CLK-APB | Increment loads cnt + 1 |
 | gpio_dbnc_*, gpio_wake_en, _fall, _both | control out | u_aon through CDC-005 | CLK-APB to CLK-AON | Quasi-static |
 | gpio_wake_sts.pin | status in | u_aon status through CDC-006 | CLK-AON to CLK-APB | |
 | gpio_wake_clr.clr | control out (wo) | u_ctrl toggle request, CDC-004 | CLK-APB | Write event starts the handshake |
@@ -1761,6 +2071,15 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 | gpio_cap_ctrl.*, gpio_cap_sts.*, gpio_cap_data.data, gpio_cap_pop.pop | out / in / in / out | u_cap | CLK-APB | Pop by write event |
 | gpio_dout_ctrl.*, gpio_dout_mask.mask | control out | u_ctrl output DMA | CLK-APB | |
 | gpio_pdma_ctrl_K.* | control out | u_ctrl pin DMA | CLK-APB | |
+| gpio_hwcfg_irq.pin, gpio_hwcfg_dbnc.pin, gpio_hwcfg_cnt.pin | status in | `m_vlsit_tie` cells from `LPARA_IRQ_PINS`, `LPARA_DBNC_PINS`, `LPARA_CNT_PINS` | constant | Reports REQ-PARAM-004 |
+| gpio_oe, gpio_out, gpio_od, gpio_alt_sel0, gpio_alt_sel1 | hardware load | u_ctrl boot load (OP-017) and lock restore | CLK-APB | Boot load in the first cycle after reset release |
+| gpio_alt_sel0.p0 to p15, gpio_alt_sel1.p16 to p31, gpio_alt_idle.idle | control out | u_pad selection copy and input gating | CLK-APB | One 2-bit field per pin |
+| gpio_safe_en, gpio_safe_oe, gpio_safe_val | control out, hardware load | u_pad override; u_ctrl lock restore | CLK-APB | `rwi` for the lock restore |
+| gpio_safe_ctrl.latch, gpio_safe_sts.*, gpio_safe_rel.rel | out / in / out (wo) | u_pad safe control | CLK-APB | Release by write event |
+| gpio_ochk_en, gpio_ochk_cfg.*, gpio_ochk_sts.p0 to p31 | out / out / hardware load | u_pad loopback check | CLK-APB | `w1c` per pin (DEC-007 pattern) |
+| gpio_par_ctrl.inj, gpio_par_sts.* | out / in | top APB parity block | CLK-APB | Status loaded on a parity error |
+| gpio_cchk_ctrl.* | control out | u_pad configuration check | CLK-APB | |
+| gpio_sraw.safe, .ochk, .par_err, .cfg_err | hardware load | u_ctrl system interrupt from u_pad and top event pulses | CLK-APB | |
 
 The version and configuration fields are driven by library tie cells through `m_vlsit_tie`, never by constants on ports or by registers. A hardware load to a `w1c` field wins over a software clear, so a new event is kept. A software write to an `rwi` field wins over a hardware load in the same cycle; this cannot happen for `gpio_out`, `gpio_oe` and `gpio_od` because their loads follow a write event by one cycle and APB transfers last at least 3 cycles.
 
@@ -1769,7 +2088,7 @@ The version and configuration fields are driven by library tie cells through `m_
 | Case | Behavior |
 |---|---|
 | Normal read or write | `PREADY` after 1 wait state (Asynchronous = 0) |
-| Write with PSTRB not all ones | PSLVERR and no change when `i_ctrl_slverr_en` = 1; whole-word write when 0 |
+| Write with PSTRB not all ones | PSLVERR and no change when `i_ctrl_slverr_en` = 1; OKAY and only the strobed bytes are written when 0 (DEC-003) |
 | Address not word aligned | PSLVERR when `i_ctrl_slverr_en` = 1; no register matches when 0 |
 | Aligned address that is not a register | OKAY; read returns 0; write is ignored |
 | Non-secure access (PPROT[1] = 1) | PSLVERR when `i_ctrl_protect_en` = 1 and `i_ctrl_slverr_en` = 1 |
@@ -1787,6 +2106,10 @@ The version and configuration fields are driven by library tie cells through `m_
 | ERR-004 | Pin DMA edge while channel K is pending | Edge dropped | `gpio_sraw.pdK_miss` | Write 1 | cleared |
 | ERR-005 | Write that changes a locked bit, or `gpio_lock_set` without key | Bits restored or write ignored | `gpio_sraw.lck_viol` | Write 1; fix firmware | cleared, lock released |
 | ERR-006 | APB partial strobe, misaligned or protected access | PSLVERR | none | software retries correctly | N/A: no state is changed |
+| ERR-007 | Safe request from the SoC fault logic | Selected pins in their safe state | `gpio_sraw.safe` | Remove the fault; write `gpio_safe_rel` when held | cleared; override off until `gpio_safe_en` is written |
+| ERR-008 | Pad level differs from the driven level for len ticks | Pin named in `gpio_ochk_sts` | `gpio_sraw.ochk` | Clear the bits; check the board | cleared |
+| ERR-009 | APB check bit with even parity | Access blocked with PSLVERR; `gpio_par_sts` | `gpio_sraw.par_err` | Write 1; requester retries | cleared |
+| ERR-010 | Protected register parity differs from the stored parity | none on the pads; configuration may be wrong | `gpio_sraw.cfg_err` | Rewrite the configuration, then write 1 | cleared |
 
 Simultaneous errors set their own bits; there is no precedence between bits.
 
@@ -1795,7 +2118,7 @@ Simultaneous errors set their own bits; there is no precedence between bits.
 | Metric ID | Metric | Target / limit | Conditions | Measurement method | Hard / goal |
 |---|---|---|---|---|---|
 | PPA-001 | Maximum frequency | CLK-APB 500 MHz, CLK-AON 100 MHz | worst corner of the target library | STA | Hard |
-| PPA-002 | Area | below 15 kGE for CFG-FULL at 8 pins; below 6 kGE for CFG-BASE | NAND2-equivalent | Synthesis | Goal |
+| PPA-002 | Area | below 18 kGE for CFG-FULL at 8 pins (15 kGE before FEAT-017 to FEAT-024); below 6 kGE for CFG-BASE | NAND2-equivalent | Synthesis | Goal |
 | PPA-003 | Sleep power | AON domain only toggles; no APB-domain activity while `i_clk_apb` is stopped | AON 32.768 kHz | Power analysis | Goal |
 | PERF-001 | Pin event latency | 4 AON + 4 APB cycles to `gpio_irq_raw`, +1 to `o_int_pin` | debounce off | Simulation | Hard |
 | PERF-002 | Capture throughput | one word per 3 APB cycles plus DMA latency | DMA acknowledge in 1 cycle | Simulation | Goal |
@@ -1812,34 +2135,38 @@ Simultaneous errors set their own bits; there is no precedence between bits.
 | Path ID | Block / function | Start register -> end register | Estimated depth (method) | Target | Decision | Latency or interface impact | Requirement |
 |---|---|---|---|---|---|---|---|
 | DP-001 | u_csr read data mux | APB address flops -> `o_apb_prdata` flops | about 22 FO4: 16-bit decode 8 FO4 plus a 64-way 32-bit mux tree 14 FO4 | FREQ-001 | meets target; generator samples read data in the wait-state cycle | none | REQ-IF-001 |
-| DP-002 | u_ctrl edge counter | `gpio_edge_cnt_i` -> same | about 16 FO4: 32-bit parallel-prefix incrementer 12 FO4 plus load mux 4 FO4 | FREQ-001 | meets target; the RTL shall use an incrementer with logarithmic carry (no ripple) | none | REQ-FUNC-011 |
+| DP-002 | u_ctrl edge counter | `gpio_ecnt_i` -> same | about 16 FO4: 4-byte carry-select incrementer 12 FO4 plus load mux 4 FO4 | FREQ-001 | meets target; the RTL uses a carry-select incrementer (DEC-021), measured 25 generic gate levels for the whole design | none | REQ-FUNC-011 |
 | DP-003 | u_ctrl pattern match | `w_lvl_apb` flops -> `gpio_sraw.pmK` | about 12 FO4: XNOR, 32-input AND/OR tree 8 FO4, edge detect | FREQ-001 | meets target | none | REQ-FUNC-015 |
 | DP-004 | u_ctrl output merge | write event flop -> `gpio_out` | about 10 FO4: 4-way merge and hardware-load mux | FREQ-001 | meets target | none | REQ-FUNC-002 |
 | DP-005 | u_ctrl interrupt OR | `o_int_pin` flops -> `o_int_gpio` | 5 FO4 (32-input OR) | FREQ-001 output budget | meets target | none | REQ-FUNC-008 |
 | DP-006 | u_cap FIFO head mux | read pointer -> `gpio_cap_data` in the CSR read mux | about 8 FO4 (16-way mux) plus DP-001 | FREQ-001 | the head mux is registered as a status input; meets target | none | REQ-FUNC-016 |
 | DP-007 | u_aon debounce | stable counter -> same | about 10 FO4 (4-bit compare and increment, 20-bit prescaler decrement 14 FO4) | FREQ-002 | meets target | none | REQ-FUNC-012 |
+| DP-008 | top APB parity | APB inputs -> u_csr setup sampling | about 12 FO4: 8-input XOR per byte 6 FO4, OR of 9 error bits 3 FO4, select gating 2 FO4 | FREQ-001 input budget (40 percent, about 16 FO4) | meets target; blocks the CSR select in the setup cycle | none | REQ-IF-006 |
+| DP-009 | u_pad pad selection | selection copy and GPIO pad flops -> `o_pad_*` | about 6 FO4: 3-way mux and safe override | FREQ-001 output budget | flop outputs plus a small mux; alternate and safe paths are feedthroughs constrained by the SoC (EXC-004, EXC-005) | none | REQ-FUNC-021, REQ-FUNC-023 |
+| DP-010 | u_pad configuration check | protected register flops -> stored parity compare | about 10 FO4: 32-input XOR tree and compare | FREQ-001 | meets target | none | REQ-FUNC-026 |
 
 ## 14. RTL implementation contract
 
 ### 14.1 Required coding baseline
 
-The VLSIT RTL Design Rules v2 (REF-003) are the mandatory RTL coding authority; no project-local exception is allowed. Parameters are `parameter logic [31:0] PARA_*` with the three PAR-02 comment lines; derived values are `LPARA_*`. Every CDC uses `m_vlsit_sync`; every reset release uses `m_vlsit_rst_sync`; tie cells use `m_vlsit_tie`. Each RTL file header contains Project, Author (the name of the RTL designer, user), AI Flow, AI Flow Page, Date and Description. The remainder or wrap behaviors of section 9 are implemented by dropping the carry of power-of-two widths; no `%` operator is used.
+The VLSIT RTL Design Rules v2 (REF-003) are the mandatory RTL coding authority; no project-local exception is allowed. Parameters are `parameter logic [31:0] PARA_*` with the three PAR-02 comment lines; derived values are `LPARA_*`. Every CDC uses `m_vlsit_afifo_cell_sync`; every reset release uses `m_vlsit_rst_sync`; tie cells use `m_vlsit_tie`. Each RTL file header contains Project, Author (the name of the RTL designer, user), AI Flow, AI Flow Page, Date and Description. The remainder or wrap behaviors of section 9 are implemented by dropping the carry of power-of-two widths; no `%` operator is used.
 
 ### 14.2 RTL hierarchy
 
 | Module | Responsibility | Parent / instance | Clock/reset domains | Interface | Source | Module specification |
 |---|---|---|---|---|---|---|
-| m_gpio_top | IP top: instances, reset synchronizers, tie cells, port mapping | none | both | all ports of 6.2 | top | N/A: described by this file |
+| m_gpio_top | IP top: instances, reset synchronizers, tie cells, port mapping, APB parity function block | none | both | all ports of 6.2 | top | N/A: described by this file |
 | m_vlsit_csr_gpio | APB slave and registers | m_gpio_top / u_csr | CLK-APB | APB, fields, sideband | generated | [VLSIT_GPIO_CSR.xlsx](VLSIT_GPIO_CSR.xlsx) |
 | m_gpio_aon | AON input path, debounce, wake-up | m_gpio_top / u_aon | CLK-AON, CDC to CLK-APB | pads, levels, wake | new | [M01](modules/M01_m_gpio_aon.md) |
 | m_gpio_ctrl | APB-domain pin logic: readback, events, interrupts, outputs, lock, counters, pattern match, events, output and pin DMA | m_gpio_top / u_ctrl | CLK-APB | CSR fields, pads, interrupts, DMA | new | [M02](modules/M02_m_gpio_ctrl.md) |
 | m_gpio_cap | Capture strobe, delay, FIFO | m_gpio_top / u_cap (generated when PARA_CAP_EN = 1) | CLK-APB | strobe, capture CSR fields, DMA | new | [M03](modules/M03_m_gpio_cap.md) |
 | m_gpio_hs | 4-phase DMA requester (FSM hs) | u_cap / u_hs; u_ctrl / u_hs_out, u_hs_pin_0, u_hs_pin_1 | CLK-APB | pending, request, acknowledge | new | [M04](modules/M04_m_gpio_hs.md) |
-| m_vlsit_sync | 2-flop synchronizer cell wrapper | several | destination clock | 1 bit | reused | SoC library documentation (DEP-002) |
+| m_gpio_pad | Pad source selection, alternate inputs, safe state, loopback check, configuration check | m_gpio_top / u_pad | CLK-APB, clockless safe path | GPIO pad values, alternate pins, safe request, fields, pads | new | [M05](modules/M05_m_gpio_pad.md) |
+| m_vlsit_afifo_cell_sync | 1-bit synchronizer cell of the 000_Common library (types DFF2, SYNC2, SYNC3; `VLSIT_SYNTHESIS` branch and metastability model), one instance per bit in a generate loop; PARA_SYNC_STAGES 2 or 3 selects SYNC2 or SYNC3 | several | destination clock | 1 bit | reused | 000_Common `rtl_lib` (DEP-002, DEC-014) |
 | m_vlsit_rst_sync | Reset synchronizer | m_gpio_top / u_rst_sync_apb, u_rst_sync_aon | per domain | reset | reused | SoC library documentation (DEP-002) |
 | m_vlsit_tie | Tie cells | m_gpio_top / u_dont_touch_tie_* | none | constants | reused | SoC library documentation (DEP-002) |
 
-Why each separate module: `m_vlsit_csr_gpio` is generated; `m_gpio_aon` is the only AON-domain logic and may sit in an always-on power domain; `m_gpio_ctrl` holds all APB-domain pin logic (estimated above 200 lines, ten function blocks); `m_gpio_cap` is optional and parameterized by three parameters (estimated about 180 lines, kept separate because it is absent in most configurations and owns its own FIFO); `m_gpio_hs` is shared by four instances in two modules. The library wrappers are technology boundaries.
+Why each separate module: `m_vlsit_csr_gpio` is generated; `m_gpio_aon` is the only AON-domain logic and may sit in an always-on power domain; `m_gpio_ctrl` holds all APB-domain pin logic (estimated above 200 lines, ten function blocks); `m_gpio_cap` is optional and parameterized by three parameters (estimated about 180 lines, kept separate because it is absent in most configurations and owns its own FIFO); `m_gpio_hs` is shared by four instances in two modules; `m_gpio_pad` holds the pad-boundary logic added with FEAT-017 to FEAT-023 (estimated about 300 lines, six function blocks) because `m_gpio_ctrl` already has ten function blocks and the pad boundary carries the combinational feedthrough paths that the SoC constrains separately (DEC-009). The APB parity check (about 120 lines) is a function block of `m_gpio_top`, where the APB ports are. The library wrappers are technology boundaries.
 
 ### 14.3 Synthesis assumptions
 
@@ -1881,6 +2208,13 @@ Block-level simulation of `m_gpio_top` in the five configurations with an APB bu
 | TEST-017 | REQ-CLK-001, REQ-CLK-002 | Clock ratio sweep; CDC tool run | no lost level; clean CDC | Simulation, CDC | CFG-FULL |
 | TEST-018 | REQ-PPA-001 | Synthesis and STA at 500 MHz / 100 MHz | timing met | STA | CFG-FULL, CFG-MCU32 |
 | TEST-019 | REQ-DFT-001 | Scan insertion check | all flops scannable | DFT rule check | CFG-FULL |
+| TEST-020 | REQ-FUNC-021, REQ-FUNC-022 | Hand pins to alternate functions 0 and 1 and back; idle levels | pad source and alternate inputs of OP-015 and OP-016 | Directed | CFG-FULL, CFG-MCU32 |
+| TEST-021 | REQ-PARAM-005 | Reset with non-zero boot parameters; read the fields after release | pads at boot values during and after reset; fields equal the parameters | Directed | CFG-SAFE16 |
+| TEST-022 | REQ-PARAM-004, REQ-PARAM-006 | Events, debounce and counts on pins inside and outside the masks; latency with 3 synchronizer flops | no logic outside the masks; latencies + 1 | Directed | CFG-SAFE16 |
+| TEST-023 | REQ-FUNC-023, REQ-FUNC-024, REQ-FUNC-020 | Safe request with the APB clock stopped; hold and release; short pulse; lock of safe settings | override, hold, release rule | Directed | CFG-FULL, CFG-SAFE16 |
+| TEST-024 | REQ-FUNC-025 | Pad forced against the driven level for shorter and longer than the filter; level changes during the count | one report after len ticks; restart on change | Directed | CFG-FULL |
+| TEST-025 | REQ-IF-006, REQ-IF-007 | Single-bit errors on every check input in setup and idle; read with injection | access blocked, PSLVERR, status; response parity | Directed and random | CFG-FULL, CFG-SAFE16 |
+| TEST-026 | REQ-FUNC-026 | Legal writes, lock restores and boot load without error; injection; forced flop flip | error only on illegal change | Directed | CFG-FULL |
 
 ### 15.3 Assertions and coverage
 
@@ -1890,22 +2224,27 @@ Block-level simulation of `m_gpio_top` in the five configurations with an APB bu
 | SVA-002 | Open-drain pin never driven high | REQ-FUNC-003 | verification | proven |
 | SVA-003 | Locked `o_pad_oe` bit never changes | REQ-FUNC-020 | verification | proven |
 | SVA-004 | FIFO count within 0 to PARA_CAP_DEPTH | REQ-FUNC-016 | verification | proven |
+| SVA-005 | Safe-enabled pin shows its safe state whenever the request or hold is active | REQ-FUNC-023 | verification | proven |
+| SVA-006 | An access with a setup-phase parity error never selects u_csr | REQ-IF-006 | verification | proven |
+| SVA-007 | Response check bits always have odd parity outside injection | REQ-IF-007 | verification | proven |
 | COV-001 | Every trigger type x detect enable x mask | REQ-FUNC-006 to REQ-FUNC-009 | verification | 100 percent |
 | COV-002 | Every system event set and cleared | REQ-FUNC-010 | verification | 100 percent |
+| COV-003 | Every pad source (GPIO, function 0, function 1, safe) x drive type | REQ-FUNC-021, REQ-FUNC-023 | verification | 100 percent |
+| COV-004 | Every APB check group with an error in setup and outside a transfer | REQ-IF-006 | verification | 100 percent |
 
 ### 15.4 Formal, CDC, and RDC
 
 | Analysis | Scope | Assumptions / constraints | Evaluation method |
 |---|---|---|---|
-| Formal | `m_gpio_hs`, open-drain, lock | acknowledge synchronous | bounded proof depth 30, then full proof |
-| CDC / RDC | CDC-001 to CDC-007, two resets | CDC-005 waived as static with the 11.2 rule | CDC tool report reviewed |
+| Formal | `m_gpio_hs`, open-drain, lock, safe override, APB parity blocking | acknowledge synchronous | bounded proof depth 30, then full proof |
+| CDC / RDC | CDC-001 to CDC-009, FT-001, two resets, `i_safe_req` | CDC-005 and the FT-001 selection waived as static with the 11.2 rules | CDC tool report reviewed |
 
 ## 16. DFT and testability
 
 | Topic | Requirement / decision |
 |---|---|
 | Scan architecture and scan eligibility | All flops scannable; the FIFO data flops are scannable |
-| Scan/test clocks, controls, reset behavior | `i_dft_scan_mode` bypasses `m_vlsit_rst_sync` so resets are controllable |
+| Scan/test clocks, controls, reset behavior | `i_dft_scan_mode` bypasses `m_vlsit_rst_sync` so resets are controllable; in scan mode the SoC supplies the scan clock on both `i_clk_apb` and `i_clk_aon` and holds `i_safe_req` at 0 |
 | Test-mode entry/exit and safe state | Pads keep `o_pad_oe` from scan flops; the SoC pad ring forces safe pad states in test |
 | MBIST, memory repair, LBIST | N/A: no memory macro |
 | Test access, wrappers, test points | none |
@@ -1933,7 +2272,9 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | APB inputs | Input | CLK-APB | max 60 percent of the period | SoC | 40 percent | run | syn/gpio.sdc |
 | APB outputs, interrupts, events, DMA requests | Output | CLK-APB | flop outputs | SoC | clock-to-Q only | run | syn/gpio.sdc |
 | DMA acknowledges, `i_dout_trig` | Input | CLK-APB | max 60 percent | SoC | 40 percent | run | syn/gpio.sdc |
-| `i_pad_in`, `i_cap_strb` | Input | async | none | SoC | synchronizer | all | syn/gpio.sdc |
+| `i_pad_in`, `i_cap_strb`, `i_safe_req` | Input | async | none | SoC | synchronizer; `i_safe_req` also combinational to the pads (EXC-004) | all | syn/gpio.sdc |
+| `i_altK_out`, `i_altK_oe` to `o_pad_*`; `i_pad_in` to `o_altK_in` | Feedthrough | peripheral clock | SoC | SoC | combinational mux (EXC-005) | all | syn/gpio.sdc |
+| APB check signals | Input / output | CLK-APB | as APB inputs and outputs | SoC | inputs inside the 40 percent budget (DP-008); outputs one XOR level after flops | run | syn/gpio.sdc |
 
 #### 17.1.3 Timing exception inventory
 
@@ -1942,6 +2283,8 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | EXC-001 | set_clock_groups -asynchronous | CLK-APB | - | CLK-AON | no timing between the groups | all | Crossings use CDC-001 to CDC-007 |
 | EXC-002 | set_max_delay -datapath_only | `i_pad_in`, `i_cap_strb` | - | first synchronizer flops | one destination period | all | Bounds skew between bits of asynchronous inputs |
 | EXC-003 | set_max_delay -datapath_only | CDC-004 bundled data flops | - | AON capture flops | one CLK-AON period | all | Data must arrive before the synchronized toggle |
+| EXC-004 | set_max_delay (combinational) | `i_safe_req` | u_pad override | `o_pad_out`, `o_pad_oe` | SoC budget, for example 2 ns | all | Clockless safe path (REQ-FUNC-023) |
+| EXC-005 | set_max_delay (feedthrough) | `i_altK_out`, `i_altK_oe`, `i_pad_in` | u_pad mux | `o_pad_*`, `o_altK_in` | budget of the peripheral clock domain, set by the SoC | all | Alternate-function feedthrough (FT-001) |
 
 ### 17.2 Physical assumptions
 
@@ -1964,9 +2307,9 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | Access control / privilege | Optional PPROT[1] check of the CSR | TEST-001 |
 | Secure clearing / zeroization | N/A: the IP stores no secret | none |
 | Information leakage / side channels | N/A: pin levels are public | none |
-| ECC/parity and fault detection | None, by decision DEC-004 | none |
-| Safety goal / integrity level | No integrity level assigned; the lock supports firmware-fault protection | TEST-014 |
-| Diagnostics, fail-safe state, recovery | Error flags of section 12; reset releases the lock | TEST-005 |
+| ECC/parity and fault detection | APB5 interface parity (FEAT-022), configuration parity of the pad configuration registers (FEAT-023), output loopback check (FEAT-021); no ECC on data registers (DEC-004) | TEST-024 to TEST-026 |
+| Safety goal / integrity level | No integrity level assigned; the lock, the safe state and the integrity checks are safety mechanisms the SoC may claim in its own analysis | TEST-014, TEST-023 |
+| Diagnostics, fail-safe state, recovery | Error flags of section 12; clockless safe state with hold (FEAT-020); reset releases the lock | TEST-005, TEST-023 |
 
 ## 19. Requirement-to-verification traceability
 
@@ -1975,6 +2318,9 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | REQ-PARAM-001 | m_gpio_top | TEST-016 | Elaboration and simulation | all |
 | REQ-PARAM-002 | m_gpio_top, m_gpio_ctrl | TEST-016 | Elaboration and synthesis | CFG-BASE |
 | REQ-PARAM-003 | verification wrapper | TEST-016 | Elaboration | illegal |
+| REQ-PARAM-004 | m_gpio_ctrl, m_gpio_aon | TEST-022 | Simulation | CFG-SAFE16 |
+| REQ-PARAM-005 | m_gpio_ctrl, m_gpio_pad | TEST-021 | Simulation | CFG-SAFE16 |
+| REQ-PARAM-006 | all synchronizer instances | TEST-022 | Simulation | CFG-SAFE16 |
 | REQ-FUNC-001 | m_gpio_ctrl | TEST-002 | Simulation | CFG-FULL |
 | REQ-FUNC-002 | m_gpio_ctrl | TEST-002 | Simulation | CFG-FULL |
 | REQ-FUNC-003 | m_gpio_ctrl | TEST-002, SVA-002 | Simulation, formal | CFG-FULL |
@@ -1995,11 +2341,19 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | REQ-FUNC-018 | m_gpio_ctrl | TEST-012 | Simulation | CFG-FULL |
 | REQ-FUNC-019 | m_gpio_ctrl | TEST-013 | Simulation | CFG-FULL |
 | REQ-FUNC-020 | m_gpio_ctrl | TEST-014, SVA-003 | Simulation, formal | CFG-FULL |
+| REQ-FUNC-021 | m_gpio_pad | TEST-020, COV-003 | Simulation | CFG-FULL, CFG-MCU32 |
+| REQ-FUNC-022 | m_gpio_pad | TEST-020 | Simulation | CFG-FULL |
+| REQ-FUNC-023 | m_gpio_pad | TEST-023, SVA-005 | Simulation, formal | CFG-FULL, CFG-SAFE16 |
+| REQ-FUNC-024 | m_gpio_pad | TEST-023 | Simulation | CFG-FULL |
+| REQ-FUNC-025 | m_gpio_pad | TEST-024 | Simulation | CFG-FULL |
+| REQ-FUNC-026 | m_gpio_pad | TEST-026 | Simulation | CFG-FULL |
 | REQ-IF-001 | m_vlsit_csr_gpio | TEST-001 | Simulation with protocol checker | all |
 | REQ-IF-002 | m_gpio_hs | TEST-011, SVA-001 | Simulation, formal | CFG-FULL |
 | REQ-IF-003 | m_gpio_cap | TEST-011 | Simulation | CFG-FULL |
 | REQ-IF-004 | m_gpio_ctrl | TEST-012 | Simulation | CFG-FULL |
 | REQ-IF-005 | m_gpio_ctrl | TEST-013 | Simulation | CFG-FULL |
+| REQ-IF-006 | m_gpio_top | TEST-025, SVA-006, COV-004 | Simulation, formal | CFG-FULL, CFG-SAFE16 |
+| REQ-IF-007 | m_gpio_top | TEST-025, SVA-007 | Simulation, formal | CFG-FULL |
 | REQ-CLK-001 | m_gpio_aon, m_gpio_ctrl | TEST-017 | Simulation, STA | CFG-FULL |
 | REQ-CLK-002 | all | TEST-017 | CDC analysis | CFG-FULL |
 | REQ-CLK-003 | m_gpio_aon | TEST-008 | Simulation | CFG-FULL |
@@ -2015,22 +2369,45 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | ID | Type | Assumption / dependency / unresolved decision | Technical impact / version / configuration | Resolution / status |
 |---|---|---|---|---|
 | ASM-002 | Assumption | Depth targets 30 FO4 (CLK-APB) and 60 FO4 (CLK-AON) derived from the user frequencies with 25 percent overhead and FO4 up to 50 ps | Architecture sizing of 13.2 | Proposed by Claude 2026-12-22; confirm with the library |
-| ASM-003 | Assumption | The register event sideband pulse `o_reg_wr_en` of the generator is valid in the cycle the `wo` field is written, so the design may use the field value one cycle later | OP-002, FSM lock, wake clear, capture pop | Confirm with generator v3.3 simulation before RTL |
+| ASM-003 | Assumption | The register event sideband pulse `o_reg_wr_en` of the generator is valid in the cycle the `wo` field is written, so the design may use the field value one cycle later | OP-002, FSM lock, wake clear, capture pop | Confirmed 2026-12-23 from the generated RTL (generator v3.7): `o_reg_wr_en` is combinational in the write cycle and the field flop loads at its end; consumers delay the event one cycle |
 | ASM-004 | Assumption | The SoC DMA controller and its acknowledges run in CLK-APB | IF-005 to IF-007 | Integration check |
 | ASM-010 | Assumption | Typical values of section 1.4 come from public device data and the research report, not from a named customer | Parameter ranges and test corners | Review with product owner |
+| ASM-011 | Assumption | The APB5 check signal set (PADDRCHK, PCTRLCHK, PSELxCHK, PENABLECHK, PWDATACHK, PSTRBCHK, PREADYCHK, PRDATACHK, PSLVERRCHK), the grouping per byte and the odd parity are taken from the interface protection of IHI 0024 Issue D without the converted document (OPEN-001); PCTRLCHK covers PPROT and PWRITE because the IP has no PNSE | FEAT-022 ports and checks | Confirm against IHI 0024 Issue D before RTL sign-off |
+| ASM-012 | Assumption | `i_safe_req` is glitch-free and held at least PARA_SYNC_STAGES + 1 APB cycles when it must be recorded | FEAT-020 | SoC integration |
 | DEP-001 | Dependency | SoC DMA controller with 4-phase request/acknowledge pairs | DMA features | SoC |
-| DEP-002 | Dependency | Library wrappers `m_vlsit_sync`, `m_vlsit_rst_sync`, `m_vlsit_tie` | CDC, reset, version | SoC library |
+| DEP-002 | Dependency | Library wrappers `m_vlsit_afifo_cell_sync`, `m_vlsit_rst_sync`, `m_vlsit_rst_sync_scan`, `m_vlsit_tie` | CDC, reset, version | SoC library |
 | DEP-003 | Dependency | SoC event fabric for `o_evt_pin` | FEAT-011 | SoC |
 | DEP-004 | Dependency | UPF owned by the SoC when `m_gpio_aon` is in an always-on domain | 7.4 | SoC |
 | DEC-007 | Decision | `gpio_irq_raw`, `gpio_irq_en`, `gpio_irq_inj` and `gpio_irq_sts` have one 1-bit field per pin (`p0` to `p31`), because a hardware load of the generator replaces the whole field: with one 32-bit `w1c` field, an event of one pin in the cycle of a software clear would undo the clear of every other pin | 128 field ports instead of 4 vectors; the RTL concatenates them | Decided by Claude 2026-12-23 from the generator reference (R-049); R-040 kept (identical fields) |
 | DEC-001 | Decision | The generator builds 32-bit per-pin fields; bits at and above `PARA_PIN_NUM` and fields of absent options store writes but have no effect, and status inputs for them are tied to 0 | Area of unused flops; software sees written values | Accepted 2026-12-22 (generator limit, R-049) |
 | DEC-002 | Decision | Atomic set, clear, toggle and masked writes use `wo` registers plus the register event sideband, because the generator has no set-only or write-event field type | Needs generator with sideband (v3.0 or later) | Accepted 2026-12-22 (R-049) |
-| DEC-003 | Decision | Writes with a partial PSTRB are rejected (generator behavior); software writes full words | Driver | Accepted 2026-12-22 (R-049) |
-| DEC-004 | Decision | No ECC or parity on registers | Safety | Accepted 2026-12-22 |
+| DEC-003 | Decision | With `i_ctrl_slverr_en` = 1 a write with a partial PSTRB is rejected; with 0 it writes only the strobed bytes (generator behavior); software writes full words | Driver | Accepted 2026-12-22 (R-049); the case `i_ctrl_slverr_en` = 0 added 2026-12-23 by DEC-022 |
+| DEC-004 | Decision | No ECC on data registers; parity is limited to the APB interface (FEAT-022) and the pad configuration registers (FEAT-023) | Safety | Accepted 2026-12-22; narrowed 2026-12-23 by DEC-008 |
 | DEC-005 | Decision | A capture strobe phase shorter than 2 APB cycles is outside the specification and not detected | Integration must meet 10.4 | Accepted 2026-12-22 |
 | DEC-006 | Decision | Release 2.0 is a new register map; the release 1.x RTL and verification stay in the repository until the 2.0 RTL replaces them | Migration | User request 2026-12-22 (rewrite) |
+| DEC-008 | Decision | Add FEAT-017 to FEAT-024. Question (2026-12-23): which functional and safety features to add after a comparison with a licensed commercial APB GPIO reference, without duplicating its structure. Options: alternate function per pin, boot pin state, capability masks, hardware safe state, output loopback check, APB5 parity, configuration integrity check, synchronizer depth. Answer: all eight. Reason: each closes a gap of section 1.4 and differs from the reference (two functions per pin with lock and safe priority instead of one per port; boot load without pad glitch; any pin subset instead of the first port only; clockless safe state; loopback diagnostic instead of a duplicated debounce; standard APB5 check signals instead of a private parity; register parity instead of lock-step) | Sections 1 to 20; workbook 2.0-draft2 | Confirmed by the designer (user) 2026-12-23 |
+| DEC-009 | Decision | The pad-boundary logic of FEAT-017, FEAT-020, FEAT-021 and FEAT-023 is a new module `m_gpio_pad`; the APB parity check is a function block of `m_gpio_top` | Hierarchy of 14.2 | Decided by Claude 2026-12-23 (R-086: `m_gpio_ctrl` has 10 function blocks; feedthrough paths kept at the boundary) |
+| DEC-010 | Decision | The loopback check runs only on pins driven from the GPIO source or the safe state, and not on an open-drain pin released high, because an alternate source belongs to another clock domain and a released line is set by other drivers | REQ-FUNC-025 | Decided by Claude 2026-12-23 |
+| DEC-011 | Decision | An APB parity error always answers PSLVERR, independent of `i_ctrl_slverr_en`, because a corrupted access must never complete silently | REQ-IF-006 | Decided by Claude 2026-12-23 |
+| DEC-012 | Decision | The stored parity of a protected register reloads during a 3-cycle window after its write event or hardware load (ASM-003 timing) and while the check is off; a flip inside the window is not detected | REQ-FUNC-026 | Decided by Claude 2026-12-23 |
+| DEC-014 | Decision | Synchronizers reuse `m_vlsit_afifo_cell_sync` of 000_Common, one instance per bit, cell type from PARA_SYNC_STAGES; the earlier placeholder name `m_vlsit_sync` is replaced. Question (2026-12-23): reuse the library cell, write a new multi-bit synchronizer, or add a wrapper to 000_Common. Answer: reuse the library cell | Sections 6.2, 7.2, 14 and module files | Confirmed by the designer (user) 2026-12-23 |
+| DEC-015 | Decision | RTL of release 2.0 goes to `024_GPIO/rtl_v2/` with header Project `VLSIT_OPEN_IP_CORE`, Author `VLSI Technology`; this specification is edited in place, with the original kept in the working folder | RTL delivery | Confirmed by the designer (user) 2026-12-23 |
+| DEC-013 | Decision | The boot state is applied by the reset values of the GPIO pad flops and the selection copy, and copied into the CSR fields by one hardware load in the first cycle after reset release, because the generated CSR takes fixed reset values from the workbook | REQ-PARAM-005 | Decided by Claude 2026-12-23 |
+| DEC-016 | Decision | The configuration check reloads the stored parity in the cycle after a mismatch, so one corruption gives one `o_cfg_err_evt` pulse and a later corruption is detected again | REQ-FUNC-026, M05 MFN-08 | Decided by Claude 2026-12-23 (RTL) |
+| DEC-017 | Decision | `o_cfg_upd` of `m_gpio_ctrl` is registered: it is high in the first cycle a protected field holds its new value, and the 3-cycle window of DEC-012 starts there. This removes the address decode from the check path (DP-010) | REQ-FUNC-026, 13.2 | Decided by Claude 2026-12-23 (RTL, logic depth) |
+| DEC-018 | Decision | The top reset synchronizers are `m_vlsit_rst_sync_scan`, the library wrapper of `m_vlsit_rst_sync` with the scan bypass that REQ-DFT-001 needs | REQ-RESET-001, REQ-DFT-001 | Decided by Claude 2026-12-23 (RTL) |
+| DEC-019 | Decision | Readback with `gpio_sync_en` = 0 registers the pad level in `reg_in` directly (one flop) instead of a separate `reg_pad_dir` stage, the lowest latency the direct mode exists for | M02 Readback, REQ-FUNC-004 | Decided by Claude 2026-12-23 (RTL) |
+| DEC-020 | Decision | `m_gpio_pad` takes the boot selection as `PARA_ALT_BOOT_LO` and `PARA_ALT_BOOT_HI` (as the top) instead of one 2 x PARA_PIN_NUM parameter, because a parameter width cannot depend on another parameter under the 32-bit parameter rule | M05 parameters | Decided by Claude 2026-12-23 (RTL) |
+| DEC-021 | Decision | The edge-counter increment of `m_gpio_ctrl` is a carry-select incrementer of 4 bytes (each byte adds 1 and is taken when every lower byte is all ones), without an added pipeline stage; the counter latency of 10.2 and WF-009 is unchanged | 13.2 DP-002, REQ-FUNC-011 | Confirmed by the designer (user) 2026-12-23: question on the depth finding of OPEN-004, options accept, pipeline or keep open; the designer chose pipeline, then, after the carry-select alone measured 25 levels, chose to drop the pipeline stage |
+| DEC-022 | Decision | A partial-strobe write with `i_ctrl_slverr_en` = 0 writes only the strobed bytes, as the APB strobes define and the generator builds; the earlier text of 11.4 (whole-word write) is replaced | 11.4, DEC-003 | Confirmed by the designer (user) 2026-12-23: BUG-001, options fix RTL or update document, answer update document |
+| DEC-023 | Decision | A CSR field shows a written value in the PREADY cycle and the pad follows one cycle later; the cycle table of 10.3 and the waveforms with APB writes (WF-001, 003, 004, 005, 009, 015, 017, 021, 022, 023, 028, 030) follow the timing of the generated CSR | 10.3, ASM-003 | Confirmed by the designer (user) 2026-12-23: BUG-002, answer update document |
+| DEC-024 | Decision | `o_dma_pin_req[k]` rises 2 cycles after the detection of the edge (pending flag, then the request flop); WF-015 shows the same request flop for the output DMA | OP-013, WF-015, WF-016, M02 MFN-10 | Confirmed by the designer (user) 2026-12-23: BUG-004, answer update document |
+| DEC-025 | Decision | `o_evt_pin` gives one pulse when a level trigger becomes active, while the raw bit is still set in every cycle of the active level | REQ-FUNC-014, 11.2.14, WF-005 | Confirmed by the designer (user) 2026-12-23: BUG-003, answer fix RTL |
+| DEC-026 | Decision | An injection through `gpio_sinj` sets only the `gpio_sraw` bits of present options; `m_gpio_ctrl` gets the parameters `PARA_OCHK_EN`, `PARA_APB_PAR_EN` and `PARA_CFG_CHK_EN` for this mask | REQ-PARAM-002, REQ-FUNC-010, M02 | Confirmed by the designer (user) 2026-12-23: BUG-005, answer fix RTL |
+| OPEN-004 | Open item | The logic-depth estimate of `vlsit_logic_depth.py` for CLK-APB was 40 generic gate levels (target 30): the generic area-oriented gate mapping turned the 32-bit `+ 1` of the edge counter into a ripple chain | 13.2 DP-002 | Closed 2026-12-23 by DEC-021: 25 levels on CLK-APB and CLK-AON |
 | OPEN-001 | Open item | APB statements are not checked against the converted IHI 0024 (file not present; R-006) | Section 6.3, 11.4 | Supply the standard Markdown or accept the generator reference |
 | OPEN-002 | Open item | Waveform plan (10.3), module list for module specifications (14.2), block diagram, FSM figures and 11.2 flowchart wait for the user's confirmation (R-024, R-082) | Figures and module files | Closed 2026-12-23: plan WF-001 to WF-022 and the 4-module hierarchy confirmed by the user; all figures and module files written |
+| OPEN-003 | Open item | Waveform plan rows WF-023 to WF-028 of FEAT-017 to FEAT-023 wait for the user's confirmation (R-024) | Figures of 10.3 | Closed 2026-12-23: confirmed with the extra corner cases WF-029, WF-030 |
 
 ## 21. Glossary
 
@@ -2050,6 +2427,12 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | SoC | System on Chip |
 | `wo`, `rwi`, `w1c` | Generator field types: write-only, read-write with hardware load, write-1-to-clear |
 | K | Index of a repeated unit or channel (pattern-match unit, pin DMA channel), 0 or 1 |
+| Alternate function | A SoC peripheral that drives or reads a pin in place of the GPIO registers |
+| Boot state | Pad state given by parameters from the assertion of reset until software changes it |
+| Safe state | Pad state forced by `i_safe_req` for functional safety |
+| Loopback check | Comparison of the pad input level with the level the IP drives |
+| SEU | Single-event upset, a flop flipped by radiation or noise |
+| APB5 interface parity | Odd-parity check signals of the AMBA APB5 interface protection option |
 
 ## 22. References used to shape this template
 

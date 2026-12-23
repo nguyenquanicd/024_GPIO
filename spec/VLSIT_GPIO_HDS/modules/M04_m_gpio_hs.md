@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_hs"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft1"
+revision: "2.0-draft2"
 ---
 
 # M04. m_gpio_hs module specification

@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_aon"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft1"
+revision: "2.0-draft2"
 ---
 
 # M01. m_gpio_aon module specification
@@ -15,16 +15,16 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Module | `m_gpio_aon` |
 | Parent and instance names | `m_gpio_top` / `u_aon` |
 | Purpose | Always-on input path of every pin: pad synchronizer, two-sample glitch filter, optional debounce and optional wake-up detector with sticky status, working while the register clock is stopped |
-| TOP requirements implemented | REQ-FUNC-005, REQ-FUNC-012, REQ-FUNC-013, REQ-CLK-002, REQ-CLK-003, REQ-RESET-002 |
+| TOP requirements implemented | REQ-FUNC-005, REQ-FUNC-012, REQ-FUNC-013, REQ-CLK-002, REQ-CLK-003, REQ-RESET-002, REQ-PARAM-004 (debounce pins), REQ-PARAM-006 |
 | Clock and reset domains | CLK-AON (`i_clk_aon`) with RST-AON released by `u_rst_sync_aon`; inputs from CLK-APB are quasi-static settings and the clear toggle (TOP 7.2, CDC-004, CDC-005) |
 
 ## 2. Features
 
 | Feature ID | Feature | Configuration or applicability | Requirement |
 |---|---|---|---|
-| MF-01 | Two-flop pad synchronizer per pin | Always | REQ-CLK-002 |
+| MF-01 | Pad synchronizer of PARA_SYNC_STAGES flops per pin | Always | REQ-CLK-002, REQ-PARAM-006 |
 | MF-02 | Two-sample glitch filter and valid flag after reset | Always | REQ-FUNC-005, REQ-RESET-002 |
-| MF-03 | Debounce with shared tick prescaler and per-pin stable counter | PARA_DBNC_EN = 1 | REQ-FUNC-012 |
+| MF-03 | Debounce with shared tick prescaler and per-pin stable counter | PARA_DBNC_EN = 1, pins of PARA_DBNC_PINS | REQ-FUNC-012 |
 | MF-04 | Wake-up edge detector with sticky status and wake request | PARA_WAKE_EN = 1 | REQ-FUNC-013, REQ-CLK-003 |
 | MF-05 | Toggle handshake for the wake status clear | PARA_WAKE_EN = 1 | REQ-FUNC-013 |
 
@@ -32,7 +32,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Function ID | Function | Trigger | Observable result | Latency (cycles) | Requirement |
 |---|---|---|---|---|---|
-| MFN-01 | Filter a pad level | Pad level change held 2 AON cycles | `o_lvl_aon[i]` follows | 4 AON | REQ-FUNC-005 |
+| MFN-01 | Filter a pad level | Pad level change held 2 AON cycles | `o_lvl_aon[i]` follows | PARA_SYNC_STAGES + 2 AON (4 with 2 stages) | REQ-FUNC-005 |
 | MFN-02 | Reject a glitch | Pad pulse shorter than 2 AON cycles | `o_lvl_aon[i]` unchanged | none | REQ-FUNC-005 |
 | MFN-03 | Debounce a level | Filtered level stable for len ticks | `o_lvl_aon[i]` follows the debounced level | len x (presc + 1) + 4 AON | REQ-FUNC-012 |
 | MFN-04 | Detect a wake edge | Selected edge of the debounced level of an enabled pin | `o_wake_sts[i]` and `o_int_wake` set | 1 AON after the filtered edge | REQ-FUNC-013 |
@@ -45,10 +45,10 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_pad | instance (`m_vlsit_sync`) | Two-flop synchronizer of `i_pad_in` per pin | 2 x PARA_PIN_NUM flops | `i_pad_in` | Glitch filter |
+| u_sync_pad | instance (`m_vlsit_afifo_cell_sync`) | Synchronizer of `i_pad_in` per pin, PARA_SYNC_STAGES flops | PARA_SYNC_STAGES x PARA_PIN_NUM flops | `i_pad_in` | Glitch filter |
 | Glitch filter | function | Keeps the previous synchronized sample; loads the filtered level when the current and previous samples are equal; sets the valid flag on the first such load after reset | `reg_pad_d`, `reg_lvl_flt` (PARA_PIN_NUM each), `reg_vld` (1) | u_sync_pad, u_sync_cfg | Debounce |
-| Debounce | function | Down-counting tick prescaler shared by all pins; per pin a candidate level and a 4-bit stable counter that restarts on every change and accepts the candidate after len ticks; bypassed when the pin's debounce enable is 0 | `reg_presc_cnt` (20), `reg_dbnc_cnt` (4 x PARA_PIN_NUM), `reg_lvl_dbnc` (PARA_PIN_NUM) | Glitch filter, u_sync_cfg | Wake detector, `o_lvl_aon`, `o_vld_aon` |
-| u_sync_cfg | instance (`m_vlsit_sync`) | Synchronizes the debounce and wake settings and the clear request toggle | 2 flops per bit | `i_dbnc_*`, `i_wake_*`, `i_clr_req_tgl` | Glitch filter, Debounce, Wake detector, Clear handshake |
+| Debounce | function | Down-counting tick prescaler shared by all pins; per pin a candidate level and a 4-bit stable counter that restarts on every change and accepts the candidate after len ticks; bypassed when the pin's debounce enable is 0; the counter exists only for pins of `LPARA_DBNC_PINS`, other pins pass the glitch-filtered level | `reg_presc_cnt` (20), `reg_dbnc_cnt` (4 x PARA_PIN_NUM), `reg_lvl_dbnc` (PARA_PIN_NUM) | Glitch filter, u_sync_cfg | Wake detector, `o_lvl_aon`, `o_vld_aon` |
+| u_sync_cfg | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the debounce and wake settings and the clear request toggle | PARA_SYNC_STAGES flops per bit | `i_dbnc_*`, `i_wake_*`, `i_clr_req_tgl` | Glitch filter, Debounce, Wake detector, Clear handshake |
 | Clear handshake | function | Detects a change of the synchronized request toggle, samples the bundled mask, pulses the clear and toggles the acknowledge | `reg_req_d` (1), `reg_ack_tgl` (1) | u_sync_cfg, `i_clr_mask` | Wake detector, `o_clr_ack_tgl` |
 | Wake detector | function | Keeps the previous debounced level, detects the selected edge of enabled pins once valid, sets the sticky status (a set wins over a clear in the same cycle) and drives the wake request | `reg_lvl_wd` (PARA_PIN_NUM), `reg_wake_sts` (PARA_PIN_NUM), `reg_int_wake` (1) | Debounce, Clear handshake, u_sync_cfg | `o_wake_sts`, `o_int_wake` |
 
@@ -56,7 +56,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 
 ### 4.2 Block diagram
 
-![Block diagram of m_gpio_aon](figures/M01_aon_block_diagram.svg)
+![m_gpio_aon block diagram](figures/M01_aon_block_diagram.svg)
 
 ```json
 {
@@ -102,12 +102,12 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
       "key": "PSYN",
       "label": [
         "u_sync_pad",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 0,
       "col": 0,
-      "row_name": "u_sync_pad (m_vlsit_sync)",
+      "row_name": "u_sync_pad (m_vlsit_afifo_cell_sync)",
       "function": "Two-flop synchronizer per pin from the pad to the always-on clock.",
       "source": "Section 4.1"
     },
@@ -143,12 +143,12 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
       "key": "CSYN",
       "label": [
         "u_sync_cfg",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 1,
       "col": 0,
-      "row_name": "u_sync_cfg (m_vlsit_sync)",
+      "row_name": "u_sync_cfg (m_vlsit_afifo_cell_sync)",
       "function": "Synchronizes the quasi-static settings and the clear request toggle to the always-on clock.",
       "source": "Section 4.1"
     },
@@ -382,7 +382,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 }
 ```
 
-*Figure 4-2. Block diagram of m_gpio_aon. Source: `figures/M01_aon_block_diagram.drawio` (draw.io, VLSIT library, drawn by `vlsit_spec_diagram.py`).*
+*Figure 4-2. m_gpio_aon block diagram. Source: `figures/M01_aon_block_diagram.drawio` (draw.io, VLSIT library, drawn by `vlsit_spec_diagram.py`).*
 
 ## 5. Interface
 
@@ -420,6 +420,8 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 |---|---|---|---|
 | PARA_PIN_NUM | 8 | 1 to 32 | Width of the per-pin ports and logic |
 | PARA_DBNC_EN | 1 | 0, 1 | 0 removes Debounce; `o_lvl_aon` is the glitch-filtered level |
+| PARA_DBNC_PINS | 0xFFFFFFFF | 32-bit vector | Pins with a debounce counter (`LPARA_DBNC_PINS` = mask AND the pin mask) |
+| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_pad` and `u_sync_cfg`; filtered-level latency + 1 with 3 |
 | PARA_WAKE_EN | 1 | 0, 1 | 0 removes Wake detector and Clear handshake; `o_wake_sts`, `o_int_wake` and `o_clr_ack_tgl` tied to 0 |
 
 ## 7. FSMs
@@ -472,4 +474,4 @@ All state resets to 0 on RST-AON; `o_vld_aon` stays 0 until the first stable sam
 
 | ID | Item | Owner | Status |
 |---|---|---|---|
-| MOI-01 | Confirm that a 2-flop synchronizer meets the MTBF target at 100 MHz in the target library (DEP-002) | SoC library owner | open |
+| MOI-01 | Confirm that PARA_SYNC_STAGES = 2 meets the MTBF target at 100 MHz in the target library, or select 3 (DEP-002, FEAT-024) | SoC library owner | open |

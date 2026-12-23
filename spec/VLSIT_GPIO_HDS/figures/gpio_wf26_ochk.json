@@ -1,0 +1,50 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p..............."
+  },
+  {
+   "name": "w_ochk_tick",
+   "wave": "1..............."
+  },
+  {
+   "name": "o_pad_out[0]",
+   "wave": "0...1..0..1....."
+  },
+  {
+   "name": "w_pad_sync[0]",
+   "wave": "0..............."
+  },
+  {
+   "name": "reg_ochk_cnt[0]",
+   "wave": "=....===...===..",
+   "data": [
+    "0",
+    "1",
+    "2",
+    "0",
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  {
+   "name": "gpio_ochk_sts.p0",
+   "wave": "0.............1."
+  },
+  {
+   "name": "gpio_sraw.ochk",
+   "wave": "0.............1."
+  }
+ ],
+ "head": {
+  "text": "WF-026 Loopback mismatch with restart on a change"
+ },
+ "foot": {
+  "text": "presc = 0, len = 3: pad stuck low; each change of o_pad_out restarts the count"
+ },
+ "config": {
+  "hscale": 2
+ }
+}
