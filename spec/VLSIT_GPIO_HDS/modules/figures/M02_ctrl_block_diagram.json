@@ -44,12 +44,12 @@
       "key": "LSYN",
       "label": [
         "u_sync_lvl",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 0,
       "col": 0,
-      "row_name": "u_sync_lvl (m_vlsit_sync)",
+      "row_name": "u_sync_lvl (m_vlsit_afifo_cell_sync)",
       "function": "Synchronizes the filtered levels, the valid flag, the wake status and the clear acknowledge toggle from the always-on clock.",
       "source": "Section 4.1"
     },
@@ -140,12 +140,12 @@
       "key": "RSYN",
       "label": [
         "u_sync_rb",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 2,
       "col": 0,
-      "row_name": "u_sync_rb (m_vlsit_sync)",
+      "row_name": "u_sync_rb (m_vlsit_afifo_cell_sync)",
       "function": "Two-flop synchronizer per pin from the pad to the register clock for readback.",
       "source": "Section 4.1"
     },
@@ -173,7 +173,7 @@
       "row": 2,
       "col": 2,
       "row_name": "Output and lock (function)",
-      "function": "Merges set, clear, toggle and masked writes into the output data, runs the lock key sequence and drives the pad outputs with open-drain and lock applied.",
+      "function": "Builds the GPIO pad values, applies the boot load and the lock, and passes the lock-filtered pad selection and safe settings to u_pad.",
       "source": "Section 4.1",
       "block_type": "function"
     }
@@ -345,7 +345,7 @@
       "pos": 0,
       "text": [
         "PADO",
-        "o_pad_*"
+        "o_gpio_*, o_safe_*"
       ]
     }
   ],
@@ -409,10 +409,10 @@
     },
     {
       "id": "PADO",
-      "name": "Pad outputs",
+      "name": "GPIO pad values and safety links",
       "category": "custom",
-      "active": "u_ctrl -> pad ring",
-      "signals": "o_pad_out, o_pad_oe"
+      "active": "u_ctrl <-> u_pad",
+      "signals": "u_ctrl -> u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_pad_sync, o_cfg_upd; u_pad -> u_ctrl: i_safe_evt, i_ochk_evt, i_cfg_err_evt; top -> u_ctrl: i_par_err_evt"
     },
     {
       "id": "LV",
@@ -479,10 +479,10 @@
     },
     {
       "id": "LKV",
-      "name": "Lock violation",
+      "name": "Lock violation and safety events",
       "category": "custom",
       "active": "Output and lock -> Interrupts",
-      "signals": "w_lck_viol"
+      "signals": "w_lck_viol, w_safety_evt"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",

@@ -1,0 +1,53 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p..........."
+  },
+  {
+   "name": "gpio_cchk_ctrl.en",
+   "wave": "1..........."
+  },
+  {
+   "name": "w_oe_we",
+   "wave": "0...10......"
+  },
+  {
+   "name": "gpio_oe.oe",
+   "wave": "=....=......",
+   "data": [
+    "0x00",
+    "0x01"
+   ]
+  },
+  {
+   "name": "w_in_win[0]",
+   "wave": "0....1..0..."
+  },
+  {
+   "name": "w_par_oe",
+   "wave": "0....1......"
+  },
+  {
+   "name": "reg_par_oe",
+   "wave": "0.....1..01."
+  },
+  {
+   "name": "gpio_cchk_ctrl.inj",
+   "wave": "0.......1..."
+  },
+  {
+   "name": "gpio_sraw.cfg_err",
+   "wave": "0..........1"
+  }
+ ],
+ "head": {
+  "text": "WF-028 Configuration check: legal write, then injection"
+ },
+ "foot": {
+  "text": "The stored parity tracks during the update window; the injection makes the parity differ and sets cfg_err; the stored parity then reloads (DEC-016)"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

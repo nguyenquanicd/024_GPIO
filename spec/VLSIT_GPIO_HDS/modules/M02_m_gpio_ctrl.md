@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_ctrl"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft1"
+revision: "2.0-draft2"
 ---
 
 # M02. m_gpio_ctrl module specification
@@ -15,7 +15,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Module | `m_gpio_ctrl` |
 | Parent and instance names | `m_gpio_top` / `u_ctrl` |
 | Purpose | All register-clock pin logic: readback, event detection, pin and system interrupts, output drive with open-drain and lock, edge counters, pattern match, event outputs, wake clear request, output DMA and pin DMA control |
-| TOP requirements implemented | REQ-FUNC-001 to REQ-FUNC-004, REQ-FUNC-006 to REQ-FUNC-011, REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-018 to REQ-FUNC-020, REQ-IF-004, REQ-IF-005, REQ-RESET-002 |
+| TOP requirements implemented | REQ-FUNC-001 to REQ-FUNC-004, REQ-FUNC-006 to REQ-FUNC-011, REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-018 to REQ-FUNC-020, REQ-PARAM-004 (interrupt and counter pins), REQ-PARAM-005, REQ-PARAM-006, REQ-IF-004, REQ-IF-005, REQ-RESET-002 |
 | Clock and reset domains | CLK-APB with RST-APB; inputs from CLK-AON are synchronized by `u_sync_lvl` (CDC-003, CDC-006) and pads by `u_sync_rb` (CDC-001) |
 
 ## 2. Features
@@ -32,23 +32,28 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MF-08 | Event outputs | PARA_EVT_EN = 1 | REQ-FUNC-014 |
 | MF-09 | Output DMA and pin DMA control | PARA_DOUT_EN = 1, PARA_PDMA_NUM >= 1 | REQ-FUNC-018, REQ-FUNC-019 |
 | MF-10 | Wake clear request | PARA_WAKE_EN = 1 | REQ-FUNC-013 |
+| MF-11 | Boot load of the pad configuration fields | Always (values from the boot parameters) | REQ-PARAM-005 |
+| MF-12 | Lock-filtered pad selection and safe settings to `m_gpio_pad` | Always | REQ-FUNC-020, REQ-FUNC-021, REQ-FUNC-023 |
+| MF-13 | System events of the safety mechanisms | PARA_SAFE_EN, PARA_OCHK_EN, PARA_APB_PAR_EN, PARA_CFG_CHK_EN | REQ-FUNC-024 to REQ-FUNC-026, REQ-IF-006 |
 
 ## 3. Functions
 
 | Function ID | Function | Trigger | Observable result | Latency (cycles) | Requirement |
 |---|---|---|---|---|---|
-| MFN-01 | Drive pins | Field change of `gpio_oe`, `gpio_out`, `gpio_od` | `o_pad_out`, `o_pad_oe` | 1 | REQ-FUNC-001, REQ-FUNC-003 |
+| MFN-01 | Drive GPIO pad values | Field change of `gpio_oe`, `gpio_out`, `gpio_od` | `o_gpio_out`, `o_gpio_oe` (to `m_gpio_pad`) | 1 | REQ-FUNC-001, REQ-FUNC-003 |
 | MFN-02 | Atomic and masked output update | Write event of `gpio_out_set`, `_clr`, `_tgl`, `gpio_dout_data` | `gpio_out` loaded | 1 after the event | REQ-FUNC-002 |
 | MFN-03 | Readback | Pad change | `gpio_in` | 3 or 1 | REQ-FUNC-004 |
 | MFN-04 | Pin interrupt | Pin event with detect enable, or injection edge | Raw bit, status, `o_int_pin`, `o_int_gpio` | 1 to raw, +1 to outputs | REQ-FUNC-006 to REQ-FUNC-009 |
 | MFN-05 | System interrupt | Capture, match, lock or missed-trigger event | `gpio_sraw` bit, `o_int_sys` | 1, +1 | REQ-FUNC-010 |
-| MFN-06 | Count edges | Selected edge with counter enabled | `gpio_edge_cnt_i` + 1 | 1 | REQ-FUNC-011 |
-| MFN-07 | Event output | Pin event with event enable | `o_evt_pin` pulse | 1 | REQ-FUNC-014 |
+| MFN-06 | Count edges | Selected edge with counter enabled | `gpio_ecnt_i` + 1 | 1 | REQ-FUNC-011 |
+| MFN-07 | Event output | Selected edge, or a level trigger becoming active, with event enable | `o_evt_pin` pulse | 1 | REQ-FUNC-014 |
 | MFN-08 | Pattern match | Match condition becomes true | `gpio_pm_sts`, `gpio_sraw.pm0` or `pm1` | 1 | REQ-FUNC-015 |
 | MFN-09 | Output DMA | Free-running or `i_dout_trig` | `o_dma_out_req`; data applied by MFN-02 | 1 | REQ-FUNC-018 |
-| MFN-10 | Pin DMA | Selected edge of the selected pin | `o_dma_pin_req` | 1 | REQ-FUNC-019 |
+| MFN-10 | Pin DMA | Selected edge of the selected pin | `o_dma_pin_req` | 2 | REQ-FUNC-019 |
 | MFN-11 | Lock | Key write then lock-set write | `gpio_lock_sts`; locked bits restored and pads unchanged on violation | 1 | REQ-FUNC-020 |
 | MFN-12 | Wake clear request | Write event of `gpio_wake_clr` | Request toggle with mask | 1 | REQ-FUNC-013 |
+| MFN-13 | Boot load | First cycle after RST-APB release (`reg_boot_pend` = 1) | `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1` loaded with the boot values; pads unchanged | 1 | REQ-PARAM-005 |
+| MFN-14 | Safety events | `i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt` | `gpio_sraw.safe`, `.ochk`, `.par_err`, `.cfg_err` | 1 | REQ-FUNC-024 to REQ-FUNC-026, REQ-IF-006 |
 
 ## 4. Architecture
 
@@ -56,22 +61,22 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_lvl | instance (`m_vlsit_sync`) | Synchronizes the filtered levels, valid flag, wake status and clear acknowledge from CLK-AON | 2 flops per bit | `i_lvl_aon`, `i_vld_aon`, `i_wake_sts`, `i_clr_ack_tgl` | Event detect, Wake clear |
-| Event detect | function | Keeps the previous synchronized level; while valid, forms rising, falling, both-edge and level events per the trigger type; the first valid cycle loads the previous level without an event; drives `o_evt_pin` (registered) for enabled pins | `reg_lvl_d` (PARA_PIN_NUM), `reg_evt_pin` (PARA_PIN_NUM) | u_sync_lvl, trigger fields | Interrupts, Count and match, DMA control, `o_evt_pin` |
-| Interrupts | function | Pin raw set from detected events (detect enable) and injection rising edges; status = raw AND enable; registered `o_int_pin` and OR into `o_int_gpio`; system raw set from capture, match, lock and missed-trigger events and injection, `o_int_sys` | `reg_inj_d` (32 + 8), `reg_int_pin` (PARA_PIN_NUM), `reg_int_sys` (1) | Event detect, Count and match, DMA control, Output and lock, `i_cap_ovf`, `i_cap_err` | u_csr hardware loads, `o_int_*` |
+| u_sync_lvl | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the filtered levels, valid flag, wake status and clear acknowledge from CLK-AON | PARA_SYNC_STAGES flops per bit | `i_lvl_aon`, `i_vld_aon`, `i_wake_sts`, `i_clr_ack_tgl` | Event detect, Wake clear |
+| Event detect | function | Keeps the previous synchronized level; while valid, forms rising, falling, both-edge and level events per the trigger type; the first valid cycle loads the previous level without an event; drives `o_evt_pin` (registered) for enabled pins, with one pulse per edge or level activation (DEC-025); pins outside `LPARA_IRQ_PINS` give no interrupt event | `reg_lvl_d` (PARA_PIN_NUM), `reg_lvl_evt_d` (PARA_PIN_NUM), `reg_evt_pin` (PARA_PIN_NUM) | u_sync_lvl, trigger fields | Interrupts, Count and match, DMA control, `o_evt_pin` |
+| Interrupts | function | Pin raw set from detected events (detect enable) and injection rising edges; status = raw AND enable; registered `o_int_pin` and OR into `o_int_gpio`; system raw set from capture, match, lock, missed-trigger and safety events (`i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt`) and injection, limited to the bits of present options by `LPARA_SYS_PRES` (DEC-026), `o_int_sys`; raw, injection and `o_int_pin` logic exist only for pins of `LPARA_IRQ_PINS` | `reg_inj_d` (32 + 12), `reg_int_pin` (PARA_PIN_NUM), `reg_int_sys` (1) | Event detect, Count and match, DMA control, Output and lock, `i_cap_ovf`, `i_cap_err` | u_csr hardware loads, `o_int_*` |
 | Wake clear | function | On a write event of `gpio_wake_clr` with no request in flight, stores the mask and toggles the request; the next request waits for the acknowledge toggle | `reg_clr_mask` (PARA_PIN_NUM), `reg_req_tgl` (1) | u_sync_lvl, write events | `o_clr_req_tgl`, `o_clr_mask` |
-| Count and match | function | Per-pin 32-bit increment loaded into `gpio_edge_cnt_i`; per unit, masked compare with AND or OR and a registered match with rising-edge event | `reg_pm_match` (PARA_PM_NUM) | Event detect, count and pattern fields | u_csr hardware loads and status, Interrupts |
+| Count and match | function | Per-pin 32-bit increment loaded into `gpio_ecnt_i` for pins of `LPARA_CNT_PINS` only (other counters get no load enable); per unit, masked compare with AND or OR and a registered match with rising-edge event | `reg_pm_match` (PARA_PM_NUM) | Event detect, count and pattern fields | u_csr hardware loads and status, Interrupts |
 | DMA control | function | Output DMA pending flag (free running or per trigger) and pin DMA pending flags from the selected pin edge; flags a trigger or edge that finds the flag set | `reg_dout_pend` (1), `reg_pd_pend` (PARA_PDMA_NUM) | Event detect, `i_dout_trig`, DMA fields, u_hs_dma | u_hs_dma, Interrupts |
 | u_hs_dma | instance (`m_gpio_hs`) | Four-phase requesters: output DMA and pin DMA channels (generate loop) | FSM hs per instance | DMA control, acknowledges | requests, DMA control |
-| u_sync_rb | instance (`m_vlsit_sync`) | Two-flop synchronizer of `i_pad_in` for readback | 2 x PARA_PIN_NUM flops | `i_pad_in` | Readback |
-| Readback | function | Per pin selects the synchronized or the directly registered pad sample and registers `gpio_in` | `reg_pad_dir` (PARA_PIN_NUM), `reg_in` (PARA_PIN_NUM) | u_sync_rb, `i_pad_in`, `gpio_sync_en` | u_csr `gpio_in`, `o_in_apb` |
-| Output and lock | function | Merges set, clear, toggle and masked data write events into a `gpio_out` hardware load; FSM lock with locked-pin and locked-value registers; reloads `gpio_oe` and `gpio_od` when a write changes a locked bit; drives `o_pad_out` = out AND NOT od and `o_pad_oe` = oe_eff AND NOT (od_eff AND out) from registers | `reg_lock_st` (1), `reg_lock_pin`, `reg_lock_oe`, `reg_lock_od` (PARA_PIN_NUM each), `reg_pad_out`, `reg_pad_oe` (PARA_PIN_NUM each) | write events, output fields | u_csr hardware loads, `o_pad_*`, Interrupts |
+| u_sync_rb | instance (`m_vlsit_afifo_cell_sync`) | Synchronizer of `i_pad_in` for readback and the loopback check, PARA_SYNC_STAGES flops | PARA_SYNC_STAGES x PARA_PIN_NUM flops | `i_pad_in` | Readback, `o_pad_sync` |
+| Readback | function | Per pin `reg_in` takes the synchronized sample (`gpio_sync_en` = 1) or the pad level directly (`gpio_sync_en` = 0, one flop, lowest latency, DEC-019) | `reg_in` (PARA_PIN_NUM) | u_sync_rb, `i_pad_in`, `gpio_sync_en` | u_csr `gpio_in`, `o_in_apb` |
+| Output and lock | function | Merges set, clear, toggle and masked data write events into a `gpio_out` hardware load; one-shot `reg_boot_pend` (reset 1) loads the boot values into `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0` and `gpio_alt_sel1` in the first cycle after reset (MFN-13); FSM lock with locked-pin and locked-value registers for `gpio_oe`, `gpio_od`, the pad selection and the three safe settings; reloads a locked field one cycle after a write changes it and drives the lock-filtered values (`o_alt_sel_nxt`, `o_safe_en`, `o_safe_oe`, `o_safe_val`) so the pads never see the undone value; GPIO pad flops `reg_pad_out` = out AND NOT od, `reg_pad_oe` = oe_eff AND NOT (od_eff AND out), reset to the boot values; `o_cfg_upd` per protected register = its write event OR hardware load | `reg_boot_pend` (1), `reg_lock_st` (1), `reg_lock_pin`, `reg_lock_oe`, `reg_lock_od`, `reg_lock_safe_en`, `reg_lock_safe_oe`, `reg_lock_safe_val` (PARA_PIN_NUM each), `reg_lock_alt` (2 x PARA_PIN_NUM), `reg_pad_out`, `reg_pad_oe` (PARA_PIN_NUM each) | write events, output, selection and safe fields | u_csr hardware loads, `o_gpio_*`, `o_alt_sel_nxt`, `o_safe_*`, `o_cfg_upd`, Interrupts |
 
 Priority: a hardware set of a raw bit wins over a same-cycle software clear (one field per pin, DEC-007); a counter increment wins over a same-cycle clear (WF-009). Write events are decoded from `i_reg_wr_en` and `i_reg_wr_addr`; the FSM lock leaves ENUM_ST_LOCK_ARMED on any read or write event.
 
 ### 4.2 Block diagram
 
-![Block diagram of m_gpio_ctrl](figures/M02_ctrl_block_diagram.svg)
+![m_gpio_ctrl block diagram](figures/M02_ctrl_block_diagram.svg)
 
 ```json
 {
@@ -120,12 +125,12 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "key": "LSYN",
       "label": [
         "u_sync_lvl",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 0,
       "col": 0,
-      "row_name": "u_sync_lvl (m_vlsit_sync)",
+      "row_name": "u_sync_lvl (m_vlsit_afifo_cell_sync)",
       "function": "Synchronizes the filtered levels, the valid flag, the wake status and the clear acknowledge toggle from the always-on clock.",
       "source": "Section 4.1"
     },
@@ -216,12 +221,12 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "key": "RSYN",
       "label": [
         "u_sync_rb",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 2,
       "col": 0,
-      "row_name": "u_sync_rb (m_vlsit_sync)",
+      "row_name": "u_sync_rb (m_vlsit_afifo_cell_sync)",
       "function": "Two-flop synchronizer per pin from the pad to the register clock for readback.",
       "source": "Section 4.1"
     },
@@ -249,7 +254,7 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "row": 2,
       "col": 2,
       "row_name": "Output and lock (function)",
-      "function": "Merges set, clear, toggle and masked writes into the output data, runs the lock key sequence and drives the pad outputs with open-drain and lock applied.",
+      "function": "Builds the GPIO pad values, applies the boot load and the lock, and passes the lock-filtered pad selection and safe settings to u_pad.",
       "source": "Section 4.1",
       "block_type": "function"
     }
@@ -421,7 +426,7 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "pos": 0,
       "text": [
         "PADO",
-        "o_pad_*"
+        "o_gpio_*, o_safe_*"
       ]
     }
   ],
@@ -485,10 +490,10 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
     },
     {
       "id": "PADO",
-      "name": "Pad outputs",
+      "name": "GPIO pad values and safety links",
       "category": "custom",
-      "active": "u_ctrl -> pad ring",
-      "signals": "o_pad_out, o_pad_oe"
+      "active": "u_ctrl <-> u_pad",
+      "signals": "u_ctrl -> u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_pad_sync, o_cfg_upd; u_pad -> u_ctrl: i_safe_evt, i_ochk_evt, i_cfg_err_evt; top -> u_ctrl: i_par_err_evt"
     },
     {
       "id": "LV",
@@ -555,17 +560,17 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
     },
     {
       "id": "LKV",
-      "name": "Lock violation",
+      "name": "Lock violation and safety events",
       "category": "custom",
       "active": "Output and lock -> Interrupts",
-      "signals": "w_lck_viol"
+      "signals": "w_lck_viol, w_safety_evt"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances."
 }
 ```
 
-*Figure 4-2. Block diagram of m_gpio_ctrl. Source: `figures/M02_ctrl_block_diagram.drawio` (draw.io, VLSIT library, drawn by `vlsit_spec_diagram.py`).*
+*Figure 4-2. m_gpio_ctrl block diagram. Source: `figures/M02_ctrl_block_diagram.drawio` (draw.io, VLSIT library, drawn by `vlsit_spec_diagram.py`).*
 
 ## 5. Interface
 
@@ -587,8 +592,18 @@ The rows after the first block connect the register block; their names are the g
 | o_in_apb | output | PARA_PIN_NUM | level | CLK-APB | 0 | Readback levels | u_cap `i_cap_in` |
 | i_cap_ovf | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Capture overflow | u_cap `o_cap_ovf` |
 | i_cap_err | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Capture strobe error | u_cap `o_cap_err` |
-| o_pad_out | output | PARA_PIN_NUM | level | CLK-APB | 0 | Pad output data | top `o_pad_out` |
-| o_pad_oe | output | PARA_PIN_NUM | level | CLK-APB | 0 | Pad output enable | top `o_pad_oe` |
+| o_gpio_out | output | PARA_PIN_NUM | level | CLK-APB | boot value | GPIO pad data (flop output) | u_pad `i_gpio_out` |
+| o_gpio_oe | output | PARA_PIN_NUM | level | CLK-APB | boot value | GPIO pad enable (flop output) | u_pad `i_gpio_oe` |
+| o_alt_sel_nxt | output | 2 x PARA_PIN_NUM | level | CLK-APB | boot value | Lock-filtered pad selection | u_pad `i_alt_sel_nxt` |
+| o_safe_en | output | PARA_PIN_NUM | level | CLK-APB | 0 | Lock-filtered `gpio_safe_en` | u_pad `i_safe_en` |
+| o_safe_oe | output | PARA_PIN_NUM | level | CLK-APB | 0 | Lock-filtered `gpio_safe_oe` | u_pad `i_safe_oe` |
+| o_safe_val | output | PARA_PIN_NUM | level | CLK-APB | 0 | Lock-filtered `gpio_safe_val` | u_pad `i_safe_val` |
+| o_pad_sync | output | PARA_PIN_NUM | level | CLK-APB | 0 | Synchronized pad levels | u_pad `i_pad_sync` |
+| o_cfg_upd | output | 8 | pulse (1 cycle) | CLK-APB | 0 | Update event per protected register, registered: high in the first cycle the field holds the new value (DEC-017) | u_pad `i_cfg_upd` |
+| i_safe_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Safe request event | u_pad `o_safe_evt` |
+| i_ochk_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Loopback mismatch event | u_pad `o_ochk_evt` |
+| i_cfg_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Configuration error event | u_pad `o_cfg_err_evt` |
+| i_par_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | APB parity error event | top APB parity function block |
 | o_int_gpio | output | 1 | level | CLK-APB | 0 | Combined pin interrupt | top `o_int_gpio` |
 | o_int_pin | output | PARA_PIN_NUM | level | CLK-APB | 0 | Per-pin interrupts | top `o_int_pin` |
 | o_int_sys | output | 1 | level | CLK-APB | 0 | System interrupt | top `o_int_sys` |
@@ -838,6 +853,18 @@ The rows after the first block connect the register block; their names are the g
 | i_gpio_sraw_dout_mis | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sraw_dout_mis` |
 | o_hw_wdata_gpio_sraw_dout_mis | output | 1 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_sraw_dout_mis` |
 | o_hw_we_gpio_sraw_dout_mis | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_sraw_dout_mis` |
+| i_gpio_sraw_safe | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sraw_safe` |
+| o_hw_wdata_gpio_sraw_safe | output | 1 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_sraw_safe` |
+| o_hw_we_gpio_sraw_safe | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_sraw_safe` |
+| i_gpio_sraw_ochk | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sraw_ochk` |
+| o_hw_wdata_gpio_sraw_ochk | output | 1 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_sraw_ochk` |
+| o_hw_we_gpio_sraw_ochk | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_sraw_ochk` |
+| i_gpio_sraw_par_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sraw_par_err` |
+| o_hw_wdata_gpio_sraw_par_err | output | 1 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_sraw_par_err` |
+| o_hw_we_gpio_sraw_par_err | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_sraw_par_err` |
+| i_gpio_sraw_cfg_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sraw_cfg_err` |
+| o_hw_wdata_gpio_sraw_cfg_err | output | 1 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_sraw_cfg_err` |
+| o_hw_we_gpio_sraw_cfg_err | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_sraw_cfg_err` |
 | i_gpio_sen_cap_ovf | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_cap_ovf` |
 | i_gpio_sen_cap_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_cap_err` |
 | i_gpio_sen_pm0 | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_pm0` |
@@ -846,6 +873,10 @@ The rows after the first block connect the register block; their names are the g
 | i_gpio_sen_pd0_miss | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_pd0_miss` |
 | i_gpio_sen_pd1_miss | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_pd1_miss` |
 | i_gpio_sen_dout_mis | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_dout_mis` |
+| i_gpio_sen_safe | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_safe` |
+| i_gpio_sen_ochk | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_ochk` |
+| i_gpio_sen_par_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_par_err` |
+| i_gpio_sen_cfg_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sen_cfg_err` |
 | i_gpio_sinj_cap_ovf | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_cap_ovf` |
 | i_gpio_sinj_cap_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_cap_err` |
 | i_gpio_sinj_pm0 | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_pm0` |
@@ -854,6 +885,10 @@ The rows after the first block connect the register block; their names are the g
 | i_gpio_sinj_pd0_miss | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_pd0_miss` |
 | i_gpio_sinj_pd1_miss | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_pd1_miss` |
 | i_gpio_sinj_dout_mis | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_dout_mis` |
+| i_gpio_sinj_safe | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_safe` |
+| i_gpio_sinj_ochk | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_ochk` |
+| i_gpio_sinj_par_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_par_err` |
+| i_gpio_sinj_cfg_err | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sinj_cfg_err` |
 | o_gpio_ssts_cap_ovf | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_cap_ovf` |
 | o_gpio_ssts_cap_err | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_cap_err` |
 | o_gpio_ssts_pm0 | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_pm0` |
@@ -862,6 +897,10 @@ The rows after the first block connect the register block; their names are the g
 | o_gpio_ssts_pd0_miss | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_pd0_miss` |
 | o_gpio_ssts_pd1_miss | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_pd1_miss` |
 | o_gpio_ssts_dout_mis | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_dout_mis` |
+| o_gpio_ssts_safe | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_safe` |
+| o_gpio_ssts_ochk | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_ochk` |
+| o_gpio_ssts_par_err | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_par_err` |
+| o_gpio_ssts_cfg_err | output | 1 | level | CLK-APB | 0 | Status input of the field | u_csr `i_gpio_ssts_cfg_err` |
 | i_gpio_cnt_en_en | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_cnt_en_en` |
 | i_gpio_cnt_fall_fall | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_cnt_fall_fall` |
 | i_gpio_cnt_both_both | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_cnt_both_both` |
@@ -895,9 +934,114 @@ The rows after the first block connect the register block; their names are the g
 | i_gpio_pdma_ctrl_1_en | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_pdma_ctrl_1_en` |
 | i_gpio_pdma_ctrl_1_fall | input | 1 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_pdma_ctrl_1_fall` |
 | i_gpio_pdma_ctrl_1_pin | input | 5 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_pdma_ctrl_1_pin` |
-| i_gpio_edge_cnt_cnt | input | 32 x PARA_PIN_NUM | static | CLK-APB | 0 | Control field | u_csr `o_gpio_edge_cnt_cnt` |
-| o_hw_wdata_gpio_edge_cnt_cnt | output | 32 x PARA_PIN_NUM | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_edge_cnt_cnt` |
-| o_hw_we_gpio_edge_cnt_cnt | output | PARA_PIN_NUM | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_edge_cnt_cnt` |
+| i_gpio_alt_sel0_p0 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p0` |
+| o_hw_wdata_gpio_alt_sel0_p0 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p0` |
+| o_hw_we_gpio_alt_sel0_p0 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p0` |
+| i_gpio_alt_sel0_p1 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p1` |
+| o_hw_wdata_gpio_alt_sel0_p1 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p1` |
+| o_hw_we_gpio_alt_sel0_p1 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p1` |
+| i_gpio_alt_sel0_p2 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p2` |
+| o_hw_wdata_gpio_alt_sel0_p2 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p2` |
+| o_hw_we_gpio_alt_sel0_p2 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p2` |
+| i_gpio_alt_sel0_p3 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p3` |
+| o_hw_wdata_gpio_alt_sel0_p3 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p3` |
+| o_hw_we_gpio_alt_sel0_p3 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p3` |
+| i_gpio_alt_sel0_p4 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p4` |
+| o_hw_wdata_gpio_alt_sel0_p4 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p4` |
+| o_hw_we_gpio_alt_sel0_p4 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p4` |
+| i_gpio_alt_sel0_p5 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p5` |
+| o_hw_wdata_gpio_alt_sel0_p5 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p5` |
+| o_hw_we_gpio_alt_sel0_p5 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p5` |
+| i_gpio_alt_sel0_p6 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p6` |
+| o_hw_wdata_gpio_alt_sel0_p6 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p6` |
+| o_hw_we_gpio_alt_sel0_p6 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p6` |
+| i_gpio_alt_sel0_p7 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p7` |
+| o_hw_wdata_gpio_alt_sel0_p7 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p7` |
+| o_hw_we_gpio_alt_sel0_p7 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p7` |
+| i_gpio_alt_sel0_p8 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p8` |
+| o_hw_wdata_gpio_alt_sel0_p8 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p8` |
+| o_hw_we_gpio_alt_sel0_p8 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p8` |
+| i_gpio_alt_sel0_p9 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p9` |
+| o_hw_wdata_gpio_alt_sel0_p9 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p9` |
+| o_hw_we_gpio_alt_sel0_p9 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p9` |
+| i_gpio_alt_sel0_p10 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p10` |
+| o_hw_wdata_gpio_alt_sel0_p10 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p10` |
+| o_hw_we_gpio_alt_sel0_p10 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p10` |
+| i_gpio_alt_sel0_p11 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p11` |
+| o_hw_wdata_gpio_alt_sel0_p11 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p11` |
+| o_hw_we_gpio_alt_sel0_p11 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p11` |
+| i_gpio_alt_sel0_p12 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p12` |
+| o_hw_wdata_gpio_alt_sel0_p12 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p12` |
+| o_hw_we_gpio_alt_sel0_p12 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p12` |
+| i_gpio_alt_sel0_p13 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p13` |
+| o_hw_wdata_gpio_alt_sel0_p13 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p13` |
+| o_hw_we_gpio_alt_sel0_p13 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p13` |
+| i_gpio_alt_sel0_p14 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p14` |
+| o_hw_wdata_gpio_alt_sel0_p14 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p14` |
+| o_hw_we_gpio_alt_sel0_p14 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p14` |
+| i_gpio_alt_sel0_p15 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel0_p15` |
+| o_hw_wdata_gpio_alt_sel0_p15 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel0_p15` |
+| o_hw_we_gpio_alt_sel0_p15 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel0_p15` |
+| i_gpio_alt_sel1_p16 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p16` |
+| o_hw_wdata_gpio_alt_sel1_p16 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p16` |
+| o_hw_we_gpio_alt_sel1_p16 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p16` |
+| i_gpio_alt_sel1_p17 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p17` |
+| o_hw_wdata_gpio_alt_sel1_p17 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p17` |
+| o_hw_we_gpio_alt_sel1_p17 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p17` |
+| i_gpio_alt_sel1_p18 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p18` |
+| o_hw_wdata_gpio_alt_sel1_p18 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p18` |
+| o_hw_we_gpio_alt_sel1_p18 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p18` |
+| i_gpio_alt_sel1_p19 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p19` |
+| o_hw_wdata_gpio_alt_sel1_p19 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p19` |
+| o_hw_we_gpio_alt_sel1_p19 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p19` |
+| i_gpio_alt_sel1_p20 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p20` |
+| o_hw_wdata_gpio_alt_sel1_p20 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p20` |
+| o_hw_we_gpio_alt_sel1_p20 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p20` |
+| i_gpio_alt_sel1_p21 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p21` |
+| o_hw_wdata_gpio_alt_sel1_p21 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p21` |
+| o_hw_we_gpio_alt_sel1_p21 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p21` |
+| i_gpio_alt_sel1_p22 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p22` |
+| o_hw_wdata_gpio_alt_sel1_p22 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p22` |
+| o_hw_we_gpio_alt_sel1_p22 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p22` |
+| i_gpio_alt_sel1_p23 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p23` |
+| o_hw_wdata_gpio_alt_sel1_p23 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p23` |
+| o_hw_we_gpio_alt_sel1_p23 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p23` |
+| i_gpio_alt_sel1_p24 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p24` |
+| o_hw_wdata_gpio_alt_sel1_p24 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p24` |
+| o_hw_we_gpio_alt_sel1_p24 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p24` |
+| i_gpio_alt_sel1_p25 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p25` |
+| o_hw_wdata_gpio_alt_sel1_p25 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p25` |
+| o_hw_we_gpio_alt_sel1_p25 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p25` |
+| i_gpio_alt_sel1_p26 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p26` |
+| o_hw_wdata_gpio_alt_sel1_p26 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p26` |
+| o_hw_we_gpio_alt_sel1_p26 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p26` |
+| i_gpio_alt_sel1_p27 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p27` |
+| o_hw_wdata_gpio_alt_sel1_p27 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p27` |
+| o_hw_we_gpio_alt_sel1_p27 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p27` |
+| i_gpio_alt_sel1_p28 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p28` |
+| o_hw_wdata_gpio_alt_sel1_p28 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p28` |
+| o_hw_we_gpio_alt_sel1_p28 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p28` |
+| i_gpio_alt_sel1_p29 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p29` |
+| o_hw_wdata_gpio_alt_sel1_p29 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p29` |
+| o_hw_we_gpio_alt_sel1_p29 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p29` |
+| i_gpio_alt_sel1_p30 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p30` |
+| o_hw_wdata_gpio_alt_sel1_p30 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p30` |
+| o_hw_we_gpio_alt_sel1_p30 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p30` |
+| i_gpio_alt_sel1_p31 | input | 2 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_alt_sel1_p31` |
+| o_hw_wdata_gpio_alt_sel1_p31 | output | 2 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_alt_sel1_p31` |
+| o_hw_we_gpio_alt_sel1_p31 | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_alt_sel1_p31` |
+| i_gpio_safe_en_en | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_safe_en_en` |
+| o_hw_wdata_gpio_safe_en_en | output | 32 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_safe_en_en` |
+| o_hw_we_gpio_safe_en_en | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_safe_en_en` |
+| i_gpio_safe_oe_oe | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_safe_oe_oe` |
+| o_hw_wdata_gpio_safe_oe_oe | output | 32 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_safe_oe_oe` |
+| o_hw_we_gpio_safe_oe_oe | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_safe_oe_oe` |
+| i_gpio_safe_val_val | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_safe_val_val` |
+| o_hw_wdata_gpio_safe_val_val | output | 32 | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_safe_val_val` |
+| o_hw_we_gpio_safe_val_val | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_safe_val_val` |
+| i_gpio_ecnt_cnt | input | 32 x PARA_PIN_NUM | static | CLK-APB | 0 | Control field | u_csr `o_gpio_ecnt_cnt` |
+| o_hw_wdata_gpio_ecnt_cnt | output | 32 x PARA_PIN_NUM | data (valid with the load enable) | CLK-APB | 0 | Hardware load value of the field | u_csr `i_hw_wdata_gpio_ecnt_cnt` |
+| o_hw_we_gpio_ecnt_cnt | output | PARA_PIN_NUM | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_ecnt_cnt` |
 
 ### 5.2 Interface groups and protocol
 
@@ -919,6 +1063,14 @@ The rows after the first block connect the register block; their names are the g
 | PARA_LOCK_EN | 1 | 0, 1 | 0 removes FSM lock and the lock registers |
 | PARA_WAKE_EN | 1 | 0, 1 | 0 removes Wake clear |
 | PARA_CAP_EN | 1 | 0, 1 | 0 ties the capture event inputs to 0 |
+| PARA_IRQ_PINS | 0xFFFFFFFF | 32-bit vector | Pins with interrupt logic (`LPARA_IRQ_PINS`) |
+| PARA_CNT_PINS | 0xFFFFFFFF | 32-bit vector | Pins with counter incrementers (`LPARA_CNT_PINS`) |
+| PARA_OE_BOOT, PARA_OUT_BOOT, PARA_OD_BOOT | 0 | 32-bit vectors | Reset values of the GPIO pad flops and boot load values |
+| PARA_ALT_BOOT_LO, PARA_ALT_BOOT_HI | 0 | 32-bit vectors | Boot load values of `gpio_alt_sel0`, `gpio_alt_sel1` |
+| PARA_ALT_NUM | 2 | 0 to 2 | 0 removes the lock copy of the pad selection |
+| PARA_SAFE_EN | 1 | 0, 1 | 0 removes the lock copies of the safe settings; safe event input ignored |
+| PARA_OCHK_EN, PARA_APB_PAR_EN, PARA_CFG_CHK_EN | 1 | 0, 1 | 0 keeps the `ochk`, `par_err` or `cfg_err` bit of `gpio_sraw` at 0, also for an injection |
+| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_lvl` and `u_sync_rb`; readback and event latency + 1 with 3 |
 
 ## 7. FSMs
 
@@ -960,7 +1112,7 @@ FSM lock, specified in TOP section 10.1:
 | gpio_irq_raw.p0 to p31, gpio_irq_en, gpio_irq_inj, gpio_irq_sts | w1c, rw, rw, ro | Pin interrupts |
 | gpio_det_en.det, gpio_int_lvl.lvl, gpio_int_pol.pol, gpio_int_both.both | rw | Trigger type and detection |
 | gpio_sraw, gpio_sen, gpio_sinj, gpio_ssts (all fields) | w1c, rw, rw, ro | System interrupts |
-| gpio_cnt_en.en, gpio_cnt_fall.fall, gpio_cnt_both.both, gpio_edge_cnt_i.cnt | rw, w1c | Edge counters |
+| gpio_cnt_en.en, gpio_cnt_fall.fall, gpio_cnt_both.both, gpio_ecnt_i.cnt | rw, w1c | Edge counters |
 | gpio_evt_en.en | rw | Event outputs |
 | gpio_pm_mask_K, gpio_pm_val_K, gpio_pm_ctrl_K, gpio_pm_sts | rw, ro | Pattern match |
 | gpio_lock_key.key, gpio_lock_set.pin, gpio_lock_sts.pin | wo, wo, ro | Lock |
@@ -986,10 +1138,12 @@ Reset clears every register of this module; event detection waits for the synchr
 | MFN-01 to MFN-03 | simulation and formal | SVA-002 open-drain; random atomic writes against a model |
 | MFN-04, MFN-05 | simulation | Five trigger types x detect enable x mask x injection (COV-001, COV-002) |
 | MFN-06 to MFN-10 | simulation | WF-009 to WF-016 scenarios with random timing |
-| MFN-11 | formal | SVA-003: locked `o_pad_oe` never changes |
+| MFN-11 | formal | SVA-003: locked `o_gpio_oe`, `o_alt_sel_nxt` and `o_safe_*` never change |
+| MFN-13 | simulation | TEST-021: boot load with CFG-SAFE16 |
+| MFN-14 | simulation | TEST-023 to TEST-026: one system event per safety source |
 
 ## 13. Open items
 
 | ID | Item | Owner | Status |
 |---|---|---|---|
-| MOI-01 | Confirm the cycle of `o_reg_wr_en` against the generated CSR (ASM-003) before RTL | RTL designer | open |
+| MOI-01 | Confirm the cycle of `o_reg_wr_en` against the generated CSR (ASM-003) before RTL | RTL designer | closed 2026-12-23: confirmed from the generated RTL, see ASM-003 of the TOP file |

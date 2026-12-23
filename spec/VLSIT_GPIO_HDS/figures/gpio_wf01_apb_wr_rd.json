@@ -53,7 +53,7 @@
    "Design",
    {
     "name": "gpio_oe.oe",
-    "wave": "=...=....",
+    "wave": "=..=.....",
     "data": [
      "0x00",
      "0x0F"
@@ -61,7 +61,7 @@
    },
    {
     "name": "o_pad_oe[3:0]",
-    "wave": "=....=...",
+    "wave": "=...=....",
     "data": [
      "0x0",
      "0xF"
@@ -73,7 +73,7 @@
   "text": "WF-001 APB write and read of gpio_oe"
  },
  "foot": {
-  "text": "One wait state per transfer; the field changes after the write edge, o_pad_oe one cycle later"
+  "text": "One wait state per transfer; the field shows the new value in the PREADY cycle, o_pad_oe one cycle later"
  },
  "config": {
   "hscale": 2

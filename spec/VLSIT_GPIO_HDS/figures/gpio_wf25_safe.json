@@ -1,0 +1,49 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p...l......p...."
+  },
+  {
+   "name": "i_safe_req",
+   "wave": "0.....1......0.."
+  },
+  {
+   "name": "gpio_safe_en.en[0]",
+   "wave": "1..............."
+  },
+  {
+   "name": "gpio_out[0]",
+   "wave": "1..............."
+  },
+  {
+   "name": "o_pad_out[0]",
+   "wave": "1.....0........."
+  },
+  {
+   "name": "o_pad_oe[0]",
+   "wave": "1..............."
+  },
+  {
+   "name": "w_safe_sync",
+   "wave": "0...........1..0"
+  },
+  {
+   "name": "gpio_safe_sts.hold",
+   "wave": "0............1.."
+  },
+  {
+   "name": "gpio_sraw.safe",
+   "wave": "0............1.."
+  }
+ ],
+ "head": {
+  "text": "WF-025 Safe request while the APB clock is stopped"
+ },
+ "foot": {
+  "text": "Safe level 0 on pin 0 without a clock; latch = 1 keeps it after i_safe_req ends"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

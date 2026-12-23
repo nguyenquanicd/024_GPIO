@@ -1,0 +1,79 @@
+// ============================================================================
+// Testcase t_reset_events  (TC-14)
+// ----------------------------------------------------------------------------
+// | Field | Content |
+// |---|---|
+// | Test ID, priority, objective | TC-14, P1. Reset behavior of both domains with pads held high: no false event before the AON level is valid, AON-only and APB-only resets with the other domain running, first access timing, and quiet interrupt outputs through reset. Target defects: event from the reset level, state lost in the domain that was not reset, wake status cleared by APB reset, interrupt glitch at release, first access refused. |
+// | Specification trace and setup | TEST-015, REQ-RESET-001, REQ-RESET-002, 7.3, 11.2.2, M02 event detect ("first valid cycle loads the previous level without an event"), REQ-FUNC-013 (wake status cleared only by gpio_wake_clr or AON reset). All configurations. |
+// | Software / transaction sequence | Pads high; both resets; read raw; program both-edge triggers, irq_en, evt_en and gpio_oe; AON-only reset with pads high; read; wake on pin 0 then APB-only reset; read wake status; manual APB reset with a gpio_version read 4 cycles after release. |
+// | Verification method | APB reads; monitor of o_int_gpio/o_int_pin/o_evt_pin over each reset window; INV-001. |
+// | Check inventory | C1 after both resets with pads high gpio_irq_raw = 0 and no o_int_pin/o_evt_pin activity (REQ-RESET-002, M02 event detect). C2 AON-only reset with pads high gives no event although both edges are enabled (REQ-RESET-002). C3 APB registers keep their values through an AON-only reset (REQ-RESET-001: domain reset). C4 gpio_wake_sts and o_int_wake survive an APB-only reset (REQ-FUNC-013). C5 APB-only reset returns the APB registers to their reset values (REQ-RESET-001). C6 the first APB access 4 cycles after APB reset release (4 + 2 in the metastable branch, whose reset synchronizer model adds 0 to 2 cycles) completes with OKAY and correct data (7.3). C7 o_int_gpio stays 0 through every reset window (REQ-RESET-002, INV-001). |
+// | Replay and evidence | python scripts/run_tb.py run --test t_reset_events --cfg CFG-FULL --branch metastable --seed 1 |
+// ============================================================================
+integer rst_gpio_hi = 0;
+reg     rst_mon = 1'b0;
+always @(posedge clk_apb) if (rst_mon && (int_gpio === 1'b1 || int_pin32 !== 32'h0 || evt_pin32 !== 32'h0)) rst_gpio_hi = rst_gpio_hi + 1;
+
+task automatic t_reset_events;
+  integer k;
+  reg [31:0] v;
+  reg e;
+  begin
+    ck_decl("C1"); ck_decl("C2"); ck_decl("C3"); ck_decl("C4"); ck_decl("C5"); ck_decl("C6"); ck_decl("C7");
+    for (k = 0; k < N; k = k + 1) pad_set(k, 1'b1);
+    rst_mon = 1'b1; rst_gpio_hi = 0;
+    test_begin("t_reset_events");
+    if (fault_is("F14_int_gpio_glitch")) begin f_gpio_m = 1'b1; f_gpio_v = 1'b1; cyc_n(2); f_gpio_m = 1'b0; end
+    cyc_n(20);
+    rd(A_GPIO_IRQ_RAW, v);
+    ck("C1", v === 32'h0 && rst_gpio_hi == 0, $sformatf("after both resets with pads high: raw 0x%08h, %0d cycles of interrupt/event activity", v, rst_gpio_hi));
+    ck("C7", rst_gpio_hi == 0, $sformatf("o_int_gpio/o_int_pin/o_evt_pin active for %0d cycles around reset", rst_gpio_hi));
+    // program and AON-only reset
+    rst_mon = 1'b0;
+    wr(A_GPIO_INT_BOTH, 32'hFFFF_FFFF); wr(A_GPIO_IRQ_EN, 32'hFFFF_FFFF); wr(A_GPIO_EVT_EN, 32'hFFFF_FFFF);
+    wr(A_GPIO_OE, 32'h0); wr(A_GPIO_OUT, 32'h0000_00A5 & PINMASK);
+    wr(A_GPIO_IRQ_RAW, 32'hFFFF_FFFF);
+    cyc_n(5);
+    rst_mon = 1'b1; rst_gpio_hi = 0;
+    reset_dut(1'b0, 1'b1);
+    cyc_n(20);
+    rd(A_GPIO_IRQ_RAW, v);
+    ck("C2", v === 32'h0 && rst_gpio_hi == 0, $sformatf("AON-only reset with pads high: raw 0x%08h, %0d active cycles", v, rst_gpio_hi));
+    ck("C7", rst_gpio_hi == 0, $sformatf("interrupt/event outputs active for %0d cycles around the AON reset", rst_gpio_hi));
+    rst_mon = 1'b0;
+    rd_ck("C3", A_GPIO_OUT, 32'hFFFF_FFFF, 32'h0000_00A5 & PINMASK, "gpio_out after an AON-only reset");
+    rd_ck("C3", A_GPIO_INT_BOTH, 32'hFFFF_FFFF, 32'hFFFF_FFFF, "gpio_int_both after an AON-only reset");
+    // wake status through an APB-only reset
+    if (P_WAKE_EN != 0) begin
+      pad_set(0, 1'b0); settle;
+      wr(A_GPIO_WAKE_CLR, 32'hFFFF_FFFF); cyc_n(30);
+      wr(A_GPIO_WAKE_EN, 32'h1);
+      pad_set(0, 1'b1); settle; cyc_n(5);
+    end
+    reset_dut(1'b1, 1'b0);
+    if (P_WAKE_EN != 0) begin
+      rd(A_GPIO_WAKE_STS, v);
+      ck("C4", v[0] === 1'b1 && int_wake === 1'b1, $sformatf("after an APB-only reset: gpio_wake_sts 0x%08h, o_int_wake %b", v, int_wake));
+      wr(A_GPIO_WAKE_CLR, 32'h1); cyc_n(30);
+    end else ck("C4", int_wake === 1'b0, "wake absent: o_int_wake high");
+    rd_ck("C5", A_GPIO_OUT, 32'hFFFF_FFFF, P_OUT_BOOT & PINMASK, "gpio_out after an APB-only reset");
+    rd_ck("C5", A_GPIO_INT_BOTH, 32'hFFFF_FFFF, 32'h0, "gpio_int_both after an APB-only reset");
+    rd_ck("C5", A_GPIO_SYNC_EN, 32'hFFFF_FFFF, 32'hFFFF_FFFF, "gpio_sync_en after an APB-only reset");
+    // first access 4 cycles after release
+    rst_mon = 1'b1; rst_gpio_hi = 0;
+    tb_ready = 1'b0;
+    @(posedge clk_apb); #0.3; rst_n_apb = 1'b0; model_reset;
+    cyc_n(5);
+    #0.3; rst_n_apb = 1'b1; chg_cyc = cyc;
+    // metastable branch: the reset synchronizer model adds 0..2 cycles on release
+    repeat (3 + msync_extra) @(posedge clk_apb);
+    apb_idle_min = 0; apb_idle_max = 0;
+    apb_xfer(1'b0, A_GPIO_VERSION, 32'h0, 4'h0, 3'b000, 10'h0, v, e);
+    apb_idle_max = 2;
+    ck("C6", e === 1'b0 && v === 32'h0002_0000, $sformatf("access starting 4 cycles after release: err %b data 0x%08h", e, v));
+    tb_ready = 1'b1;
+    cyc_n(20);
+    ck("C7", rst_gpio_hi == 0, $sformatf("interrupt/event outputs active for %0d cycles around the APB reset", rst_gpio_hi));
+    rst_mon = 1'b0;
+  end
+endtask

@@ -1,0 +1,85 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..0....."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.0....."
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1..x....."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..x.....",
+    "data": [
+     "0x130"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=..x.....",
+    "data": [
+     "0x0"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..10....."
+   }
+  ],
+  {
+   "name": "gpio_lock_sts.pin[0]",
+   "wave": "1........."
+  },
+  {
+   "name": "gpio_alt_sel0.p0",
+   "wave": "=..==.....",
+   "data": [
+    "1",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "name": "w_lock_we",
+   "wave": "0..10....."
+  },
+  {
+   "name": "o_alt_sel_nxt[1:0]",
+   "wave": "=.........",
+   "data": [
+    "1"
+   ]
+  },
+  {
+   "name": "reg_alt_sel[0]",
+   "wave": "=.........",
+   "data": [
+    "1"
+   ]
+  },
+  {
+   "name": "gpio_sraw.lck_viol",
+   "wave": "0...1....."
+  }
+ ],
+ "head": {
+  "text": "WF-030 Write of a locked pad selection"
+ },
+ "foot": {
+  "text": "The field changes for one cycle and is restored; the lock-filtered selection and the pad never change"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

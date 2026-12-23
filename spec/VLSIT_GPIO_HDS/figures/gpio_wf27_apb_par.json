@@ -1,0 +1,102 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........."
+  },
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01.0.1..0."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.10..1.0."
+   },
+   {
+    "name": "i_apb_pwrite",
+    "wave": "x1.x.0..x."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=.x.=..x.",
+    "data": [
+     "oe",
+     "in"
+    ]
+   },
+   {
+    "name": "i_apb_pwdata",
+    "wave": "x=.x......",
+    "data": [
+     "0x01"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0.10...10."
+   },
+   {
+    "name": "o_apb_prdata",
+    "wave": "x......=x.",
+    "data": [
+     "data"
+    ]
+   },
+   {
+    "name": "o_apb_pslverr",
+    "wave": "0.10......"
+   }
+  ],
+  {
+   "name": "i_apb_pwdatachk[0]",
+   "wave": "x=.x......",
+   "data": [
+    "bad"
+   ]
+  },
+  {
+   "name": "w_par_err",
+   "wave": "0.10......"
+  },
+  {
+   "name": "w_csr_psel",
+   "wave": "0....1..0."
+  },
+  {
+   "name": "gpio_par_ctrl.inj",
+   "wave": "1........."
+  },
+  {
+   "name": "o_apb_prdatachk[0]",
+   "wave": "=......==.",
+   "data": [
+    "ok",
+    "inv",
+    "ok"
+   ]
+  },
+  {
+   "name": "gpio_sraw.par_err",
+   "wave": "0..1......"
+  },
+  {
+   "name": "gpio_par_sts.addr",
+   "wave": "=..=......",
+   "data": [
+    "0x0000",
+    "oe"
+   ]
+  }
+ ],
+ "head": {
+  "text": "WF-027 APB write with a data parity error, then a read with injection"
+ },
+ "foot": {
+  "text": "The write is blocked and answered in its first access cycle; the read returns inverted PRDATACHK[0]"
+ },
+ "config": {
+  "hscale": 2.5
+ }
+}

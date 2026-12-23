@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_cap"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft1"
+revision: "2.0-draft2"
 ---
 
 # M03. m_gpio_cap module specification
@@ -15,7 +15,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Module | `m_gpio_cap` |
 | Parent and instance names | `m_gpio_top` / `u_cap` (generated when PARA_CAP_EN = 1) |
 | Purpose | Captures a PARA_CAP_W-bit word of the pins on each selected strobe edge into a buffer and hands it to the DMA with a four-phase handshake |
-| TOP requirements implemented | REQ-FUNC-016, REQ-FUNC-017, REQ-IF-002, REQ-IF-003 |
+| TOP requirements implemented | REQ-FUNC-016, REQ-FUNC-017, REQ-IF-002, REQ-IF-003, REQ-PARAM-006 |
 | Clock and reset domains | CLK-APB with RST-APB; `i_cap_strb` is asynchronous (CDC-007) |
 
 ## 2. Features
@@ -44,16 +44,16 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_strb | instance (`m_vlsit_sync`) | Two-flop synchronizer of the strobe | 2 flops | `i_cap_strb` | Strobe delay |
+| u_sync_strb | instance (`m_vlsit_afifo_cell_sync`) | Synchronizer of the strobe, PARA_SYNC_STAGES flops | PARA_SYNC_STAGES flops | `i_cap_strb` | Strobe delay |
 | Strobe delay | function | Keeps the previous synchronized strobe, detects the selected edge, counts 1 + dly cycles and issues one write; flags an edge that arrives while counting | `reg_strb_d` (1), `reg_dly_cnt` (2), `reg_dly_busy` (1) | u_sync_strb, `i_cap_en`, `i_cap_rise`, `i_cap_dly` | Capture buffer |
 | Capture buffer | function | Flip-flop array with write and read pointers and a fill count; writes `i_cap_in` bits PARA_CAP_LSB upward; pops on the handshake completion or a software pop; flags a write on full; flushes when disabled | `reg_fifo_mem` (PARA_CAP_DEPTH x PARA_CAP_W), `reg_wr_ptr`, `reg_rd_ptr` (LPARA_CAP_PTR_W), `reg_fifo_cnt` (LPARA_CAP_CNT_W) | Strobe delay, u_hs_cap, `i_cap_in`, software pop | u_hs_cap, `o_cap_*` |
 | u_hs_cap | instance (`m_gpio_hs`) | Four-phase capture DMA requester | FSM hs | Capture buffer, `i_dma_cap_ack` | `o_dma_cap_req`, Capture buffer |
 
-The software pop is `i_reg_wr_en` AND (`i_reg_wr_addr` = 0x10C) AND `i_cap_pop`. A write and a pop in the same cycle keep the count. The head word `o_cap_data` is registered so that it does not add to the CSR read path (DP-006).
+The software pop is the write event `i_reg_wr_en` AND (`i_reg_wr_addr` = 0x10C), delayed by one cycle in `reg_pop_evt`, AND `i_cap_pop`: the generated `wo` field holds the written value from the cycle after the event (ASM-003, confirmed). A write and a pop in the same cycle keep the count. The head word `o_cap_data` is registered so that it does not add to the CSR read path (DP-006).
 
 ### 4.2 Block diagram
 
-![Block diagram of m_gpio_cap](figures/M03_cap_block_diagram.svg)
+![m_gpio_cap block diagram](figures/M03_cap_block_diagram.svg)
 
 ```json
 {
@@ -98,12 +98,12 @@ The software pop is `i_reg_wr_en` AND (`i_reg_wr_addr` = 0x10C) AND `i_cap_pop`.
       "key": "SSYN",
       "label": [
         "u_sync_strb",
-        "(m_vlsit_sync)"
+        "(m_vlsit_afifo_cell_sync)"
       ],
-      "width": 160,
+      "width": 280,
       "row": 0,
       "col": 0,
-      "row_name": "u_sync_strb (m_vlsit_sync)",
+      "row_name": "u_sync_strb (m_vlsit_afifo_cell_sync)",
       "function": "Synchronizes the capture strobe to the register clock.",
       "source": "Section 4.1"
     },
@@ -291,7 +291,7 @@ The software pop is `i_reg_wr_en` AND (`i_reg_wr_addr` = 0x10C) AND `i_cap_pop`.
 }
 ```
 
-*Figure 4-2. Block diagram of m_gpio_cap. Source: `figures/M03_cap_block_diagram.drawio` (draw.io, VLSIT library, drawn by `vlsit_spec_diagram.py`).*
+*Figure 4-2. m_gpio_cap block diagram. Source: `figures/M03_cap_block_diagram.drawio` (draw.io, VLSIT library, drawn by `vlsit_spec_diagram.py`).*
 
 ## 5. Interface
 
@@ -305,7 +305,7 @@ The software pop is `i_reg_wr_en` AND (`i_reg_wr_addr` = 0x10C) AND `i_cap_pop`.
 | i_cap_en | input | 1 | static | CLK-APB | 0 | Capture enable | u_csr `o_gpio_cap_ctrl_en` |
 | i_cap_rise | input | 1 | static | CLK-APB | 0 | Strobe edge select | u_csr `o_gpio_cap_ctrl_rise` |
 | i_cap_dly | input | 2 | static | CLK-APB | 0 | Strobe delay | u_csr `o_gpio_cap_ctrl_dly` |
-| i_cap_pop | input | 1 | data (valid with i_reg_wr_en) | CLK-APB | 0 | Software pop field | u_csr `o_gpio_cap_pop_pop` |
+| i_cap_pop | input | 1 | data (valid in the cycle after i_reg_wr_en) | CLK-APB | 0 | Software pop field | u_csr `o_gpio_cap_pop_pop` |
 | i_reg_wr_en | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Register write event | u_csr `o_reg_wr_en` |
 | i_reg_wr_addr | input | 16 | data (valid with i_reg_wr_en) | CLK-APB | 0 | Register write address | u_csr `o_reg_wr_addr` |
 | i_cap_in | input | PARA_PIN_NUM | level | CLK-APB | 0 | Readback levels | u_ctrl `o_in_apb` |
@@ -333,6 +333,7 @@ The software pop is `i_reg_wr_en` AND (`i_reg_wr_addr` = 0x10C) AND `i_cap_pop`.
 | PARA_CAP_W | 8 | 8, 16 | Buffer word width; bits of `o_cap_data` above it are 0 |
 | PARA_CAP_DEPTH | 4 | 2, 4, 8, 16 | Buffer depth; LPARA_CAP_PTR_W = log2, LPARA_CAP_CNT_W = log2 + 1 |
 | PARA_CAP_LSB | 0 | 0 to PARA_PIN_NUM - PARA_CAP_W | Lowest captured pin |
+| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_strb`; strobe latency + 1 with 3 |
 
 ## 7. FSMs
 

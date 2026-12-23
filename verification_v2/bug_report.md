@@ -1,0 +1,285 @@
+# VLSIT GPIO 2.0 - Bug Report
+
+| Item | Value |
+|---|---|
+| Document | `024_GPIO/verification_v2/bug_report.md` |
+| IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
+| Version | 0.2 |
+| Date | 2026-12-23 |
+| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day. |
+| Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
+| Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
+
+**How to read this report.** This is the only list of defects of the IP (R-310): every defect found by a test, a checker, a review or a tool run is here, and the design verification specification and the verification report refer to it by bug ID. Each bug has one table (R-311). The analysis columns are filled by the author; the last four rows (`Engineer Confirmation`, `Engineer`, `Date`, `Resolution`) are filled only by the engineer who decides (R-312). The author writes `Pending` and leaves the other three empty.
+
+Each table also carries the R-026 analysis rows: what the specification says (with its section), what the RTL does (`file:line`), what the test does, the candidates (A RTL wrong, B test wrong, C specification silent or contradictory), the impact, the options and the recommendation. The tests were written from the specification only (R-023); the RTL was read only after the failures, to diagnose them. No RTL file was changed and no check was weakened to obtain a pass.
+
+Allowed `Engineer Confirmation` values: `Pending` (author), `Fix RTL`, `Update document`, `Ignore (waive)`, `Need more info`.
+
+Allowed `Classification` values: `RTL defect`, `Specification defect`, `Specification ambiguity`, `Testbench defect`, `Tool or flow issue`, `Not a defect`.
+
+Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
+
+---
+
+## 1. Index
+
+| Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
+|---|---|---|---|---|---|---|
+| BUG-001 | Partial-PSTRB write with i_ctrl_slverr_en = 0 writes only the strobed bytes | Medium | RTL defect | Fix RTL | Update document | Closed |
+| BUG-002 | Register writes take effect one cycle earlier than WF-001 / WF-003 / OP-015 | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-003 | o_evt_pin stays high for the whole active level of a level trigger | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-004 | Pin DMA request rises one cycle after o_evt_pin, WF-016 shows the same cycle | Low | Specification ambiguity | Need more info | Update document | Closed |
+| BUG-005 | gpio_sinj sets gpio_sraw bits of absent options | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-006 | Configuration check window is 4 cycles, the specification says 3 | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+
+## 2. Summary
+
+| Item | Count |
+|---|---|
+| Bugs | 6 |
+| Critical | 0 |
+| High | 0 |
+| Medium | 2 |
+| Low | 4 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 6 |
+| Closed | 3 |
+
+---
+
+## 3. Bugs
+
+### BUG-001 Partial-PSTRB write with i_ctrl_slverr_en = 0 writes only the strobed bytes
+
+| Field | Value |
+|---|---|
+| ID | BUG-001 |
+| Title | With `i_ctrl_slverr_en` = 0 a write with PSTRB not all ones updates only the strobed byte lanes instead of the whole word |
+| Level | system |
+| Found by | check C9 of `t_reg_apb_access` |
+| Testcase | t_reg_apb_access, CFG-FULL (also fails in CFG-BASE, CFG-MIN1, CFG-CAM16, CFG-SAFE16, both branches) |
+| Seed | 1 (directed; the failure does not depend on the seed) |
+| Log | `verification_v2/logs/t_reg_apb_access__CFG-FULL__synthesis__s1.log:10` |
+| Reproduction | `python scripts/run_tb.py run --test t_reg_apb_access --cfg CFG-FULL --branch synthesis --seed 1` (from `024_GPIO/verification_v2`) |
+| Symptom | Failure: write of 0x5A3CC3A5 to gpio_out (0x14) with PSTRB = 0x1 and slverr_en = 0 completes OKAY, then gpio_out reads 0x000000A5 instead of 0x5A3CC3A5 (time 3625 ns, cycle 1812). Test does: drives the write through the APB BFM, reads gpio_out back and compares with the whole word. |
+| Expected | Spec says: section 11.4 table row "Write with PSTRB not all ones: PSLVERR and no change when `i_ctrl_slverr_en` = 1; whole-word write when 0" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:2086`); DEC-003 (`VLSIT_GPIO_HDS.md:2379`) states that software writes full words. |
+| Root-cause analysis | RTL does: the write-strobe flop is captured on every write independently of `i_slverr_en` and masks the written byte lanes: `rtl_v2/csr/m_vlsit_csr_gpio.sv:1541` (comment "Capture PSTRB independently of i_slverr_en; it always masks the bytes updated by a write"), `rtl_v2/csr/m_vlsit_csr_gpio.sv:1546` and the mask `rtl_v2/csr/m_vlsit_csr_gpio.sv:1550`; `rtl_v2/csr/m_vlsit_csr_gpio.sv:1513` says "When disabled, PSTRB still selects the bytes written". Candidates: A (RTL wrong) - the generated CSR follows the APB byte-strobe convention, not 11.4; B (test wrong) - no, the test follows the 11.4 row literally; C (spec) - the spec is explicit, but the row may have been written without knowing the generator behaviour (DEC-003 calls the reject "generator behavior"). |
+| Evidence | log line above; waveform `verification_v2/waveforms_tc/t_reg_apb_access__CFG-FULL__synthesis__s1.vcd`, signals pstrb, pwdata, psel/penable/pready around 3600-3625 ns |
+| Classification | RTL defect |
+| Confidence | FACT (shown by the run and the RTL lines) |
+| Severity | Medium: firmware that relies on 11.4 (slverr disabled, sub-word store from a byte/halfword C access) gets a byte merge instead of a whole-word write; the register then holds a mix of old and new bytes. No effect when firmware writes full words (DEC-003). |
+| Proposed action | Fix RTL: options (1) mask the strobe with `i_slverr_en` in the CSR generator so that slverr_en = 0 writes all lanes (matches 11.4); (2) keep the RTL and change the 11.4 row to "strobed bytes only when 0" (Update document). Recommendation: option 1 if 11.4 reflects the system intent, because the spec is explicit; the fail-before / pass-after test is t_reg_apb_access C9. |
+| Conclusion | The CSR applies PSTRB as a byte mask even with error responses disabled, contradicting 11.4; recommend fixing the CSR generator output (or, if the byte-lane behaviour is wanted, updating 11.4). |
+| Spec says | 11.4: whole-word write when `i_ctrl_slverr_en` = 0 |
+| RTL does | byte-lane write per PSTRB (`rtl_v2/csr/m_vlsit_csr_gpio.sv:1546`) |
+| Test does | writes 0x5A3CC3A5 with PSTRB 0x1, expects 0x5A3CC3A5 (`verification_v2/tests/t_reg_apb_access.svh:156`) |
+| Candidates | A RTL (likely), C spec unaware of the generator behaviour |
+| Impact | wrong register contents for sub-word writes when slverr is disabled |
+| Options | Fix RTL (generator) / Update document 11.4 |
+| Recommendation | Fix RTL, unless the system architect prefers byte-lane writes |
+| Engineer Confirmation | Update document |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-23: row "Write with PSTRB not all ones" of 11.4, AMBA APB row, DEC-003, new DEC-022. RTL unchanged. t_reg_apb_access C9 now expects only the strobed bytes and passes in the 12 runs of `logs/regression_summary.csv`. The author's recommendation changed from Fix RTL to Update document before the decision, because byte strobes are the standard APB meaning. |
+| Status | Closed |
+
+### BUG-002 Register writes take effect one cycle earlier than WF-001 / WF-003 / OP-015
+
+| Field | Value |
+|---|---|
+| ID | BUG-002 |
+| Title | CSR fields update at the first access edge (with PREADY), so pads and the pad-source selection change one cycle earlier than the waveforms of the specification |
+| Level | system |
+| Found by | checks C4, C5 of `t_out_drive_atomic`; check C3 of `t_alt_safe` |
+| Testcase | t_out_drive_atomic (CFG-FULL, CFG-BASE, CFG-MIN1), t_alt_safe (CFG-FULL, CFG-SAFE16), both branches |
+| Seed | 1 (directed timing checks; independent of the seed) |
+| Log | `verification_v2/logs/t_out_drive_atomic__CFG-FULL__synthesis__s1.log:10`, `verification_v2/logs/t_out_drive_atomic__CFG-FULL__synthesis__s1.log:11`, `verification_v2/logs/t_alt_safe__CFG-FULL__synthesis__s1.log:10` |
+| Reproduction | `python scripts/run_tb.py run --test t_out_drive_atomic --cfg CFG-FULL --branch synthesis --seed 1 --vcd` |
+| Symptom | Failure: after a gpio_oe write the BFM returns at the completion edge (the edge that samples PREADY = 1); o_pad_oe[0] has already changed 0.1 ns after that edge (1825 ns); after gpio_out_set, o_pad_out[0] has changed 1 cycle after the completion edge (1815 ns); after gpio_alt_sel0 the pad source has changed in the completion cycle (451 ns). Test does: samples the pads 0.1 ns after the completion edge and one / two cycles later. |
+| Expected | Spec says: WF-001 (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:1301`) shows `gpio_oe.oe` changing at the completion edge and `o_pad_oe` one cycle later ("the field changes after the write edge, o_pad_oe one cycle later"); WF-003 (`VLSIT_GPIO_HDS.md:1317`) shows the atomic set reaching `o_pad_out` two cycles after the completion edge; OP-001 "Registered: 1 cycle after the register update" (`VLSIT_GPIO_HDS.md:1228`); OP-015 "selection: 1 cycle after the register update" (`VLSIT_GPIO_HDS.md:1242`). |
+| Root-cause analysis | RTL does: the synchronous CSR front end captures the SETUP phase (`rtl_v2/csr/m_vlsit_csr_gpio.sv:1817` to `rtl_v2/csr/m_vlsit_csr_gpio.sv:1827`), so `w_wr_en` is active in the first access cycle and the field flop (`rtl_v2/csr/m_vlsit_csr_gpio.sv:1890`) loads at the edge that also raises PREADY (`rtl_v2/csr/m_vlsit_csr_gpio.sv:1831`); the pad flops then load from the field one cycle later (`rtl_v2/m_gpio_ctrl.sv:1324`), i.e. at the completion edge. The pad is still one register after the field (OP-001 holds), but the field is one cycle earlier than WF-001. Candidates: A (RTL) - the CSR timing differs from the waveforms; B (test) - no, the test reads the waveforms literally; C (spec) - the spec itself flags the CSR timing as unconfirmed: ASM-003 (`VLSIT_GPIO_HDS.md:2367`) and open item MOI-01 "Confirm the cycle of o_reg_wr_en against the generated CSR (ASM-003) before RTL" (`spec/VLSIT_GPIO_HDS/modules/M02_m_gpio_ctrl.md:1148`). |
+| Evidence | waveform `verification_v2/waveforms_tc/t_out_drive_atomic__CFG-FULL__synthesis__s1.vcd` around 1805-1830 ns (psel, penable, dut_pready, pad_out, pad_oe); `verification_v2/waveforms_tc/t_alt_safe__CFG-FULL__synthesis__s1.vcd` around 440-455 ns |
+| Classification | Specification ambiguity |
+| Confidence | FACT (timing shown by the runs and the RTL lines) |
+| Severity | Low: the pads change one APB cycle (2 ns) earlier than drawn; no functional loss, but any SoC timing budget or software assumption built from WF-001/WF-003 is off by one cycle; OP-002 serialisation still holds. |
+| Proposed action | Update document: redraw WF-001, WF-003, WF-017, WF-023, WF-024 and the 10.3 cycle table with the field update at the PREADY edge, and close MOI-01/ASM-003; or Fix RTL if the drawn timing is a requirement (delay the write enable one cycle). Recommendation: update the specification; the tests t_out_drive_atomic C4/C5 and t_alt_safe C3 then change their expected edge, which needs the engineer's decision first. |
+| Conclusion | The RTL writes CSR fields in the PREADY cycle, one cycle before the field timing drawn in WF-001; the specification marks this cycle as unconfirmed, so the author recommends updating the waveforms. |
+| Spec says | WF-001 field at the completion edge, pad one cycle later; WF-003 pad two cycles after completion |
+| RTL does | field at the PREADY edge, pad at the completion edge (direct) or one cycle after (atomic) |
+| Test does | expects the WF-001/WF-003 edges exactly (`verification_v2/tests/t_out_drive_atomic.svh:51`, `verification_v2/tests/t_alt_safe.svh:47`) |
+| Candidates | C spec unconfirmed (MOI-01), A RTL |
+| Impact | one-cycle difference in documented timing |
+| Options | Update document (waveforms, cycle table) / Fix RTL (delay write enable) |
+| Recommendation | Update document |
+| Engineer Confirmation | Update document |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-23: APB write rows in the 10.3 cycle table, WF-001, 003, 004, 005, 009, 015, 017, 021, 022, 023, 028 and 030 redrawn from sampled waveforms, OP-021 latency, new DEC-023. WF-024 already matched the RTL. RTL unchanged. t_out_drive_atomic C4/C5 and t_alt_safe C3 follow 10.3 and pass. |
+| Status | Closed |
+
+### BUG-003 o_evt_pin stays high for the whole active level of a level trigger
+
+| Field | Value |
+|---|---|
+| ID | BUG-003 |
+| Title | With a high-level or low-level trigger, `o_evt_pin[i]` is high in every cycle while the level is active instead of giving one pulse |
+| Level | system |
+| Found by | assertion INV-002 (gpio_spec_chk), check C4 of `t_irq_trigger_types` |
+| Testcase | t_irq_trigger_types, CFG-FULL and CFG-SAFE16, both branches |
+| Seed | 1 (also 2 and 3 in the metastable branch) |
+| Log | `verification_v2/logs/t_irq_trigger_types__CFG-FULL__synthesis__s1.log:10` (INV-002), `verification_v2/logs/t_irq_trigger_types__CFG-FULL__synthesis__s1.log:15` (C4) |
+| Reproduction | `python scripts/run_tb.py run --test t_irq_trigger_types --cfg CFG-FULL --branch synthesis --seed 1 --vcd` |
+| Symptom | Failure: high-level trigger on pin 3: 12 event cycles for one activation before the clear and 23 in total (type 3), low-level type 4: 14 and 26; INV-002 fails from 1375 ns on every cycle of the level. Test does: counts o_evt_pin cycles from the pin change until the level is removed and checks one pulse per activation. |
+| Expected | Spec says: 11.2.14 Limitations "a level trigger gives one pulse when the level becomes active" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:1969`); port table o_evt_pin "Pulse (1 cycle per event)" (`VLSIT_GPIO_HDS.md:864`); REQ-FUNC-014 one-APB-cycle pulse per pin event (`VLSIT_GPIO_HDS.md:181`). |
+| Root-cause analysis | RTL does: `w_evt` includes the level term `i_gpio_int_lvl_lvl & w_lvl_act`, true in every cycle of the active level (`rtl_v2/m_gpio_ctrl.sv:1423`), and the event flop loads `w_evt & evt_en` every cycle (`rtl_v2/m_gpio_ctrl.sv:1435`), so o_evt_pin follows the level. The same `w_evt` correctly re-sets gpio_irq_raw every cycle (REQ-FUNC-009), but the event output needs the rising edge of the level condition. Candidates: A (RTL) - shares the raw-set term with the event output; B (test) - no; C (spec) - REQ-FUNC-014 says "each pin event" and REQ-FUNC-009 treats every active cycle as a level event, so read alone it allows a pulse per cycle, but 11.2.14 resolves this explicitly. |
+| Evidence | waveform `verification_v2/waveforms_tc/t_irq_trigger_types__CFG-FULL__synthesis__s1.vcd`, evt_pin32 and pad_in32 from 1370 ns to 1420 ns |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: an event fabric that starts an ADC conversion or a DMA transfer per event (FEAT-011) receives one trigger per APB cycle (500 M/s) for as long as the level stays active. |
+| Proposed action | Fix RTL: drive o_evt_pin from the level-active edge for level triggers (for example `w_lvl_act & ~prev_lvl_act` for the level term) while keeping the per-cycle raw set; fail-before / pass-after: t_irq_trigger_types C4 and INV-002. Alternative: Update document (REQ-FUNC-014 and 11.2.14) if a continuous level output is wanted. |
+| Conclusion | The event output reuses the per-cycle level term of the raw register and so is continuous for level triggers; 11.2.14 asks for one pulse; recommend fixing the RTL. |
+| Spec says | one pulse when the level becomes active (11.2.14) |
+| RTL does | high every cycle while the level is active (`rtl_v2/m_gpio_ctrl.sv:1423`) |
+| Test does | counts pulses per activation (`verification_v2/tests/t_irq_trigger_types.svh:79`); INV-002 checks pulse width 1 |
+| Candidates | A RTL (likely), C REQ-FUNC-014 wording |
+| Impact | event storm on the SoC event fabric for level triggers |
+| Options | Fix RTL / Update document |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `rtl_v2/m_gpio_ctrl.sv:1455` to `:1473` (block gen_evt): one event pulse when the level becomes active; the raw bit is still set every cycle. DEC-025. Fail before: `logs/before_fix/t_irq_trigger_types__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C4, INV-002). Pass after: run IDs t_irq_trigger_types__CFG-FULL__synthesis__s1 and t_irq_trigger_types__CFG-SAFE16__synthesis__s1, test source unchanged; full regression 96/96. Closes when the commit hash is recorded here. |
+| Status | Fixed - awaiting regression |
+
+### BUG-004 Pin DMA request rises one cycle after o_evt_pin, WF-016 shows the same cycle
+
+| Field | Value |
+|---|---|
+| ID | BUG-004 |
+| Title | `o_dma_pin_req[k]` rises two cycles after the synchronized pin change (one cycle after o_evt_pin), WF-016 draws it one cycle after the change |
+| Level | system |
+| Found by | check C5 of `t_dout_pin_dma` |
+| Testcase | t_dout_pin_dma, CFG-FULL, both branches (seeds 1, 2, 3) |
+| Seed | 1 |
+| Log | `verification_v2/logs/t_dout_pin_dma__CFG-FULL__synthesis__s1.log:10` |
+| Reproduction | `python scripts/run_tb.py run --test t_dout_pin_dma --cfg CFG-FULL --branch synthesis --seed 1 --vcd` |
+| Symptom | Failure: pin 2 rising with channel 0 enabled and event output enabled: o_evt_pin[2] rises at cycle 481, o_dma_pin_req[0] at cycle 482 (1009 ns). The handshake itself completes and SVA-001 passes. Test does: stamps the rising cycles of both outputs with one monitor and expects them equal. |
+| Expected | Spec says: OP-013 "pending set on edge; FSM hs ... 1 cycle after detection" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:1240`) and OP-009 event output "1 cycle after detection" (`VLSIT_GPIO_HDS.md:1236`); WF-016 draws o_dma_pin_req rising one cycle after w_lvl_apb changes (`VLSIT_GPIO_HDS.md:1421`), the same delay WF-010 shows for o_evt_pin; MFN-10 latency 1 (`spec/VLSIT_GPIO_HDS/modules/M02_m_gpio_ctrl.md:52`). |
+| Root-cause analysis | RTL does: the edge sets the pending flag `reg_pd_pend` (`rtl_v2/m_gpio_ctrl.sv:1632`), and the handshake FSM `u_hs_dma` (`rtl_v2/m_gpio_ctrl.sv:1636`) enters its REQ state from the pending flag one cycle later and decodes o_req from that state (`rtl_v2/m_gpio_hs.sv:80`): two flops in series. Candidates: A (RTL) - one register more than WF-016; B (test) - no; C (spec) - OP-013 lists "pending set on edge; FSM hs" which implies two registers, while WF-016 and MFN-10 give 1 cycle. |
+| Evidence | waveform `verification_v2/waveforms_tc/t_dout_pin_dma__CFG-FULL__synthesis__s1.vcd`, evt_pin32[2] and pin_req[0] around 960-970 ns |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: one APB cycle (2 ns) of extra latency on a DMA trigger; the FEAT-015 use case has 33 us between samples. |
+| Proposed action | Need more info: the engineer states whether the 1-cycle latency of WF-016/MFN-10 is a requirement. If yes, Fix RTL (request from the pending set term, or bypass); if not, Update document (WF-016, MFN-10 latency 2). The fail-before / pass-after test is t_dout_pin_dma C5. |
+| Conclusion | The pin DMA request is one cycle later than WF-016 because of the pending flag plus the handshake register; the specification is not consistent with itself, so the author asks for a decision. |
+| Spec says | request 1 cycle after detection (WF-016, MFN-10) |
+| RTL does | request 2 cycles after detection (`rtl_v2/m_gpio_ctrl.sv:1632`, `rtl_v2/m_gpio_hs.sv:80`) |
+| Test does | compares the request cycle with the o_evt_pin cycle (`verification_v2/tests/t_dout_pin_dma.svh:82`) |
+| Candidates | C spec (likely), A RTL |
+| Impact | 2 ns latency |
+| Options | Fix RTL / Update document |
+| Recommendation | Update document unless the latency is a requirement |
+| Engineer Confirmation | Update document |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-23: OP-013 and M02 MFN-10 latency 2 cycles after detection, WF-016 redrawn, WF-015 output DMA request moved the same way, new DEC-024. RTL unchanged. t_dout_pin_dma C5 expects the request 1 cycle after o_evt_pin and passes. |
+| Status | Closed |
+
+### BUG-005 gpio_sinj sets gpio_sraw bits of absent options
+
+| Field | Value |
+|---|---|
+| ID | BUG-005 |
+| Title | A 0-to-1 write of a gpio_sinj bit sets the gpio_sraw bit even when the option of that bit is absent, and o_int_sys follows it |
+| Level | system |
+| Found by | check C1 and C2 of `t_sys_irq_counters`; check C12 of `t_reg_apb_access` |
+| Testcase | t_sys_irq_counters CFG-SAFE16 (also CFG-BASE in a direct run); t_reg_apb_access CFG-BASE, CFG-MIN1, CFG-CAM16, CFG-SAFE16; both branches |
+| Seed | 1 |
+| Log | `verification_v2/logs/t_sys_irq_counters__CFG-SAFE16__synthesis__s1.log:8`, `verification_v2/logs/t_reg_apb_access__CFG-BASE__synthesis__s1.log:8` |
+| Reproduction | `python scripts/run_tb.py run --test t_sys_irq_counters --cfg CFG-SAFE16 --branch synthesis --seed 1` |
+| Symptom | Failure: in CFG-SAFE16 (PARA_CAP_EN = 0) gpio_sinj.cap_ovf 0-to-1 gives gpio_sraw = 0x00000001 and, with gpio_sen.cap_ovf = 1, o_int_sys = 1 (245 ns); in CFG-BASE gpio_sraw reads 0xFFF after the register sweep. Test does: injects each bit and expects gpio_sraw = (bit AND present options). |
+| Expected | Spec says: REQ-PARAM-002 "status fields [of an absent option] shall read 0" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:163`); every gpio_sraw field description "Bits of absent options stay 0" (`spec/VLSIT_GPIO_HDS/gpio_regs.json:1316`); FEAT-007 "bits of absent options stay 0" (`VLSIT_GPIO_HDS.md:78`). |
+| Root-cause analysis | RTL does: the hardware event vector gates absent options (`rtl_v2/m_gpio_ctrl.sv:1457` to `rtl_v2/m_gpio_ctrl.sv:1463`), but the injection term `w_sinj & ~reg_inj_d` is ORed in without the presence mask (`rtl_v2/m_gpio_ctrl.sv:1464`) and drives the raw-bit hardware write enables (`rtl_v2/m_gpio_ctrl.sv:995`). Candidates: A (RTL) - missing presence mask on the injection; B (test) - no, the expectation is the workbook text; C (spec) - DEC-001 (`VLSIT_GPIO_HDS.md:2377`) lets fields of absent options store writes, but gpio_sraw is a status (w1c, hardware-set) register and its description is explicit. |
+| Evidence | waveform of a direct run with `--vcd`; log lines above |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Low: only software injection (a test feature) can set the bits; a driver that injects every bit in a self-test sees events of options that do not exist and o_int_sys can assert for them. |
+| Proposed action | Fix RTL: AND the injection term with a parameter-derived presence mask (the same conditions as the hardware events) at `rtl_v2/m_gpio_ctrl.sv:1464`; fail-before / pass-after: t_sys_irq_counters C1 in CFG-SAFE16 and t_reg_apb_access C12 in CFG-BASE. |
+| Conclusion | Injection bypasses the option presence gating of gpio_sraw; recommend masking it with the option parameters. |
+| Spec says | bits of absent options stay 0 |
+| RTL does | injection sets them (`rtl_v2/m_gpio_ctrl.sv:1464`) |
+| Test does | expects raw = injected bit AND present (`verification_v2/tests/t_sys_irq_counters.svh:40`) |
+| Candidates | A RTL (likely), C DEC-001 reading |
+| Impact | spurious system events for absent options in self-test |
+| Options | Fix RTL / Update document (allow injection of absent bits) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `rtl_v2/m_gpio_ctrl.sv:114` (presence mask `LPARA_SYS_PRES`) and `:1504`; three option parameters added to `m_gpio_ctrl` and connected in `m_gpio_top`. DEC-026. Fail before: `logs/before_fix/t_sys_irq_counters__CFG-SAFE16__synthesis__s1.log` (C1, C2) and `logs/before_fix/t_reg_apb_access__CFG-BASE__synthesis__s1.log` (C12). Pass after: the same run IDs in `logs/`, checks unchanged; full regression 96/96. Closes when the commit hash is recorded here. |
+| Status | Fixed - awaiting regression |
+
+### BUG-006 Configuration check window is 4 cycles, the specification says 3
+
+| Field | Value |
+|---|---|
+| ID | BUG-006 |
+| Title | The update window of the configuration check lasts 4 cycles (the `i_cfg_upd` cycle plus 3 counted cycles) instead of the 3 cycles of DEC-012 |
+| Level | module |
+| Found by | review of the sampled waveforms while WF-028 was redrawn for BUG-002; check C9 of `t_lock_cfgchk` was then added and fails on the unfixed RTL |
+| Testcase | t_lock_cfgchk, CFG-FULL and CFG-SAFE16 |
+| Seed | 1 |
+| Log | `verification_v2/logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log:8` |
+| Reproduction | `python scripts/run_tb.py run --test t_lock_cfgchk --cfg CFG-FULL --branch synthesis --seed 1 --vcd --vcd-scope all`, signals `gen_ent[0].reg_upd_win`, `w_in_win`, `i_cfg_upd` of u_pad after the first `gpio_oe` write |
+| Symptom | Failure: `w_in_win[0]` is 1 for 4 cycles: the first cycle with the new `gpio_oe` value, then `reg_upd_win` = 3, 2, 1. Test does: C9 writes `gpio_od`, forces a bit flip at the check input in cycle 3 (absorbed) and in cycle 4 (cfg_err expected, 0 read). |
+| Expected | Spec says: "stored parity reloads during the 3-cycle update window" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:1248`), DEC-012 (`VLSIT_GPIO_HDS.md:2392`), and DEC-017: the 3-cycle window starts in the first cycle of the new value. |
+| Root-cause analysis | RTL does: the counter loads `LPARA_UPD_WIN` = 3 (`rtl_v2/m_gpio_pad.sv:55`, `rtl_v2/m_gpio_pad.sv:393`) at the end of the `i_cfg_upd` cycle, and the window also covers that cycle (`rtl_v2/m_gpio_pad.sv:385`), 1 + 3 cycles. Candidates: A (RTL) - the load value must be 2; B (test) - no, C9 follows DEC-012 and DEC-017; C (spec) - the text is consistent. |
+| Evidence | waveform of the reproduction command, sampled 2026-12-23 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Low: a flip of a protected flop in the fourth cycle after an update is absorbed by the reload and not reported. |
+| Proposed action | Fix RTL: `LPARA_UPD_WIN` = 2, and add a check of the window length to t_lock_cfgchk; or Update document: 4-cycle window in OP-021, DEC-012, DEC-017, 11.2 and M05. |
+| Conclusion | The window is one cycle longer than specified; recommend loading 2. |
+| Spec says | 3 cycles, starting with the first cycle of the new value |
+| RTL does | 4 cycles (`rtl_v2/m_gpio_pad.sv:385`, `rtl_v2/m_gpio_pad.sv:393`) |
+| Test does | flips a protected bit in cycles 3 and 4 of the new value and reads `gpio_sraw.cfg_err` |
+| Candidates | A RTL |
+| Impact | 2 ns longer blind time per register update |
+| Options | Fix RTL / Update document |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `rtl_v2/m_gpio_pad.sv:55`: `LPARA_UPD_WIN` = 2, so the update cycle plus 2 counted cycles give the 3-cycle window; specification unchanged. Fail before: `logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C9). Pass after: run IDs t_lock_cfgchk__CFG-FULL__synthesis__s1 and t_lock_cfgchk__CFG-SAFE16__synthesis__s1, same test source; full regression 96/96. Closes when the commit hash is recorded here. |
+| Status | Fixed - awaiting regression |
+
+---
+
+## 4. Testbench corrections made during bring-up (not DUT defects)
+
+Each correction was made after checking the specification; none relaxes a requirement of the specification.
+
+| # | Failure seen | Decision | Change |
+|---|---|---|---|
+| T1 | APB-18 "PSLVERR low unless completing" failed after error responses | Test stricter than the spec: o_apb_pslverr is "Data (valid with o_apb_pready)" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:856`); IHI 0024D only recommends LOW outside the completing cycle | APB-18 now requires a known 0/1 value every cycle (`verification_v2/tb/gpio_apb_chk.sv:191`) |
+| T2 | Transfers without PREADY (bounded wait 32) | BFM race: a caller waking at the exact clock-edge time drove SETUP and ACCESS in one cycle | BFM drives just after an edge (`verification_v2/tb/tb_apb_bfm.svh:37`) |
+| T3 | SVA-003 fired at an APB reset | reset asserted in the same time step as a clock edge | reset_dut asserts 0.3 cycle after an edge (`verification_v2/tb/tb_drivers.svh:11`) |
+| T4 | Capture pipeline error not seen | test spaced the strobe edges 6 cycles apart, not 4 | strobe phases of 2 cycles; metastable branch accepts the 2 + dly spacing of WF-019 |
+| T5 | o_dma_cap_req latency 1 cycle over the limit | measurement counted the edge after the visible change | limit applied to the edge of the rise |
+| T6 | gpio_hwcfg_dbnc / cnt = 0 with the option absent | section 8: PARA_DBNC_PINS / PARA_CNT_PINS "no effect when PARA_*_EN = 0"; REQ-PARAM-002 status fields read 0 | expectation follows the option enable |
+| T7 | SVA-003 zero hits in CFG-SAFE16 | locked pins 0..1 boot on alternate function 0 (PARA_ALT_BOOT_LO = 0x5), outside SVA-003 | test selects GPIO before locking |
+| T8 | First access 4 cycles after reset hung in the metastable branch | the reset-synchronizer model adds 0..2 cycles on release | metastable branch starts 4 + 2 cycles after release; synthesis branch keeps 4 |
+| T9 | C9 passed with data only in byte 0 | test too weak to see a byte-lane write | C9 writes data in every byte (this exposed BUG-001) |
+| T10 | Event-output checks on pin 0 with gpio_evt_en of another pin | test programming error | gpio_evt_en written for pin 0 |
+| T11 | t_reg_apb_access C9 read 0xC0A5 in CFG-SAFE16 after the DEC-022 update | test error: `gpio_out` holds the boot value 0xC000 before the partial write | expectation keeps the unwritten bytes of `PARA_OUT_BOOT` (`verification_v2/tests/t_reg_apb_access.svh:156`) |
+| T12 | The first version of t_lock_cfgchk C9 passed on the RTL with BUG-006 | test error: the BFM adds 0 to 2 random idle cycles after a write, so the flip came in the wrong cycle | C9 runs with zero idle cycles and then fails on the unfixed RTL |
+
+---
+
+## 5. Closing rules
+
+- `Fix RTL`: the bug closes when the Resolution names the commit and the run IDs of the test failing before and passing after the fix (R-311, R-312).
+- `Update document`: the bug closes when the Resolution names the document and its new revision.
+- `Ignore (waive)`: the bug closes when the Resolution names the waiver ID with its reason, risk and the condition that would reopen it (R-115).
+- `Need more info`: the bug stays open; the Resolution states the question and to whom it was asked.

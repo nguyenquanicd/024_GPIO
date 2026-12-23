@@ -10,7 +10,7 @@
   },
   {
    "name": "o_dma_pin_req[0]",
-   "wave": "0..1...0....1."
+   "wave": "0...1..0.....1"
   },
   {
    "name": "i_dma_pin_ack[0]",
@@ -25,7 +25,7 @@
   "text": "WF-016 Pin DMA channel 0 on falling edges of pin 3"
  },
  "foot": {
-  "text": "gpio_pdma_ctrl_0: en = 1, fall = 1, pin = 3; the edge in cycle 5 finds a pending request"
+  "text": "gpio_pdma_ctrl_0: en = 1, fall = 1, pin = 3; the request rises 2 cycles after the edge; the edge in cycle 5 finds a pending request"
  },
  "config": {
   "hscale": 2

@@ -1,0 +1,404 @@
+{
+ "page_name": "BLOCK_DIAGRAM",
+ "out_name": "M05_pad_block_diagram.drawio",
+ "table_suffix": "",
+ "layout": {
+  "gap_h": 120,
+  "gap_v": 160,
+  "margin": 40,
+  "block_h": 60
+ },
+ "top": {
+  "frame_label": [
+   "PAD",
+   "(m_gpio_pad)"
+  ],
+  "block_label": [
+   "PAD",
+   "(m_gpio_pad)"
+  ],
+  "block_row": [
+   "m_gpio_pad",
+   "Module drawn in this figure.",
+   "Section 1"
+  ]
+ },
+ "frame_row": [
+  "m_gpio_pad frame",
+  "Module drawn in this figure.",
+  "Section 1"
+ ],
+ "blocks": [
+  {
+   "key": "SSYN",
+   "label": [
+    "u_sync_safe",
+    "(m_vlsit_afifo_cell_sync)"
+   ],
+   "width": 280,
+   "row": 0,
+   "col": 0,
+   "row_name": "u_sync_safe (m_vlsit_afifo_cell_sync)",
+   "function": "Synchronizes the safe request to the register clock with PARA_SYNC_STAGES flops.",
+   "source": "Section 4.1"
+  },
+  {
+   "key": "SAFE",
+   "label": [
+    "Safe control",
+    "(function)"
+   ],
+   "width": 140,
+   "row": 0,
+   "col": 1,
+   "row_name": "Safe control (function)",
+   "function": "Detects the rising edge of the synchronized request, keeps the hold flag and forms the clockless safe active term.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  },
+  {
+   "key": "MUX",
+   "label": [
+    "Pad mux",
+    "(function)"
+   ],
+   "width": 120,
+   "row": 0,
+   "col": 2,
+   "row_name": "Pad mux (function)",
+   "function": "Holds the registered pad selection and drives each pad from GPIO, an alternate function or the safe state.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  },
+  {
+   "key": "AIN",
+   "label": [
+    "Alt input gate",
+    "(function)"
+   ],
+   "width": 160,
+   "row": 0,
+   "col": 3,
+   "row_name": "Alt input gate (function)",
+   "function": "Gives each alternate function the pad level when it owns the pin and the idle level otherwise.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  },
+  {
+   "key": "CCHK",
+   "label": [
+    "Config check",
+    "(function)"
+   ],
+   "width": 140,
+   "row": 1,
+   "col": 0,
+   "row_name": "Config check (function)",
+   "function": "Compares the parity of the protected configuration with the parity stored at its last legal update.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  },
+  {
+   "key": "OCHK",
+   "label": [
+    "Loopback check",
+    "(function)"
+   ],
+   "width": 160,
+   "row": 1,
+   "col": 2,
+   "row_name": "Loopback check (function)",
+   "function": "Counts check ticks with a pad level different from the driven level and reports the pin at the programmed length.",
+   "source": "Section 4.1",
+   "block_type": "function"
+  }
+ ],
+ "connectors": [
+  {
+   "id": "SSY",
+   "src": "SSYN",
+   "src_side": "R",
+   "dst": "SAFE",
+   "dst_side": "L"
+  },
+  {
+   "id": "ACT",
+   "src": "SAFE",
+   "src_side": "R",
+   "dst": "MUX",
+   "dst_side": "L"
+  },
+  {
+   "id": "SEL",
+   "src": "MUX",
+   "src_side": "R",
+   "dst": "AIN",
+   "dst_side": "L"
+  },
+  {
+   "id": "DRV",
+   "src": "MUX",
+   "src_side": "B",
+   "dst": "OCHK",
+   "dst_side": "T"
+  },
+  {
+   "id": "SCP",
+   "src": "MUX",
+   "src_side": "B",
+   "dst": "CCHK",
+   "dst_side": "R"
+  }
+ ],
+ "externals": [
+  {
+   "id": "SAFR",
+   "block": "SSYN",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "SAFR",
+    "i_safe_req"
+   ]
+  },
+  {
+   "id": "SCF",
+   "block": "SAFE",
+   "side": "T",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "SCF",
+    "i_safe_*"
+   ]
+  },
+  {
+   "id": "SST",
+   "block": "SAFE",
+   "side": "B",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "SST",
+    "o_safe_*"
+   ]
+  },
+  {
+   "id": "SRC",
+   "block": "MUX",
+   "side": "T",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "SRC",
+    "i_gpio_*, i_alt*"
+   ]
+  },
+  {
+   "id": "PADO",
+   "block": "MUX",
+   "side": "T",
+   "dir": "out",
+   "pos": 1,
+   "text": [
+    "PADO",
+    "o_pad_*"
+   ]
+  },
+  {
+   "id": "PADI",
+   "block": "AIN",
+   "side": "R",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "PADI",
+    "i_pad_in"
+   ]
+  },
+  {
+   "id": "ALTO",
+   "block": "AIN",
+   "side": "B",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "ALTO",
+    "o_alt*_in"
+   ]
+  },
+  {
+   "id": "CFG",
+   "block": "CCHK",
+   "side": "L",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "CFG",
+    "i_cchk_*"
+   ]
+  },
+  {
+   "id": "CER",
+   "block": "CCHK",
+   "side": "B",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "o_cfg_err_evt"
+   ]
+  },
+  {
+   "id": "OCF",
+   "block": "OCHK",
+   "side": "R",
+   "dir": "in",
+   "pos": 0,
+   "text": [
+    "OCF",
+    "i_ochk_*"
+   ]
+  },
+  {
+   "id": "OCK",
+   "block": "OCHK",
+   "side": "B",
+   "dir": "out",
+   "pos": 0,
+   "text": [
+    "OCK",
+    "o_ochk_*"
+   ]
+  }
+ ],
+ "nets": [],
+ "interfaces": [
+  {
+   "id": "SAFR",
+   "name": "Safe request",
+   "category": "custom",
+   "active": "SoC fault logic -> u_pad",
+   "signals": "i_safe_req"
+  },
+  {
+   "id": "SCF",
+   "name": "Safe settings and release",
+   "category": "custom",
+   "active": "u_ctrl, u_csr -> u_pad",
+   "signals": "i_safe_en, i_safe_oe, i_safe_val, i_safe_latch, i_safe_rel_we"
+  },
+  {
+   "id": "SST",
+   "name": "Safe status and event",
+   "category": "custom",
+   "active": "u_pad -> u_csr, u_ctrl",
+   "signals": "o_safe_req_s, o_safe_hold, o_safe_evt"
+  },
+  {
+   "id": "SRC",
+   "name": "Pad sources",
+   "category": "custom",
+   "active": "u_ctrl, peripherals -> u_pad",
+   "signals": "i_gpio_out, i_gpio_oe, i_alt_sel_nxt, i_alt0_out, i_alt0_oe, i_alt1_out, i_alt1_oe"
+  },
+  {
+   "id": "PADO",
+   "name": "Pad outputs",
+   "category": "custom",
+   "active": "u_pad -> pad ring",
+   "signals": "o_pad_out, o_pad_oe"
+  },
+  {
+   "id": "PADI",
+   "name": "Pad inputs and idle levels",
+   "category": "custom",
+   "active": "pad ring, u_csr -> u_pad",
+   "signals": "i_pad_in, i_alt_idle"
+  },
+  {
+   "id": "ALTO",
+   "name": "Alternate inputs",
+   "category": "custom",
+   "active": "u_pad -> peripherals",
+   "signals": "o_alt0_in, o_alt1_in"
+  },
+  {
+   "id": "CFG",
+   "name": "Protected configuration",
+   "category": "custom",
+   "active": "u_csr, u_ctrl -> u_pad",
+   "signals": "i_cchk_en, i_cchk_inj, i_reg_oe, i_reg_od, i_reg_safe_en, i_reg_safe_oe, i_reg_safe_val, i_reg_safe_ctrl, i_cfg_upd"
+  },
+  {
+   "id": "CER",
+   "name": "Configuration error",
+   "category": "custom",
+   "active": "u_pad -> u_ctrl",
+   "signals": "o_cfg_err_evt"
+  },
+  {
+   "id": "OCF",
+   "name": "Loopback settings and pad levels",
+   "category": "custom",
+   "active": "u_csr, u_ctrl -> u_pad",
+   "signals": "i_ochk_en, i_ochk_presc, i_ochk_len, i_pad_sync"
+  },
+  {
+   "id": "OCK",
+   "name": "Loopback result",
+   "category": "custom",
+   "active": "u_pad -> u_csr, u_ctrl",
+   "signals": "o_ochk_set, o_ochk_evt"
+  },
+  {
+   "id": "SSY",
+   "name": "Synchronized request",
+   "category": "custom",
+   "active": "u_sync_safe -> Safe control",
+   "signals": "w_safe_req_s"
+  },
+  {
+   "id": "ACT",
+   "name": "Safe active term",
+   "category": "custom",
+   "active": "Safe control -> Pad mux",
+   "signals": "w_safe_act"
+  },
+  {
+   "id": "SEL",
+   "name": "Pad selection",
+   "category": "custom",
+   "active": "Pad mux -> Alt input gate",
+   "signals": "reg_alt_sel"
+  },
+  {
+   "id": "DRV",
+   "name": "Driven values",
+   "category": "custom",
+   "active": "Pad mux -> Loopback check",
+   "signals": "o_pad_out, o_pad_oe, w_chk_ok"
+  },
+  {
+   "id": "SCP",
+   "name": "Selection copy",
+   "category": "custom",
+   "active": "Pad mux -> Config check",
+   "signals": "reg_alt_sel"
+  }
+ ],
+ "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+ "frame_interfaces": [
+  "SAFR",
+  "SCF",
+  "SST",
+  "SRC",
+  "PADO",
+  "PADI",
+  "ALTO",
+  "CFG",
+  "CER",
+  "OCF",
+  "OCK"
+ ]
+}

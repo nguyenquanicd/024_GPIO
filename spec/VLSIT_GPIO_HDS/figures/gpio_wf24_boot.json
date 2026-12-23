@@ -1,0 +1,49 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........."
+  },
+  {
+   "name": "i_rst_n_apb",
+   "wave": "0...1....."
+  },
+  {
+   "name": "w_rst_n_apb",
+   "wave": "0.....1..."
+  },
+  {
+   "name": "o_pad_oe[15]",
+   "wave": "1........."
+  },
+  {
+   "name": "o_pad_out[15]",
+   "wave": "1........."
+  },
+  {
+   "name": "reg_boot_pend",
+   "wave": "1......0.."
+  },
+  {
+   "name": "w_boot_we",
+   "wave": "0.....10.."
+  },
+  {
+   "name": "gpio_oe.oe",
+   "wave": "=......=..",
+   "data": [
+    "0x0000",
+    "0xC000"
+   ]
+  }
+ ],
+ "head": {
+  "text": "WF-024 Boot state through APB reset release"
+ },
+ "foot": {
+  "text": "PARA_OE_BOOT = PARA_OUT_BOOT = 0xC000: pin 15 drives 1 from reset; the CSR fields load the boot values once"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

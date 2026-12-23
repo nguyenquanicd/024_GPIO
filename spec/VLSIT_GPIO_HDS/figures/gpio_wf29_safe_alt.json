@@ -1,0 +1,48 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........."
+  },
+  {
+   "name": "reg_alt_sel[0]",
+   "wave": "=.........",
+   "data": [
+    "1"
+   ]
+  },
+  {
+   "name": "gpio_safe_en.en[0]",
+   "wave": "1........."
+  },
+  {
+   "name": "gpio_safe_val.val[0]",
+   "wave": "0........."
+  },
+  {
+   "name": "i_alt0_out[0]",
+   "wave": "01.0.1..0."
+  },
+  {
+   "name": "i_safe_req",
+   "wave": "0..1...0.."
+  },
+  {
+   "name": "o_pad_out[0]",
+   "wave": "01.0...10."
+  },
+  {
+   "name": "o_pad_oe[0]",
+   "wave": "1........."
+  }
+ ],
+ "head": {
+  "text": "WF-029 Safe request while pin 0 is on alternate function 0"
+ },
+ "foot": {
+  "text": "Safe state wins over the alternate function; latch = 0, so the pad follows i_alt0_out again after the request"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

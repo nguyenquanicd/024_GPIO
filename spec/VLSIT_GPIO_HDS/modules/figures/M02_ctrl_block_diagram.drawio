@@ -1,161 +1,161 @@
 <?xml version="1.0" encoding="utf-8"?>
 <mxfile host="app.diagrams.net" agent="VLSIT frame diagram generator" version="24.7.17" compressed="false">
   <diagram id="BLOCK_DIAGRAM" name="BLOCK_DIAGRAM">
-    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1870" pageHeight="1180" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1930" pageHeight="1180" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="i1__2" value="" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i1">
-          <mxGeometry x="580" y="410" width="1040" height="520" as="geometry" />
+          <mxGeometry x="520" y="410" width="1160" height="520" as="geometry" />
         </mxCell>
         <mxCell id="i10__2" value="Readback&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i10">
-          <mxGeometry x="920" y="830" width="120" height="60" as="geometry" />
+          <mxGeometry x="980" y="830" width="120" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i11__2" value="Output and lock&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i11">
-          <mxGeometry x="1180" y="830" width="160" height="60" as="geometry" />
+          <mxGeometry x="1240" y="830" width="160" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="i2__2" value="u_sync_lvl&lt;br&gt;(m_vlsit_sync)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i2">
-          <mxGeometry x="620" y="510" width="160" height="60" as="geometry" />
+        <mxCell id="i2__2" value="u_sync_lvl&lt;br&gt;(m_vlsit_afifo_cell_sync)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i2">
+          <mxGeometry x="560" y="510" width="280" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i3__2" value="Event detect&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i3">
-          <mxGeometry x="910" y="510" width="140" height="60" as="geometry" />
+          <mxGeometry x="970" y="510" width="140" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i4__2" value="Interrupts&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i4">
-          <mxGeometry x="1200" y="510" width="120" height="60" as="geometry" />
+          <mxGeometry x="1260" y="510" width="120" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i5__2" value="Wake clear&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i5">
           <mxGeometry x="640" y="670" width="120" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i6__2" value="Count and match&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i6">
-          <mxGeometry x="900" y="670" width="160" height="60" as="geometry" />
+          <mxGeometry x="960" y="670" width="160" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i7__2" value="DMA control&lt;br&gt;(function)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;dashed=1;dashPattern=8 4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i7">
-          <mxGeometry x="1200" y="670" width="120" height="60" as="geometry" />
+          <mxGeometry x="1260" y="670" width="120" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i8__2" value="u_hs_dma&lt;br&gt;(m_gpio_hs)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i8">
-          <mxGeometry x="1460" y="670" width="120" height="60" as="geometry" />
+          <mxGeometry x="1520" y="670" width="120" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="i9__2" value="u_sync_rb&lt;br&gt;(m_vlsit_sync)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i9">
-          <mxGeometry x="620" y="830" width="160" height="60" as="geometry" />
+        <mxCell id="i9__2" value="u_sync_rb&lt;br&gt;(m_vlsit_afifo_cell_sync)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=18;strokeWidth=2;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="32" vlsit_library_cell="2" vlsit_library_instance="i9">
+          <mxGeometry x="560" y="830" width="280" height="60" as="geometry" />
         </mxCell>
         <mxCell id="i12__2" value="DMA&lt;br&gt;*_dma_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i12">
-          <mxGeometry x="1670" y="675" width="90" height="50" as="geometry" />
+          <mxGeometry x="1730" y="675" width="90" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i14__2" value="FLD&lt;br&gt;i_reg_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i14">
-          <mxGeometry x="840" y="335" width="90" height="50" as="geometry" />
+          <mxGeometry x="900" y="335" width="90" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i16__2" value="o_evt_pin" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i16">
-          <mxGeometry x="1040" y="345" width="110" height="30" as="geometry" />
+          <mxGeometry x="1100" y="345" width="110" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i18__2" value="INT&lt;br&gt;o_int_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i18">
-          <mxGeometry x="1215" y="310" width="90" height="50" as="geometry" />
+          <mxGeometry x="1275" y="310" width="90" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i20__2" value="LVL&lt;br&gt;i_lvl_aon" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i20">
-          <mxGeometry x="420" y="515" width="110" height="50" as="geometry" />
+          <mxGeometry x="360" y="515" width="110" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="i22__2" value="PADO&lt;br&gt;o_pad_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i22">
-          <mxGeometry x="1215" y="980" width="90" height="50" as="geometry" />
+        <mxCell id="i22__2" value="PADO&lt;br&gt;o_gpio_*, o_safe_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i22">
+          <mxGeometry x="1220" y="980" width="200" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i24__2" value="RBO&lt;br&gt;o_in_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i24">
-          <mxGeometry x="940" y="980" width="80" height="50" as="geometry" />
+          <mxGeometry x="1000" y="980" width="80" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i26__2" value="i_pad_in" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i26">
-          <mxGeometry x="430" y="845" width="100" height="30" as="geometry" />
+          <mxGeometry x="370" y="845" width="100" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i28__2" value="CREQ&lt;br&gt;o_clr_*" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i28">
-          <mxGeometry x="440" y="675" width="90" height="50" as="geometry" />
+          <mxGeometry x="380" y="675" width="90" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i30__2" value="CTRL&lt;br&gt;(m_gpio_ctrl)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i30">
-          <mxGeometry x="1452" y="430" width="150" height="50" as="geometry" />
+          <mxGeometry x="1512" y="430" width="150" height="50" as="geometry" />
         </mxCell>
         <mxCell id="i41__2" value="LV" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i41">
-          <mxGeometry x="780" y="504" width="40" height="30" as="geometry" />
+          <mxGeometry x="840" y="504" width="40" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i42__2" value="ACK" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i42">
           <mxGeometry x="708" y="580" width="50" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i43__2" value="EVI" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i43">
-          <mxGeometry x="1050" y="504" width="50" height="30" as="geometry" />
+          <mxGeometry x="1110" y="504" width="50" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i44__2" value="EVC" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i44">
-          <mxGeometry x="948" y="580" width="50" height="30" as="geometry" />
+          <mxGeometry x="1008" y="580" width="50" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i45__2" value="TRG" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i45">
-          <mxGeometry x="1050" y="614" width="50" height="30" as="geometry" />
+          <mxGeometry x="1110" y="614" width="50" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i46__2" value="CMEV" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i46">
-          <mxGeometry x="1070" y="664" width="60" height="30" as="geometry" />
+          <mxGeometry x="1130" y="664" width="60" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i47__2" value="MISS" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i47">
-          <mxGeometry x="1232" y="600" width="60" height="30" as="geometry" />
+          <mxGeometry x="1292" y="600" width="60" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i48__2" value="PEND" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i48">
-          <mxGeometry x="1390" y="664" width="60" height="30" as="geometry" />
+          <mxGeometry x="1450" y="664" width="60" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i49__2" value="RSY" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i49">
-          <mxGeometry x="780" y="824" width="50" height="30" as="geometry" />
+          <mxGeometry x="840" y="824" width="50" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i50__2" value="LKV" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i50">
-          <mxGeometry x="1368" y="530" width="50" height="30" as="geometry" />
+          <mxGeometry x="1428" y="530" width="50" height="30" as="geometry" />
         </mxCell>
         <mxCell id="i13__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i8__2" target="i12__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i13">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1580" y="700" as="sourcePoint" />
-            <mxPoint x="1670" y="700" as="targetPoint" />
+            <mxPoint x="1640" y="700" as="sourcePoint" />
+            <mxPoint x="1730" y="700" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i15__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;entryX=0.2143;entryY=0.0000;entryPerimeter=0;" edge="1" parent="1" target="i3__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i15">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="940" y="360" as="sourcePoint" />
-            <mxPoint x="940" y="510" as="targetPoint" />
+            <mxPoint x="1000" y="360" as="sourcePoint" />
+            <mxPoint x="1000" y="510" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i17__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.8571;exitY=0.0000;exitPerimeter=0;" edge="1" parent="1" source="i3__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i17">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1030" y="510" as="sourcePoint" />
-            <mxPoint x="1030" y="360" as="targetPoint" />
+            <mxPoint x="1090" y="510" as="sourcePoint" />
+            <mxPoint x="1090" y="360" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i19__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.5000;exitY=0.0000;exitPerimeter=0;entryX=0.5000;entryY=1.0000;entryPerimeter=0;" edge="1" parent="1" source="i4__2" target="i18__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i19">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1260" y="510" as="sourcePoint" />
-            <mxPoint x="1260" y="360" as="targetPoint" />
+            <mxPoint x="1320" y="510" as="sourcePoint" />
+            <mxPoint x="1320" y="360" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i21__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i20__2" target="i2__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i21">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="530" y="540" as="sourcePoint" />
-            <mxPoint x="620" y="540" as="targetPoint" />
+            <mxPoint x="470" y="540" as="sourcePoint" />
+            <mxPoint x="560" y="540" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i23__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.5000;exitY=1.0000;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryPerimeter=0;" edge="1" parent="1" source="i11__2" target="i22__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i23">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1260" y="890" as="sourcePoint" />
-            <mxPoint x="1260" y="980" as="targetPoint" />
+            <mxPoint x="1320" y="890" as="sourcePoint" />
+            <mxPoint x="1320" y="980" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i25__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.5000;exitY=1.0000;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryPerimeter=0;" edge="1" parent="1" source="i10__2" target="i24__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i25">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="980" y="890" as="sourcePoint" />
-            <mxPoint x="980" y="980" as="targetPoint" />
+            <mxPoint x="1040" y="890" as="sourcePoint" />
+            <mxPoint x="1040" y="980" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i27__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i26__2" target="i9__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i27">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="530" y="860" as="sourcePoint" />
-            <mxPoint x="620" y="860" as="targetPoint" />
+            <mxPoint x="470" y="860" as="sourcePoint" />
+            <mxPoint x="560" y="860" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i29__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.0000;exitY=0.5000;exitPerimeter=0;entryX=1.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i5__2" target="i28__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i29">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="640" y="700" as="sourcePoint" />
-            <mxPoint x="530" y="700" as="targetPoint" />
+            <mxPoint x="470" y="700" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i31__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i2__2" target="i3__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i31">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="780" y="540" as="sourcePoint" />
-            <mxPoint x="910" y="540" as="targetPoint" />
+            <mxPoint x="840" y="540" as="sourcePoint" />
+            <mxPoint x="970" y="540" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i32__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.5000;exitY=1.0000;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryPerimeter=0;" edge="1" parent="1" source="i2__2" target="i5__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i32">
@@ -166,62 +166,62 @@
         </mxCell>
         <mxCell id="i33__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i3__2" target="i4__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i33">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1050" y="540" as="sourcePoint" />
-            <mxPoint x="1200" y="540" as="targetPoint" />
+            <mxPoint x="1110" y="540" as="sourcePoint" />
+            <mxPoint x="1260" y="540" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i34__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.2143;exitY=1.0000;exitPerimeter=0;entryX=0.2500;entryY=0.0000;entryPerimeter=0;" edge="1" parent="1" source="i3__2" target="i6__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i34">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="940" y="570" as="sourcePoint" />
-            <mxPoint x="940" y="670" as="targetPoint" />
+            <mxPoint x="1000" y="570" as="sourcePoint" />
+            <mxPoint x="1000" y="670" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i35__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.8333;exitY=0.0000;exitPerimeter=0;entryX=0.8333;entryY=1.0000;entryPerimeter=0;" edge="1" parent="1" source="i7__2" target="i4__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i35">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1300" y="670" as="sourcePoint" />
-            <mxPoint x="1300" y="570" as="targetPoint" />
+            <mxPoint x="1360" y="670" as="sourcePoint" />
+            <mxPoint x="1360" y="570" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i36__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i7__2" target="i8__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i36">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1320" y="700" as="sourcePoint" />
-            <mxPoint x="1460" y="700" as="targetPoint" />
+            <mxPoint x="1380" y="700" as="sourcePoint" />
+            <mxPoint x="1520" y="700" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i37__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i9__2" target="i10__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i37">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="780" y="860" as="sourcePoint" />
-            <mxPoint x="920" y="860" as="targetPoint" />
+            <mxPoint x="840" y="860" as="sourcePoint" />
+            <mxPoint x="980" y="860" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i38__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=0.8571;exitY=1.0000;exitPerimeter=0;entryX=0.1667;entryY=0.0000;entryPerimeter=0;" edge="1" parent="1" source="i3__2" target="i7__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i38">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1030" y="570" as="sourcePoint" />
-            <mxPoint x="1220" y="670" as="targetPoint" />
+            <mxPoint x="1090" y="570" as="sourcePoint" />
+            <mxPoint x="1280" y="670" as="targetPoint" />
             <Array as="points">
-              <mxPoint x="1030" y="650" />
-              <mxPoint x="1220" y="650" />
+              <mxPoint x="1090" y="650" />
+              <mxPoint x="1280" y="650" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="i39__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=0.1667;entryY=1.0000;entryPerimeter=0;" edge="1" parent="1" source="i6__2" target="i4__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i39">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1060" y="700" as="sourcePoint" />
-            <mxPoint x="1220" y="570" as="targetPoint" />
+            <mxPoint x="1120" y="700" as="sourcePoint" />
+            <mxPoint x="1280" y="570" as="targetPoint" />
             <Array as="points">
-              <mxPoint x="1180" y="700" />
-              <mxPoint x="1180" y="590" />
-              <mxPoint x="1220" y="590" />
+              <mxPoint x="1240" y="700" />
+              <mxPoint x="1240" y="590" />
+              <mxPoint x="1280" y="590" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="i40__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;exitX=1.0000;exitY=0.5000;exitPerimeter=0;entryX=1.0000;entryY=0.5000;entryPerimeter=0;" edge="1" parent="1" source="i11__2" target="i4__2" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i40">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1340" y="860" as="sourcePoint" />
-            <mxPoint x="1320" y="540" as="targetPoint" />
+            <mxPoint x="1400" y="860" as="sourcePoint" />
+            <mxPoint x="1380" y="540" as="targetPoint" />
             <Array as="points">
-              <mxPoint x="1360" y="860" />
-              <mxPoint x="1360" y="540" />
+              <mxPoint x="1420" y="860" />
+              <mxPoint x="1420" y="540" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -229,21 +229,21 @@
     </mxGraphModel>
   </diagram>
   <diagram id="BLOCK_INFORMATION" name="BLOCK_INFORMATION">
-    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2300" pageHeight="1920" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2300" pageHeight="1986" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="i3__2" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i3">
-          <mxGeometry x="100" y="1520" width="200" height="28" as="geometry" />
+          <mxGeometry x="100" y="1586" width="200" height="28" as="geometry" />
         </mxCell>
         <mxCell id="i5__2" value="Interface connector (one per signal group; arrow = active to passive)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i5">
-          <mxGeometry x="280" y="1558" width="820" height="34" as="geometry" />
+          <mxGeometry x="280" y="1624" width="820" height="34" as="geometry" />
         </mxCell>
         <mxCell id="i6__2" value="Solid frame = child module instance. Dashed frame = function block: logic written directly in the RTL of this module, not an instance (R-083). Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=18;fontColor=#000000;spacing=2;" vertex="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="0" vlsit_library_cell="2" vlsit_library_instance="i6">
-          <mxGeometry x="100" y="1605" width="1500" height="90" as="geometry" />
+          <mxGeometry x="100" y="1671" width="1500" height="90" as="geometry" />
         </mxCell>
         <mxCell id="i1__t" value="Block Functions &amp; Interfaces" style="shape=table;startSize=40;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=none;strokeColor=#000000;strokeWidth=2;fontSize=18;fontColor=#000000;" vertex="1" parent="1" vlsit_native_table="1">
-          <mxGeometry x="100" y="100" width="2400" height="516" as="geometry" />
+          <mxGeometry x="100" y="100" width="2400" height="538" as="geometry" />
         </mxCell>
         <mxCell id="i1__r0" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
           <mxGeometry y="40" width="2400" height="36" as="geometry" />
@@ -292,30 +292,30 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r2" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="134" width="2400" height="36" as="geometry" />
+          <mxGeometry y="134" width="2400" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="i1__r2__c0" value="u_sync_lvl (m_vlsit_sync)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r2" vlsit_native_table="1">
-          <mxGeometry x="0" width="330" height="36" as="geometry">
-            <mxRectangle width="330" height="36" as="alternateBounds" />
+        <mxCell id="i1__r2__c0" value="u_sync_lvl (m_vlsit_afifo_cell_sync)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r2" vlsit_native_table="1">
+          <mxGeometry x="0" width="330" height="58" as="geometry">
+            <mxRectangle width="330" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r2__c1" value="Synchronizes the filtered levels, the valid flag, the wake status and the clear acknowledge toggle from the always-on clock." style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r2" vlsit_native_table="1">
-          <mxGeometry x="330" width="1480" height="36" as="geometry">
-            <mxRectangle width="1480" height="36" as="alternateBounds" />
+          <mxGeometry x="330" width="1480" height="58" as="geometry">
+            <mxRectangle width="1480" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r2__c2" value="Section 4.1" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r2" vlsit_native_table="1">
-          <mxGeometry x="1810" width="230" height="36" as="geometry">
-            <mxRectangle width="230" height="36" as="alternateBounds" />
+          <mxGeometry x="1810" width="230" height="58" as="geometry">
+            <mxRectangle width="230" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r2__c3" value="LV, ACK, LVL" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r2" vlsit_native_table="1">
-          <mxGeometry x="2040" width="360" height="36" as="geometry">
-            <mxRectangle width="360" height="36" as="alternateBounds" />
+          <mxGeometry x="2040" width="360" height="58" as="geometry">
+            <mxRectangle width="360" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r3" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="170" width="2400" height="36" as="geometry" />
+          <mxGeometry y="192" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r3__c0" value="Event detect (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r3" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -338,7 +338,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r4" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="206" width="2400" height="36" as="geometry" />
+          <mxGeometry y="228" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r4__c0" value="Interrupts (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r4" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -361,7 +361,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r5" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="242" width="2400" height="36" as="geometry" />
+          <mxGeometry y="264" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r5__c0" value="Wake clear (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r5" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -384,7 +384,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r6" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="278" width="2400" height="36" as="geometry" />
+          <mxGeometry y="300" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r6__c0" value="Count and match (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r6" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -407,7 +407,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r7" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="314" width="2400" height="36" as="geometry" />
+          <mxGeometry y="336" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r7__c0" value="DMA control (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r7" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -430,7 +430,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r8" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="350" width="2400" height="36" as="geometry" />
+          <mxGeometry y="372" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r8__c0" value="u_hs_dma (m_gpio_hs)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r8" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -453,30 +453,30 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r9" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="386" width="2400" height="36" as="geometry" />
+          <mxGeometry y="408" width="2400" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="i1__r9__c0" value="u_sync_rb (m_vlsit_sync)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r9" vlsit_native_table="1">
-          <mxGeometry x="0" width="330" height="36" as="geometry">
-            <mxRectangle width="330" height="36" as="alternateBounds" />
+        <mxCell id="i1__r9__c0" value="u_sync_rb (m_vlsit_afifo_cell_sync)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r9" vlsit_native_table="1">
+          <mxGeometry x="0" width="330" height="58" as="geometry">
+            <mxRectangle width="330" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r9__c1" value="Two-flop synchronizer per pin from the pad to the register clock for readback." style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r9" vlsit_native_table="1">
-          <mxGeometry x="330" width="1480" height="36" as="geometry">
-            <mxRectangle width="1480" height="36" as="alternateBounds" />
+          <mxGeometry x="330" width="1480" height="58" as="geometry">
+            <mxRectangle width="1480" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r9__c2" value="Section 4.1" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r9" vlsit_native_table="1">
-          <mxGeometry x="1810" width="230" height="36" as="geometry">
-            <mxRectangle width="230" height="36" as="alternateBounds" />
+          <mxGeometry x="1810" width="230" height="58" as="geometry">
+            <mxRectangle width="230" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r9__c3" value="RSY, PADI" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r9" vlsit_native_table="1">
-          <mxGeometry x="2040" width="360" height="36" as="geometry">
-            <mxRectangle width="360" height="36" as="alternateBounds" />
+          <mxGeometry x="2040" width="360" height="58" as="geometry">
+            <mxRectangle width="360" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r10" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="422" width="2400" height="36" as="geometry" />
+          <mxGeometry y="466" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r10__c0" value="Readback (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r10" vlsit_native_table="1">
           <mxGeometry x="0" width="330" height="36" as="geometry">
@@ -499,30 +499,30 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r11" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__t" vlsit_native_table="1">
-          <mxGeometry y="458" width="2400" height="58" as="geometry" />
+          <mxGeometry y="502" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i1__r11__c0" value="Output and lock (function)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r11" vlsit_native_table="1">
-          <mxGeometry x="0" width="330" height="58" as="geometry">
-            <mxRectangle width="330" height="58" as="alternateBounds" />
+          <mxGeometry x="0" width="330" height="36" as="geometry">
+            <mxRectangle width="330" height="36" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i1__r11__c1" value="Merges set, clear, toggle and masked writes into the output data, runs the lock key sequence and drives the pad outputs with open-drain and lock applied." style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r11" vlsit_native_table="1">
-          <mxGeometry x="330" width="1480" height="58" as="geometry">
-            <mxRectangle width="1480" height="58" as="alternateBounds" />
+        <mxCell id="i1__r11__c1" value="Builds the GPIO pad values, applies the boot load and the lock, and passes the lock-filtered pad selection and safe settings to u_pad." style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r11" vlsit_native_table="1">
+          <mxGeometry x="330" width="1480" height="36" as="geometry">
+            <mxRectangle width="1480" height="36" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r11__c2" value="Section 4.1" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r11" vlsit_native_table="1">
-          <mxGeometry x="1810" width="230" height="58" as="geometry">
-            <mxRectangle width="230" height="58" as="alternateBounds" />
+          <mxGeometry x="1810" width="230" height="36" as="geometry">
+            <mxRectangle width="230" height="36" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i1__r11__c3" value="LKV, PADO" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i1__r11" vlsit_native_table="1">
-          <mxGeometry x="2040" width="360" height="58" as="geometry">
-            <mxRectangle width="360" height="58" as="alternateBounds" />
+          <mxGeometry x="2040" width="360" height="36" as="geometry">
+            <mxRectangle width="360" height="36" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__t" value="Interface Table" style="shape=table;startSize=40;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=none;strokeColor=#000000;strokeWidth=2;fontSize=18;fontColor=#000000;" vertex="1" parent="1" vlsit_native_table="1">
-          <mxGeometry x="100" y="656" width="2400" height="804" as="geometry" />
+          <mxGeometry x="100" y="678" width="2400" height="848" as="geometry" />
         </mxCell>
         <mxCell id="i2__r0" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
           <mxGeometry y="40" width="2400" height="36" as="geometry" />
@@ -805,35 +805,35 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r10" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="400" width="2400" height="36" as="geometry" />
+          <mxGeometry y="400" width="2400" height="58" as="geometry" />
         </mxCell>
         <mxCell id="i2__r10__c0" value="LKV" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
-          <mxGeometry x="0" width="90" height="36" as="geometry">
-            <mxRectangle width="90" height="36" as="alternateBounds" />
+          <mxGeometry x="0" width="90" height="58" as="geometry">
+            <mxRectangle width="90" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r10__c1" value="Lock violation" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
-          <mxGeometry x="90" width="300" height="36" as="geometry">
-            <mxRectangle width="300" height="36" as="alternateBounds" />
+        <mxCell id="i2__r10__c1" value="Lock violation and safety events" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
+          <mxGeometry x="90" width="300" height="58" as="geometry">
+            <mxRectangle width="300" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r10__c2" value="custom" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
-          <mxGeometry x="390" width="110" height="36" as="geometry">
-            <mxRectangle width="110" height="36" as="alternateBounds" />
+          <mxGeometry x="390" width="110" height="58" as="geometry">
+            <mxRectangle width="110" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r10__c3" value="Output and lock -&gt; Interrupts" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
-          <mxGeometry x="500" width="470" height="36" as="geometry">
-            <mxRectangle width="470" height="36" as="alternateBounds" />
+          <mxGeometry x="500" width="470" height="58" as="geometry">
+            <mxRectangle width="470" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r10__c4" value="w_lck_viol" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
-          <mxGeometry x="970" width="1430" height="36" as="geometry">
-            <mxRectangle width="1430" height="36" as="alternateBounds" />
+        <mxCell id="i2__r10__c4" value="w_lck_viol, w_safety_evt" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r10" vlsit_native_table="1">
+          <mxGeometry x="970" width="1430" height="58" as="geometry">
+            <mxRectangle width="1430" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r11" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="436" width="2400" height="36" as="geometry" />
+          <mxGeometry y="458" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i2__r11__c0" value="LV" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r11" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="36" as="geometry">
@@ -861,7 +861,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r12" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="472" width="2400" height="58" as="geometry" />
+          <mxGeometry y="494" width="2400" height="58" as="geometry" />
         </mxCell>
         <mxCell id="i2__r12__c0" value="LVL" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r12" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="58" as="geometry">
@@ -889,7 +889,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r13" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="530" width="2400" height="36" as="geometry" />
+          <mxGeometry y="552" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i2__r13__c0" value="MISS" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r13" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="36" as="geometry">
@@ -917,7 +917,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r14" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="566" width="2400" height="36" as="geometry" />
+          <mxGeometry y="588" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i2__r14__c0" value="PADI" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r14" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="36" as="geometry">
@@ -945,35 +945,35 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r15" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="602" width="2400" height="36" as="geometry" />
+          <mxGeometry y="624" width="2400" height="58" as="geometry" />
         </mxCell>
         <mxCell id="i2__r15__c0" value="PADO" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
-          <mxGeometry x="0" width="90" height="36" as="geometry">
-            <mxRectangle width="90" height="36" as="alternateBounds" />
+          <mxGeometry x="0" width="90" height="58" as="geometry">
+            <mxRectangle width="90" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r15__c1" value="Pad outputs" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
-          <mxGeometry x="90" width="300" height="36" as="geometry">
-            <mxRectangle width="300" height="36" as="alternateBounds" />
+        <mxCell id="i2__r15__c1" value="GPIO pad values and safety links" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
+          <mxGeometry x="90" width="300" height="58" as="geometry">
+            <mxRectangle width="300" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r15__c2" value="custom" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
-          <mxGeometry x="390" width="110" height="36" as="geometry">
-            <mxRectangle width="110" height="36" as="alternateBounds" />
+          <mxGeometry x="390" width="110" height="58" as="geometry">
+            <mxRectangle width="110" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r15__c3" value="u_ctrl -&gt; pad ring" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
-          <mxGeometry x="500" width="470" height="36" as="geometry">
-            <mxRectangle width="470" height="36" as="alternateBounds" />
+        <mxCell id="i2__r15__c3" value="u_ctrl &lt;-&gt; u_pad" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
+          <mxGeometry x="500" width="470" height="58" as="geometry">
+            <mxRectangle width="470" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r15__c4" value="o_pad_out, o_pad_oe" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
-          <mxGeometry x="970" width="1430" height="36" as="geometry">
-            <mxRectangle width="1430" height="36" as="alternateBounds" />
+        <mxCell id="i2__r15__c4" value="u_ctrl -&gt; u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_pad_sync, o_cfg_upd; u_pad -&gt; u_ctrl: i_safe_evt, i_ochk_evt, i_cfg_err_evt; top -&gt; u_ctrl: i_par_err_evt" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
+          <mxGeometry x="970" width="1430" height="58" as="geometry">
+            <mxRectangle width="1430" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r16" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="638" width="2400" height="58" as="geometry" />
+          <mxGeometry y="682" width="2400" height="58" as="geometry" />
         </mxCell>
         <mxCell id="i2__r16__c0" value="PEND" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r16" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="58" as="geometry">
@@ -1001,7 +1001,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r17" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="696" width="2400" height="36" as="geometry" />
+          <mxGeometry y="740" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i2__r17__c0" value="RBO" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r17" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="36" as="geometry">
@@ -1029,7 +1029,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r18" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="732" width="2400" height="36" as="geometry" />
+          <mxGeometry y="776" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i2__r18__c0" value="RSY" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r18" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="36" as="geometry">
@@ -1057,7 +1057,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="i2__r19" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__t" vlsit_native_table="1">
-          <mxGeometry y="768" width="2400" height="36" as="geometry" />
+          <mxGeometry y="812" width="2400" height="36" as="geometry" />
         </mxCell>
         <mxCell id="i2__r19__c0" value="TRG" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r19" vlsit_native_table="1">
           <mxGeometry x="0" width="90" height="36" as="geometry">
@@ -1086,8 +1086,8 @@
         </mxCell>
         <mxCell id="i4__2" value="" style="endArrow=block;html=1;rounded=0;fontSize=18;strokeWidth=2;endFill=1;fontColor=#000000;strokeColor=#000000;fillColor=#FFFFFF;jumpStyle=arc;jumpSize=12;" edge="1" parent="1" vlsit_library_sha256="15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C" vlsit_library_entry="1" vlsit_library_cell="2" vlsit_library_instance="i4">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="100" y="1575" as="sourcePoint" />
-            <mxPoint x="260" y="1575" as="targetPoint" />
+            <mxPoint x="100" y="1641" as="sourcePoint" />
+            <mxPoint x="260" y="1641" as="targetPoint" />
           </mxGeometry>
         </mxCell>
       </root>
