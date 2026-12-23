@@ -6,7 +6,7 @@
 | IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
 | Version | 0.2 |
 | Date | 2026-12-23 |
-| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day. |
+| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day. |
 | Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
 | Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
 
@@ -32,19 +32,20 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-004 | Pin DMA request rises one cycle after o_evt_pin, WF-016 shows the same cycle | Low | Specification ambiguity | Need more info | Update document | Closed |
 | BUG-005 | gpio_sinj sets gpio_sraw bits of absent options | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-006 | Configuration check window is 4 cycles, the specification says 3 | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-007 | A second key write while the lock is armed: REQ-FUNC-020 and the FSM table disagree | Low | Specification ambiguity | Update document | Update document | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 6 |
+| Bugs | 7 |
 | Critical | 0 |
 | High | 0 |
 | Medium | 2 |
-| Low | 4 |
+| Low | 5 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 6 |
-| Closed | 6 |
+| Engineer confirmed | 7 |
+| Closed | 7 |
 
 ---
 
@@ -252,6 +253,40 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
 | Resolution | `rtl_v2/m_gpio_pad.sv:55`: `LPARA_UPD_WIN` = 2, so the update cycle plus 2 counted cycles give the 3-cycle window; specification unchanged. Fail before: `logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C9). Pass after: run IDs t_lock_cfgchk__CFG-FULL__synthesis__s1 and t_lock_cfgchk__CFG-SAFE16__synthesis__s1, same test source; full regression 96/96. Commit `300a1bc`. |
+| Status | Closed |
+
+### BUG-007 A second key write while the lock is armed: REQ-FUNC-020 and the FSM table disagree
+
+| Field | Value |
+|---|---|
+| ID | BUG-007 |
+| Title | The specification gives two answers for a valid key write to `gpio_lock_key` while FSM lock is already armed |
+| Level | module |
+| Found by | line coverage (`m_gpio_ctrl.sv:1217` not hit) and the check written for it, C10 of `t_lock_cfgchk`; the reference model had the other reading |
+| Testcase | t_lock_cfgchk, CFG-FULL, CFG-SAFE16, CFG-MCU32 |
+| Seed | 1 |
+| Log | none; the RTL passes C10, which follows REQ-FUNC-020 |
+| Reproduction | `python scripts/run_tb.py run --test t_lock_cfgchk --cfg CFG-FULL --branch synthesis --seed 1` |
+| Symptom | No failure. Sequence: key write, key write, `gpio_lock_set` = 0x4. The RTL locks pin 2 without `lck_viol`. Test does: C10 expects this result. |
+| Expected | Spec says: REQ-FUNC-020 "a write of `gpio_lock_set` directly after the key write shall lock" (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:187`), so the second key write counts. The FSM table says ARMED -> IDLE on "any read or write event of the CSR" (`VLSIT_GPIO_HDS.md:1222`) and M02 says "to IDLE on any read or write event" (`spec/VLSIT_GPIO_HDS/modules/M02_m_gpio_ctrl.md:1084`), so the second key write would disarm. |
+| Root-cause analysis | RTL does: a valid key write in state ARMED keeps ARMED (`rtl_v2/m_gpio_ctrl.sv:1217`). Candidates: A (RTL) - no, it meets the requirement; B (test) - the model disarmed and was corrected to REQ-FUNC-020 (`verification_v2/tb/tb_model.svh`); C (spec) - the FSM table omits the exception for the key write. |
+| Evidence | log lines C10 of `logs/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: software that writes the key once is not affected. |
+| Proposed action | Update document: add "except a valid key write, which keeps ARMED" to the FSM table and diagram text of 10.1 and to M02. Or Fix RTL: disarm on the second key write, change REQ-FUNC-020, C10 and the model. |
+| Conclusion | The RTL follows the requirement; the FSM table needs the exception. |
+| Spec says | REQ-FUNC-020: locks; FSM table: disarms |
+| RTL does | stays armed (`rtl_v2/m_gpio_ctrl.sv:1217`) |
+| Test does | expects the lock (REQ-FUNC-020) |
+| Candidates | C spec |
+| Impact | none on the documented software sequence |
+| Options | Update document / Fix RTL |
+| Recommendation | Update document |
+| Engineer Confirmation | Update document |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-23 |
+| Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-23: the FSM lock tables and figure of 10.1 and M02 state the exception for a valid key write, new DEC-027. RTL unchanged. t_lock_cfgchk C10 passes. |
 | Status | Closed |
 
 ---

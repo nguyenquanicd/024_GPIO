@@ -35,7 +35,7 @@ In scope:
 Out of scope (each with the reason and where the gap is recorded):
 
 - TEST-016 (elaboration of all and of illegal configurations), TEST-017 (clock ratio sweep and CDC tool run), TEST-018 (synthesis and STA), TEST-019 (scan insertion check): these are tool flows of specification 15.2, not simulation testcases of this environment - section 12.2 G6.
-- Code coverage (line and toggle, chosen by the user): Icarus Verilog has no coverage and Verilator could not build this environment here - section 12.2 G1.
+- Toggle coverage (chosen by the user with line coverage) is not measured; line coverage is measured on the synthesis branch - section 11 and 12.2 G1.
 - Formal verification, gate-level (netlist) simulation, power-aware simulation, X-propagation simulation - not part of the brief of this environment - section 12.2 G8.
 
 ### 1.3 References
@@ -132,7 +132,7 @@ Out of scope (each with the reason and where the gap is recorded):
 | Horizontal reuse | `gpio_apb_chk.sv` and `tb_apb_bfm.svh` are generic APB5 parts | project |
 | Configurations to cover | CFG-FULL, CFG-BASE, CFG-MIN1, CFG-CAM16, CFG-SAFE16, CFG-MCU32 | HDS 8 |
 | Expected number of testcases | 22 simulation rows of HDS 15.2 (TEST-001..015, 020..026), grouped into 14 test files | HDS 15.2 |
-| Tools and licenses available | Icarus Verilog 14 (OSS CAD Suite), Python 3.11; no UVM, no commercial simulator, no coverage tool | this machine |
+| Tools and licenses available | Icarus Verilog 14 (OSS CAD Suite), Python 3.11; Verilator 5.055 with g++ 16 for the DUT coverage model; no UVM, no commercial simulator | this machine |
 | Schedule and team skill | one session; SystemVerilog module style | brief |
 
 ### 2.6 Traceability (R-305)
@@ -154,9 +154,9 @@ python "$env:USERPROFILE/.claude/skills/vlsit-rtl-generator/scripts/vlsit_verify
 | REQ-FUNC-006..009, 014 | t_irq_trigger_types | C1-C9; INV-001, INV-002 | none | pass |
 | REQ-FUNC-010, 011 | t_sys_irq_counters, t_ochk_loopback, t_pattern_match | C1-C10 | none | pass |
 | REQ-FUNC-015 | t_pattern_match | C1-C6 | none | pass |
-| REQ-FUNC-016, 017 | t_capture_dma | C1-C8; SVA-004 | none | pass |
+| REQ-FUNC-016, 017 | t_capture_dma | C1-C10; SVA-004 | none | pass |
 | REQ-FUNC-018, 019 | t_dout_pin_dma | C1-C7 | none | pass |
-| REQ-FUNC-020, 026 | t_lock_cfgchk | C1-C9; SVA-003 | none | pass |
+| REQ-FUNC-020, 026 | t_lock_cfgchk | C1-C10; SVA-003 | none | pass |
 | REQ-FUNC-021..024 | t_alt_safe | C1-C8; SVA-005 | none | pass |
 | REQ-FUNC-025 | t_ochk_loopback | C1-C7 | none | pass |
 | REQ-PARAM-001, 002, 004..006 | t_reg_apb_access, t_boot_caps, t_sys_irq_counters | C11, C12; INV-003, INV-004 | none | pass |
@@ -264,7 +264,9 @@ One test run instantiates the whole top: there are no optional parts. The test f
 | tb/gpio_apb_chk.sv | 232 | APB protocol checker APB-01..APB-30 |
 | tb/gpio_spec_chk.sv | 191 | Specification checker SVA-001..007, INV-001..004 |
 | tests/t_*.svh | 1483 (14 files) | Testcases (section 9) |
-| scripts/run_tb.py | 239 | Build, run, regression, fault qualification |
+| scripts/run_tb.py | 243 | Build, run, regression, fault qualification |
+| scripts/run_cov.py | 191 | Line coverage of the DUT by replay in Verilator |
+| scripts/cov_replay.cpp | 111 | Replay harness: drives the DUT model from a VCD, compares outputs |
 | scripts/gen_regmap.py | 80 | Generates `tb/gpio_regmap.svh` from `gpio_regs.json` |
 | scripts/make_ledger.py | 40 | Writes `faults/review_ledger.csv` |
 | scripts/gen_figures.py | 153 | Writes `figures/dv_env.drawio` and the two SVG files |
@@ -613,15 +615,16 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
-| line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | not measured: Icarus has no coverage | - |
+| line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | `scripts/run_cov.py` (Verilator `--coverage-line` on the DUT, driven by the replayed Icarus port activity) | 44 synthesis runs, six configurations, seed 1 |
 | toggle | code | not set (section 13) | not measured | - |
 | functional covergroups | functional | none defined | not implemented | - |
 | assertion cover | every required assertion hit | 100 percent of required assertions per test | hit counters of the checkers | every configuration and seed (11.1) |
 | requirement coverage | requirements with a passing check | 100 percent of in-scope requirements | table 2.6 | regression |
 
-- Merge: no code-coverage database exists. When a coverage simulator is available (Verilator 5 with `--coverage-line --coverage-toggle`, or a commercial tool), merge all configurations and seeds with `verilator_coverage --write merged.dat logs/*.dat` and keep the merged file under `logs/coverage/`.
+- Method: Icarus has no coverage and Verilator did not finish compiling the whole testbench, so `scripts/run_cov.py` compiles only the DUT, replays the port activity of each Icarus run into it (`scripts/cov_replay.cpp`) and compares every DUT output. A run is used only when its outputs match; the tests that force a DUT-internal signal (t_lock_cfgchk, t_sys_irq_counters) may differ on the read data, its check bits and `o_int_sys` only.
+- Merge: a point (basic block or branch) is hit when any run of any configuration hits it; a source line is hit when every point on it is hit. Library cells are excluded. An unconditional `always_comb` body counts as hit (it runs at time 0 by definition). Continuous assignments and `?:` branches have no line point. Results: `logs/coverage/line_coverage.md` and `line_coverage_misses.csv`.
 - Exclusions and waivers: none recorded; an exclusion would be approved by the IP owner and recorded in a waiver file with the reason, risk and reopen condition (R-115).
-- Fast closure: not applicable until coverage is measured; then rank tests by contribution and drop redundant seeds from the fast tier.
+- Fast closure: not done; rank tests by contribution and drop redundant seeds from the fast tier.
 
 ### 6.4 Regression and branches (R-304)
 
@@ -794,7 +797,7 @@ No fix has been made. For each bug, `bug_report.md` names the check that fails o
 
 ### 8.7 Residual risk of the method
 
-- No code coverage: unexecuted RTL lines and untoggled bits are unknown.
+- Line coverage is measured at the DUT with seed 1 only; branches inside continuous assignments and untoggled bits are unknown.
 - Interrupt status, counters and the capture FIFO are checked by directed values only, not by a model.
 - Counter carries and wrap are exercised on pin 0 only, from start values forced into the CSR flop (t_sys_irq_counters C9). The clear-versus-increment race is exercised for the edge counter of pin 0 (C10, 1 or 2 same-cycle hits per run); set-versus-clear of the status registers is not targeted.
 - A flip of a protected register flop is emulated only for `gpio_od`: t_lock_cfgchk C9 forces the input `i_reg_od` of u_pad; the other protected registers and the lock copies are not flipped.
@@ -828,9 +831,9 @@ Hit count over the 96 regression runs (from the logs, `logs/t_*.log`): every one
 | t_sys_irq_counters (FULL, SAFE16, MCU32) | TEST-005, TEST-006 | system interrupts, edge counters | C1-C10 | REQ-FUNC-010, 011, REQ-PARAM-004 | monitors | F04 | waveforms_tc | pass, 8 runs |
 | t_glitch_debounce_wake (FULL, SAFE16, MCU32) | TEST-003, 007, 008 | glitch filter, debounce, wake | C1-C9 | REQ-CLK-003, REQ-FUNC-005, 012, 013 | pad bounce | F05 | waveforms_tc | pass, 8 runs |
 | t_pattern_match (FULL, MCU32) | TEST-010 | pattern match | C1-C6 | REQ-FUNC-010, 015 | pads | F06 | waveforms_tc | pass, 6 runs |
-| t_capture_dma (FULL, CAM16) | TEST-011 | capture FIFO, overflow, DMA | C1-C8 | REQ-FUNC-016, 017, REQ-IF-002, 003 | capture responder, SVA-004 probe | F07 | waveforms_tc | pass, 6 runs |
+| t_capture_dma (FULL, CAM16) | TEST-011 | capture FIFO, overflow, DMA | C1-C10 | REQ-FUNC-016, 017, REQ-IF-002, 003 | capture responder, SVA-004 probe | F07 | waveforms_tc | pass, 6 runs |
 | t_dout_pin_dma (FULL) | TEST-012, TEST-013 | output stream, pin DMA | C1-C7 | REQ-FUNC-018, 019, REQ-IF-002, 004, 005 | output and pin responders | F08 | waveforms_tc | pass, 4 runs |
-| t_lock_cfgchk (FULL, SAFE16, MCU32) | TEST-014, TEST-026 | lock, configuration check | C1-C9 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 8 runs |
+| t_lock_cfgchk (FULL, SAFE16, MCU32) | TEST-014, TEST-026 | lock, configuration check | C1-C10 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 8 runs |
 | t_alt_safe (FULL, SAFE16, MCU32) | TEST-020, TEST-023 | alternate function, safe state | C1-C8 | REQ-FUNC-021..024 | safe probe, clock stop | F10 | waveforms_tc | pass, 8 runs |
 | t_ochk_loopback (FULL) | TEST-024 | output check, loopback | C1-C7 | REQ-FUNC-010, 025 | pad stuck-at | F11 | waveforms_tc | pass, 4 runs |
 | t_apb_parity (FULL, SAFE16) | TEST-025 | APB parity | C1-C7 | REQ-IF-006, 007 | BFM parity injection | F12 | waveforms_tc | pass, 6 runs |
@@ -847,7 +850,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 116 runs (8216 checks evaluated) | 116 | 0 | 0 |
+| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 116 runs (9166 checks evaluated) | 116 | 0 | 0 |
 | Fault qualification (synthesis, seed 1) | 2026-12-23 | 15 faults | 15 detected | 0 survived | 0 |
 
 ### 10.2 Failing tests
@@ -862,10 +865,18 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 | Kind | Status | Evidence |
 |---|---|---|
-| Code coverage | not measured (line and toggle chosen by the user; Icarus has no coverage; Verilator could not build here) | no output exists |
+| Line coverage | 1742 of 1745 lines (99.8 percent), 617 of 620 points (99.5 percent); hand-written modules 390 of 392 lines (99.5 percent), generated CSR 1352 of 1353 (99.9 percent); first measurement 98.0 percent of lines; 2026-12-23 | `scripts/run_cov.py`, `logs/coverage/` |
+| Toggle coverage | not measured | no output exists |
 | Functional coverage | not implemented | no output exists |
 | Assertions | 48 active in every run; all 48 hit over the regression; no assertion fails | `logs/t_*.log` checker tables |
 | Requirement coverage | counted by hand in 2.6: every in-scope requirement has at least one check; five requirements out of scope | section 2.6 |
+
+Points not hit (3):
+
+| Location | Points | Condition | Assessment |
+|---|---|---|---|
+| `m_vlsit_csr_gpio.sv:4783` | 1 | `PARA_GPIO_ECNT_COUNT` = 0 | not reachable (the count is at least 1); exclusion not yet approved |
+| `m_gpio_ctrl.sv:1222`, `m_gpio_hs.sv:69` | 2 | FSM default branch, illegal state code | not reachable without a state upset; exclusion not yet approved |
 
 ---
 
@@ -873,7 +884,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 ### 12.1 Inconsistencies between files
 
-Items 1 to 6 give the state before the decisions of 2026-12-23; line numbers refer to that state.
+Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers refer to that state.
 
 1. HDS 11.4 (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:2086`) requires a whole-word write for a partial PSTRB with slverr disabled; the CSR writes strobed bytes (`rtl_v2/csr/m_vlsit_csr_gpio.sv:1546`) - BUG-001, closed by DEC-022 (document).
 2. WF-001/WF-003 (`VLSIT_GPIO_HDS.md:1301`, `:1317`) against the CSR write timing (`rtl_v2/csr/m_vlsit_csr_gpio.sv:1817`); MOI-01 of `spec/VLSIT_GPIO_HDS/modules/M02_m_gpio_ctrl.md:1148` is still open - BUG-002, closed by DEC-023 (document).
@@ -881,12 +892,13 @@ Items 1 to 6 give the state before the decisions of 2026-12-23; line numbers ref
 4. OP-013 (`VLSIT_GPIO_HDS.md:1240`, pending flag plus FSM) against WF-016 and MFN-10 (1 cycle) - BUG-004, closed by DEC-024 (document).
 5. Workbook gpio_sraw "bits of absent options stay 0" against `rtl_v2/m_gpio_ctrl.sv:1464` - BUG-005, RTL fixed (DEC-026).
 6. The configuration check window is 4 cycles in the RTL and 3 in DEC-012 - BUG-006, RTL fixed.
+7. REQ-FUNC-020 (`VLSIT_GPIO_HDS.md:187`) against the FSM lock table (`VLSIT_GPIO_HDS.md:1222`) for a repeated key write - BUG-007, closed by DEC-027 (document).
 
 ### 12.2 Gaps of the method
 
 | # | Gap | Effect |
 |---|---|---|
-| G1 | No code coverage (line and toggle requested) | unexecuted RTL is unknown; closure cannot be claimed |
+| G1 | Toggle coverage not measured; the exclusion of 3 unreachable line-coverage points is not approved (section 11) | untoggled bits are unknown |
 | G2 | No functional covergroups | cross of options, triggers and pins not measured |
 | G3 | Edge counter carry and wrap simulated on pin 0 only (t_sys_irq_counters C9) | a defect limited to another pin would go undetected |
 | G4 | Set and clear of a status bit in the same cycle not targeted; the counter case is covered by t_sys_irq_counters C10 | a set/clear priority defect of a status bit would go undetected |
@@ -902,8 +914,8 @@ Items 1 to 6 give the state before the decisions of 2026-12-23; line numbers ref
 
 | Item | Risk, question or recommendation | Options | Owner |
 |---|---|---|---|
-| Q1 | Code coverage target for line and toggle coverage (user chose the metrics; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
-| Q2 | Which tool to measure coverage: Verilator 5 (failed to build this bench here) or a commercial simulator | fix the Verilator build / licence | user |
+| Q1 | Code coverage target for line and toggle coverage (line coverage measured: 99.8 percent; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
+| Q2 | Tool for toggle coverage | extend `scripts/run_cov.py` with `--coverage-toggle` / commercial simulator | user |
 | R4 | Add TEST-016..019 tool flows | separate flows | verification |
 
 Recommendations are ordered by the risk they remove.
@@ -927,5 +939,6 @@ python scripts/gen_regmap.py
 python scripts/run_tb.py regress --jobs 4
 python scripts/run_tb.py faults --jobs 4
 python scripts/make_ledger.py
+python scripts/run_cov.py --build-dir <dir> --jobs 8 --gxx <path of g++>
 python scripts/gen_figures.py
 ```

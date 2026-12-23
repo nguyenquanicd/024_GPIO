@@ -83,6 +83,7 @@ task automatic tb_start;
       if (!$value$plusargs("VCD_SCOPE=%s", vcd_scope)) vcd_scope = "all";
       $dumpfile(vcd_file);
       if (vcd_scope == "dut")      $dumpvars(0, dut);
+      else if (vcd_scope == "port") $dumpvars(1, dut);
       else if (vcd_scope == "top") $dumpvars(1, tb_gpio_top);
       else                         $dumpvars(0, tb_gpio_top);
       $display("VCD: %0s scope=%0s", vcd_file, vcd_scope);

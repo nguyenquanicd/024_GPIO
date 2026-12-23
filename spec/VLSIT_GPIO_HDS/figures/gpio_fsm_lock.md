@@ -13,4 +13,4 @@ Sources: [gpio_fsm_lock.drawio](<gpio_fsm_lock.drawio>) | [gpio_fsm_lock.json](<
 | Kind | Label / effect | Boolean expression |
 |---|---|---|
 | Transition | key written | `w_wr_evt & (w_wr_addr == 0x0F0) & (gpio_lock_key.key == 0xC0DE5AFE)` |
-| Transition | any access | `w_wr_evt \| w_rd_evt` |
+| Transition | other access | `(w_wr_evt \| w_rd_evt) & ~key written` |

@@ -5,9 +5,9 @@
 // |---|---|
 // | Test ID, priority, objective | TC-07, P1. Parallel capture (strobe synchronizer, delay pipeline, FIFO) interacting with the capture DMA handshake, the software pop path, and the system error bits. Target defects: words lost, duplicated or reordered, wrong bit slice, request raised while ack high, overflow/pipeline errors not flagged, flush on stop missing. |
 // | Specification trace and setup | TEST-011, REQ-FUNC-016, REQ-FUNC-017, REQ-IF-002, REQ-IF-003, OP-011, WF-012, WF-013, WF-014, ERR-001, ERR-002, 11.2.11, SVA-001, SVA-004. CFG-FULL (8-bit, depth 4), CFG-CAM16 (16-bit from pin 8, depth 8). |
-// | Software / transaction sequence | M701..M703 with rise = 1 and dly random 0..3; 12 strobes with random data and DMA responder delays 0..5 cycles; DMA off: DEPTH + 2 strobes (overflow), software drain M704; two strobe edges 4 cycles apart (pipeline error); falling-edge strobes; stop with words in the FIFO (flush). |
+// | Software / transaction sequence | M701..M703 with rise = 1 and dly random 0..3; 12 strobes with random data and DMA responder delays 0..5 cycles; DMA off: DEPTH + 2 strobes (overflow), software drain M704; two strobe edges 4 cycles apart (pipeline error); falling-edge strobes; stop with words in the FIFO (flush); a software pop swept in 1-cycle steps over a strobe, first with 2 words stored, then with a full FIFO. |
 // | Verification method | Scoreboard: queue of driven data words compared in order with the words the DMA responder reads from gpio_cap_data before each acknowledge; APB reads of gpio_cap_sts/gpio_sraw; SVA-001 (handshake) and SVA-004 (FIFO count) assertions. |
-// | Check inventory | C1 DMA words equal the driven gpio_in slice in order, none lost or duplicated (REQ-FUNC-016, REQ-IF-003). C2 o_dma_cap_req rises within 3 + 1 + dly + 1 cycles (+ metastability allowance) of the strobe edge (OP-011, WF-012). C3 strobes on a full FIFO are dropped, full = 1, level = DEPTH, gpio_sraw.cap_ovf = 1 (REQ-FUNC-017, ERR-001). C4 software drain returns the first DEPTH words in order and empty = 1 afterwards (11.2.11 M704). C5 a strobe edge inside the delay pipeline sets cap_err and stores one word (REQ-FUNC-017, ERR-002). C6 rise = 0 captures on the falling edge only (REQ-FUNC-016). C7 en = 0 flushes the FIFO: empty = 1, level = 0, request low (11.2.11). C8 SVA-001 and SVA-004 exercised (hits > 0). |
+// | Check inventory | C1 DMA words equal the driven gpio_in slice in order, none lost or duplicated (REQ-FUNC-016, REQ-IF-003). C2 o_dma_cap_req rises within 3 + 1 + dly + 1 cycles (+ metastability allowance) of the strobe edge (OP-011, WF-012). C3 strobes on a full FIFO are dropped, full = 1, level = DEPTH, gpio_sraw.cap_ovf = 1 (REQ-FUNC-017, ERR-001). C4 software drain returns the first DEPTH words in order and empty = 1 afterwards (11.2.11 M704). C5 a strobe edge inside the delay pipeline sets cap_err and stores one word (REQ-FUNC-017, ERR-002). C6 rise = 0 captures on the falling edge only (REQ-FUNC-016). C7 en = 0 flushes the FIFO: empty = 1, level = 0, request low (11.2.11). C8 SVA-001 and SVA-004 exercised (hits > 0). C9 a pop at any cycle around a push, the same cycle included, keeps the count and the word order (OP-011, 10.3 read-during-write: both are performed). C10 the same sweep on a full FIFO: the strobe is either stored (level DEPTH, no cap_ovf) or dropped (level DEPTH - 1, cap_ovf = 1), and the stored words stay in order (REQ-FUNC-017, ERR-001). |
 // | Replay and evidence | python scripts/run_tb.py run --test t_capture_dma --cfg CFG-CAM16 --branch metastable --seed 2 --vcd |
 // ============================================================================
 reg [31:0] cap_exp [0:255];
@@ -30,13 +30,13 @@ task automatic cap_one(input [31:0] d, input edge_rise, input record);
 endtask
 
 task automatic t_capture_dma;
-  integer k, dly, t;
+  integer k, dly, t, off, pre, lvl;
   reg [31:0] v, d, cmask, nv_sts;
   real t0;
   begin
     test_begin("t_capture_dma");
     ck_decl("C1"); ck_decl("C3"); ck_decl("C4"); ck_decl("C5"); ck_decl("C6"); ck_decl("C7");
-    if (P_CAP_EN != 0) begin ck_decl("C2"); ck_decl("C8"); spec_require(0); spec_require(4); spec_require(7); end
+    if (P_CAP_EN != 0) begin ck_decl("C2"); ck_decl("C8"); ck_decl("C9"); ck_decl("C10"); spec_require(0); spec_require(4); spec_require(7); end
     cmask = (P_CAP_W >= 32) ? 32'hFFFF_FFFF : ((32'h1 << P_CAP_W) - 1);
     init_clear;
     cap_strb = 1'b0;
@@ -146,6 +146,43 @@ task automatic t_capture_dma;
       ck("C7", v[1] === 1'b1 && v[7:3] === 0 && cap_req === 1'b0, $sformatf("after en = 0: gpio_cap_sts 0x%08h, o_dma_cap_req %b", v, cap_req));
       ck("C8", u_spec_chk.hit[0] > 0 && u_spec_chk.hit[7] > 0,
          $sformatf("SVA-001a cap hits %0d, SVA-004 hits %0d", u_spec_chk.hit[0], u_spec_chk.hit[7]));
+      wr(A_GPIO_SRAW, 32'h3);
+      // ---- pop against push: the strobe is fixed, the pop moves one cycle per step ----
+      apb_idle_min = 0; apb_idle_max = 0;
+      for (pre = 2; pre <= P_CAP_DEPTH; pre = pre + P_CAP_DEPTH - 2)
+        for (off = 0; off < 12 + msync_extra; off = off + 1) begin
+          cap_strb = 1'b0;
+          wr(A_GPIO_CAP_CTRL, 32'h0);                           // flush
+          cyc_n(SYNC + 4 + msync_extra);
+          wr(A_GPIO_CAP_CTRL, 32'h3);                           // rise = 1, dly = 0, en = 1
+          wr(A_GPIO_SRAW, 32'h3);
+          cap_exp_n = 0;
+          for (k = 0; k < pre; k = k + 1) cap_one(rnd32(0) & cmask, 1'b1, 1'b1);
+          cap_exp[pre] = rnd32(0) & cmask;
+          cap_set_data(cap_exp[pre]);
+          cyc_n(SYNC + 4 + msync_extra);
+          @(posedge clk_apb); #0.3; cap_strb = 1'b1;
+          repeat (off) @(posedge clk_apb);
+          wr(A_GPIO_CAP_POP, 32'h1);
+          cyc_n(SYNC + 10 + msync_extra);
+          rd(A_GPIO_CAP_STS, v); rd(A_GPIO_SRAW, nv_sts);
+          lvl = v[7:3];
+          if (pre < P_CAP_DEPTH)
+            ck("C9", lvl == pre && nv_sts[1:0] === 2'b00,
+               $sformatf("pop %0d cycles after the strobe, %0d words before: level %0d, gpio_sraw 0x%08h", off, pre, lvl, nv_sts));
+          else
+            ck("C10", (lvl == pre && nv_sts[1:0] === 2'b00) || (lvl == pre - 1 && nv_sts[1:0] === 2'b01),
+               $sformatf("pop %0d cycles after the strobe, FIFO full before: level %0d, gpio_sraw 0x%08h", off, lvl, nv_sts));
+          for (k = 0; k < lvl && k < pre; k = k + 1) begin
+            rd(A_GPIO_CAP_DATA, v);
+            ck((pre < P_CAP_DEPTH) ? "C9" : "C10", v === cap_exp[k + 1],
+               $sformatf("pop %0d cycles after the strobe: word %0d reads 0x%08h, expected 0x%08h", off, k, v, cap_exp[k + 1]));
+            wr(A_GPIO_CAP_POP, 32'h1);
+          end
+        end
+      apb_idle_min = 0; apb_idle_max = 2;
+      cap_strb = 1'b0;
+      wr(A_GPIO_CAP_CTRL, 32'h0);
       wr(A_GPIO_SRAW, 32'h3);
     end
   end

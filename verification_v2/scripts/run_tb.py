@@ -3,7 +3,7 @@
 
 Commands
   build   --cfg CFG --branch synthesis|metastable
-  run     --test T --cfg CFG --branch B --seed S [--fault F] [--vcd] [--vcd-scope all|dut|top]
+  run     --test T --cfg CFG --branch B --seed S [--fault F] [--vcd] [--vcd-scope all|dut|port|top]
   regress [--tests T1,T2] [--cfgs C1,C2] [--jobs N]     full regression of dv_spec 6.4
   faults  [--jobs N]                                    fault qualification of faults/fault_table.csv
 
