@@ -28,14 +28,13 @@ This document lets a verification engineer who has not seen the code review the 
 
 In scope:
 
-- The RTL of `rtl_v2/filelist.f`, top module `m_gpio_top`, in five configurations of specification section 8: CFG-FULL, CFG-BASE, CFG-MIN1, CFG-CAM16 and CFG-SAFE16; two build branches: synthesis (`VLSIT_SYNTHESIS`, library cells of `000_Common/rtl_cells`) and metastable (behavioural synchronizer models with randomized resolution).
+- The RTL of `rtl_v2/filelist.f`, top module `m_gpio_top`, in the six configurations of specification section 8: CFG-FULL, CFG-BASE, CFG-MCU32, CFG-MIN1, CFG-CAM16 and CFG-SAFE16; two build branches: synthesis (`VLSIT_SYNTHESIS`, library cells of `000_Common/rtl_cells`) and metastable (behavioural synchronizer models with randomized resolution).
 - The verification assets: one SystemVerilog module testbench (`tb/`), 14 test files (`tests/`), two passive checkers with 48 assertions, a register reference model, fault-injection overrides, the runner `scripts/run_tb.py`.
 - The results of the regression and the fault qualification run on 2026-12-23.
 
 Out of scope (each with the reason and where the gap is recorded):
 
 - TEST-016 (elaboration of all and of illegal configurations), TEST-017 (clock ratio sweep and CDC tool run), TEST-018 (synthesis and STA), TEST-019 (scan insertion check): these are tool flows of specification 15.2, not simulation testcases of this environment - section 12.2 G6.
-- CFG-MCU32: defined in `scripts/run_tb.py` but not run in this regression (time) - section 12.2 G7.
 - Code coverage (line and toggle, chosen by the user): Icarus Verilog has no coverage and Verilator could not build this environment here - section 12.2 G1.
 - Formal verification, gate-level (netlist) simulation, power-aware simulation, X-propagation simulation - not part of the brief of this environment - section 12.2 G8.
 
@@ -93,7 +92,7 @@ Out of scope (each with the reason and where the gap is recorded):
 |---|---|---|---|---|
 | 0 Models | register reference model inside the testbench | `tb/tb_model.svh` | Icarus Verilog 14 | workbook values generated into `tb/gpio_regmap.svh` |
 | Qualification | the oracles, by deliberate faults on DUT outputs and on stimulus | `tb/tb_faults.svh`, `faults/fault_table.csv` | Icarus Verilog 14 | expected detector recorded before each run |
-| 3 System | `m_gpio_top`, five configurations, two branches | `tb/`, `tests/` | Icarus Verilog 14 | test checks, two assertion checkers, reference model |
+| 3 System | `m_gpio_top`, six configurations, two branches | `tb/`, `tests/` | Icarus Verilog 14 | test checks, two assertion checkers, reference model |
 
 ### 2.3 Principles
 
@@ -101,7 +100,7 @@ Out of scope (each with the reason and where the gap is recorded):
 - **The tools judge, not the author.** A run passes only on the conditions of 8.4, evaluated by `scripts/run_tb.py:126`; the CSV summary is written by the script.
 - **Fail before, pass after.** Each bug of `bug_report.md` names the check that fails before and passes after the fix (8.6).
 - **Evidence is kept.** Each log starts with the exact command, date and exit code (`scripts/run_tb.py:123`); waveforms of one run per test are in `waveforms_tc/`.
-- **Time and resource budget.** One test runs in under 60 s of simulator time on this machine; the whole regression (96 runs) in under 1 minute with 9 jobs; build products go to a folder outside the repository (`--build-dir`).
+- **Time and resource budget.** One test runs in under 60 s of simulator time on this machine; the whole regression (116 runs) in a few minutes with 6 jobs; build products go to a folder outside the repository (`--build-dir`).
 
 ### 2.4 Method allocation
 
@@ -131,7 +130,7 @@ Out of scope (each with the reason and where the gap is recorded):
 | Reference model | SystemVerilog register model in the testbench, coupled by the BFM (every OKAY access updates it) | REQ-REG-001..002 |
 | Vertical reuse | Not planned; the checkers are passive modules that could be bound in an SoC bench | project |
 | Horizontal reuse | `gpio_apb_chk.sv` and `tb_apb_bfm.svh` are generic APB5 parts | project |
-| Configurations to cover | CFG-FULL, CFG-BASE, CFG-MIN1, CFG-CAM16, CFG-SAFE16 (CFG-MCU32 not run) | HDS 8 |
+| Configurations to cover | CFG-FULL, CFG-BASE, CFG-MIN1, CFG-CAM16, CFG-SAFE16, CFG-MCU32 | HDS 8 |
 | Expected number of testcases | 22 simulation rows of HDS 15.2 (TEST-001..015, 020..026), grouped into 14 test files | HDS 15.2 |
 | Tools and licenses available | Icarus Verilog 14 (OSS CAD Suite), Python 3.11; no UVM, no commercial simulator, no coverage tool | this machine |
 | Schedule and team skill | one session; SystemVerilog module style | brief |
@@ -153,7 +152,7 @@ python "$env:USERPROFILE/.claude/skills/vlsit-rtl-generator/scripts/vlsit_verify
 | REQ-FUNC-001..004 | t_out_drive_atomic | C1-C7; SVA-002 | none | pass |
 | REQ-FUNC-005, 012, 013 | t_glitch_debounce_wake, t_reset_events | C1-C9 | none | pass |
 | REQ-FUNC-006..009, 014 | t_irq_trigger_types | C1-C9; INV-001, INV-002 | none | pass |
-| REQ-FUNC-010, 011 | t_sys_irq_counters, t_ochk_loopback, t_pattern_match | C1-C8 | none | pass |
+| REQ-FUNC-010, 011 | t_sys_irq_counters, t_ochk_loopback, t_pattern_match | C1-C10 | none | pass |
 | REQ-FUNC-015 | t_pattern_match | C1-C6 | none | pass |
 | REQ-FUNC-016, 017 | t_capture_dma | C1-C8; SVA-004 | none | pass |
 | REQ-FUNC-018, 019 | t_dout_pin_dma | C1-C7 | none | pass |
@@ -797,9 +796,9 @@ No fix has been made. For each bug, `bug_report.md` names the check that fails o
 
 - No code coverage: unexecuted RTL lines and untoggled bits are unknown.
 - Interrupt status, counters and the capture FIFO are checked by directed values only, not by a model.
-- Counter wrap at 2^32 and the clear-versus-increment race in the same cycle are not exercised.
+- Counter carries and wrap are exercised on pin 0 only, from start values forced into the CSR flop (t_sys_irq_counters C9). The clear-versus-increment race is exercised for the edge counter of pin 0 (C10, 1 or 2 same-cycle hits per run); set-versus-clear of the status registers is not targeted.
 - A flip of a protected register flop is emulated only for `gpio_od`: t_lock_cfgchk C9 forces the input `i_reg_od` of u_pad; the other protected registers and the lock copies are not flipped.
-- CFG-MCU32 and the netlist branch were not run.
+- CFG-MCU32 runs 10 of the 14 tests with one seed per branch; the netlist branch was not run.
 
 ### 8.8 Assertions and checkers (R-301)
 
@@ -823,20 +822,20 @@ Hit count over the 96 regression runs (from the logs, `logs/t_*.log`): every one
 
 | Test (build options) | Scenario IDs | Purpose | Checks listed in the header | Requirements | Environment parts | Disturbance or injection | Waveform | Result and date |
 |---|---|---|---|---|---|---|---|---|
-| t_reg_apb_access (all cfgs) | TEST-001, TEST-015 | reset values, access types, APB errors | C1-C12 | REQ-REG-001/002, REQ-IF-001, REQ-PARAM-001/002/004/005, REQ-RESET-001 | BFM, model, APB checker | F01 | waveforms_tc | pass, 12 runs, 2026-12-23 |
-| t_out_drive_atomic (FULL, BASE, MIN1) | TEST-002, TEST-003 | output, atomics, open-drain | C1-C7 | REQ-FUNC-001..004 | BFM, model, pads | F02 | waveforms_tc | pass, 8 runs |
-| t_irq_trigger_types (FULL, SAFE16, BASE, MIN1) | TEST-004, TEST-009 | five trigger types, enables, events | C1-C9 | REQ-FUNC-006..009, 014 | monitors | F03 | waveforms_tc | pass, 10 runs |
-| t_sys_irq_counters (FULL, SAFE16) | TEST-005, TEST-006 | system interrupts, edge counters | C1-C8 | REQ-FUNC-010, 011, REQ-PARAM-004 | monitors | F04 | waveforms_tc | pass, 6 runs |
-| t_glitch_debounce_wake (FULL, SAFE16) | TEST-003, 007, 008 | glitch filter, debounce, wake | C1-C9 | REQ-CLK-003, REQ-FUNC-005, 012, 013 | pad bounce | F05 | waveforms_tc | pass, 6 runs |
-| t_pattern_match (FULL) | TEST-010 | pattern match | C1-C6 | REQ-FUNC-010, 015 | pads | F06 | waveforms_tc | pass, 4 runs |
+| t_reg_apb_access (all cfgs) | TEST-001, TEST-015 | reset values, access types, APB errors | C1-C12 | REQ-REG-001/002, REQ-IF-001, REQ-PARAM-001/002/004/005, REQ-RESET-001 | BFM, model, APB checker | F01 | waveforms_tc | pass, 14 runs, 2026-12-23 |
+| t_out_drive_atomic (FULL, BASE, MIN1, MCU32) | TEST-002, TEST-003 | output, atomics, open-drain | C1-C7 | REQ-FUNC-001..004 | BFM, model, pads | F02 | waveforms_tc | pass, 10 runs |
+| t_irq_trigger_types (FULL, SAFE16, BASE, MIN1, MCU32) | TEST-004, TEST-009 | five trigger types, enables, events | C1-C9 | REQ-FUNC-006..009, 014 | monitors | F03 | waveforms_tc | pass, 12 runs |
+| t_sys_irq_counters (FULL, SAFE16, MCU32) | TEST-005, TEST-006 | system interrupts, edge counters | C1-C10 | REQ-FUNC-010, 011, REQ-PARAM-004 | monitors | F04 | waveforms_tc | pass, 8 runs |
+| t_glitch_debounce_wake (FULL, SAFE16, MCU32) | TEST-003, 007, 008 | glitch filter, debounce, wake | C1-C9 | REQ-CLK-003, REQ-FUNC-005, 012, 013 | pad bounce | F05 | waveforms_tc | pass, 8 runs |
+| t_pattern_match (FULL, MCU32) | TEST-010 | pattern match | C1-C6 | REQ-FUNC-010, 015 | pads | F06 | waveforms_tc | pass, 6 runs |
 | t_capture_dma (FULL, CAM16) | TEST-011 | capture FIFO, overflow, DMA | C1-C8 | REQ-FUNC-016, 017, REQ-IF-002, 003 | capture responder, SVA-004 probe | F07 | waveforms_tc | pass, 6 runs |
 | t_dout_pin_dma (FULL) | TEST-012, TEST-013 | output stream, pin DMA | C1-C7 | REQ-FUNC-018, 019, REQ-IF-002, 004, 005 | output and pin responders | F08 | waveforms_tc | pass, 4 runs |
-| t_lock_cfgchk (FULL, SAFE16) | TEST-014, TEST-026 | lock, configuration check | C1-C9 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 6 runs |
-| t_alt_safe (FULL, SAFE16) | TEST-020, TEST-023 | alternate function, safe state | C1-C8 | REQ-FUNC-021..024 | safe probe, clock stop | F10 | waveforms_tc | pass, 6 runs |
+| t_lock_cfgchk (FULL, SAFE16, MCU32) | TEST-014, TEST-026 | lock, configuration check | C1-C9 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 8 runs |
+| t_alt_safe (FULL, SAFE16, MCU32) | TEST-020, TEST-023 | alternate function, safe state | C1-C8 | REQ-FUNC-021..024 | safe probe, clock stop | F10 | waveforms_tc | pass, 8 runs |
 | t_ochk_loopback (FULL) | TEST-024 | output check, loopback | C1-C7 | REQ-FUNC-010, 025 | pad stuck-at | F11 | waveforms_tc | pass, 4 runs |
 | t_apb_parity (FULL, SAFE16) | TEST-025 | APB parity | C1-C7 | REQ-IF-006, 007 | BFM parity injection | F12 | waveforms_tc | pass, 6 runs |
-| t_boot_caps (FULL, SAFE16) | TEST-021, TEST-022 | boot state, capability registers | C1-C8 | REQ-PARAM-004..006, REQ-REG-002 | model | F13 | waveforms_tc (SAFE16) | pass, 6 runs |
-| t_reset_events (all cfgs) | TEST-015 | reset values and event ordering | C1-C7 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 12 runs |
+| t_boot_caps (FULL, SAFE16, MCU32) | TEST-021, TEST-022 | boot state, capability registers | C1-C8 | REQ-PARAM-004..006, REQ-REG-002 | model | F13 | waveforms_tc (SAFE16) | pass, 8 runs |
+| t_reset_events (all cfgs) | TEST-015 | reset values and event ordering | C1-C7 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 14 runs |
 
 ---
 
@@ -848,7 +847,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Regression, synthesis + metastable branches, five configurations | 2026-12-23 | 96 runs (6594 checks evaluated) | 96 | 0 | 0 |
+| Regression, synthesis + metastable branches, six configurations | 2026-12-23 | 116 runs (8216 checks evaluated) | 116 | 0 | 0 |
 | Fault qualification (synthesis, seed 1) | 2026-12-23 | 15 faults | 15 detected | 0 survived | 0 |
 
 ### 10.2 Failing tests
@@ -889,11 +888,11 @@ Items 1 to 6 give the state before the decisions of 2026-12-23; line numbers ref
 |---|---|---|
 | G1 | No code coverage (line and toggle requested) | unexecuted RTL is unknown; closure cannot be claimed |
 | G2 | No functional covergroups | cross of options, triggers and pins not measured |
-| G3 | Edge counter wrap at 2^32 not simulated | a wrap defect would go undetected |
-| G4 | Clear and increment of a counter or status in the same cycle not targeted | a priority defect would go undetected |
+| G3 | Edge counter carry and wrap simulated on pin 0 only (t_sys_irq_counters C9) | a defect limited to another pin would go undetected |
+| G4 | Set and clear of a status bit in the same cycle not targeted; the counter case is covered by t_sys_irq_counters C10 | a set/clear priority defect of a status bit would go undetected |
 | G5 | A flip is injected only at the `gpio_od` input of the configuration check (t_lock_cfgchk C9); other protected registers and the lock copies are not flipped | lock robustness against upsets not shown |
 | G6 | TEST-016..019 (elaboration of illegal configurations, CDC tool, STA, DFT) out of scope | REQ-PARAM-003, REQ-CLK-001/002, REQ-PPA-001, REQ-DFT-001 unverified |
-| G7 | CFG-MCU32 not run | parameter combination untested |
+| G7 | CFG-MCU32 runs one seed per branch | fewer random timings than CFG-FULL |
 | G8 | No netlist, formal, X-propagation or power-aware run | those defect classes undetected |
 | G9 | Figures drawn by a script, not checked in the draw.io editor | layout overlaps possible |
 
@@ -905,7 +904,7 @@ Items 1 to 6 give the state before the decisions of 2026-12-23; line numbers ref
 |---|---|---|---|
 | Q1 | Code coverage target for line and toggle coverage (user chose the metrics; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
 | Q2 | Which tool to measure coverage: Verilator 5 (failed to build this bench here) or a commercial simulator | fix the Verilator build / licence | user |
-| R4 | Run CFG-MCU32 and add TEST-016..019 tool flows | extend run_tb.py, separate flows | verification |
+| R4 | Add TEST-016..019 tool flows | separate flows | verification |
 
 Recommendations are ordered by the risk they remove.
 
