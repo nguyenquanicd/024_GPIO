@@ -83,7 +83,7 @@ task automatic tb_start;
       if (!$value$plusargs("VCD_SCOPE=%s", vcd_scope)) vcd_scope = "all";
       $dumpfile(vcd_file);
       if (vcd_scope == "dut")      $dumpvars(0, dut);
-      else if (vcd_scope == "port") $dumpvars(1, dut);
+      else if (vcd_scope == "port") begin $dumpvars(1, dut); $dumpvars(0, dep_tgl, dep_id, dep_val); end
       else if (vcd_scope == "top") $dumpvars(1, tb_gpio_top);
       else                         $dumpvars(0, tb_gpio_top);
       $display("VCD: %0s scope=%0s", vcd_file, vcd_scope);
@@ -108,6 +108,7 @@ task automatic tb_finish;
         $display("%-12s %8d %6d %0s", ck_name[i], ck_pass[i], ck_fail[i],
                  (ck_fail[i] != 0) ? "FAIL" : (ck_pass[i] != 0) ? "ok" : "NOT-EXECUTED");
       end
+      cov_report;
       u_apb_chk.report(af, an);
       u_spec_chk.report(sf, sn);
       $display("checks: %0d evaluated, %0d failed, %0d declared but not executed; tb errors: %0d",

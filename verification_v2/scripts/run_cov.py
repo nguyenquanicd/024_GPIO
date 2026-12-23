@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run_cov.py - RTL line and toggle coverage of the GPIO 2.0 regression (dv_spec 6.3).
+"""run_cov.py - line, toggle and functional coverage of the GPIO 2.0 regression (dv_spec 6.3).
 
 Icarus Verilog has no coverage and Verilator cannot compile the whole testbench in reasonable time.
 This script therefore
@@ -7,13 +7,15 @@ This script therefore
   2. compiles only the DUT of each configuration with Verilator --coverage-line --coverage-toggle,
   3. replays the port activity into that model (cov_replay.cpp) and compares every DUT output,
   4. merges the coverage of all runs and writes logs/coverage/line_coverage* and
-     toggle_coverage*; toggle points that Yosys proves constant are counted separately.
+     toggle_coverage*; toggle points that Yosys proves constant are counted separately,
+  5. merges the functional bins that tb_cov.svh prints (COV-001 to COV-004) and writes
+     coverage_report.md; the script fails when a total or a module is below the goal.
 
-A run whose replayed outputs differ from Icarus is reported.  Differences are expected only in the
-tests that force a DUT-internal signal (FORCED); any other difference makes the script fail and
-the coverage of that run is not used.
+A flop loaded by tb_deposit.svh in Icarus is loaded in the model at the same time.
 
-Usage: run_cov.py --build-dir DIR [--jobs N] [--verilator-root DIR] [--gxx PATH]
+A run whose replayed outputs differ from Icarus makes the script fail and its coverage is not used.
+
+Usage: run_cov.py --build-dir DIR [--jobs N] [--verilator-root DIR] [--gxx PATH] [--goal PCT]
 Tools: iverilog/vvp, verilator_bin and yosys (slang plugin) on PATH (OSS CAD Suite), g++ with C++20.
 """
 import argparse, collections, concurrent.futures as cf, csv, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
@@ -21,9 +23,6 @@ import argparse, collections, concurrent.futures as cf, csv, hashlib, json, os, 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import run_tb as rt
 
-# Tests with a force on a DUT-internal signal and the only outputs that may differ because of it
-FORCED = {"t_lock_cfgchk": {"o_apb_prdata", "o_apb_prdatachk", "o_int_sys"},
-          "t_sys_irq_counters": {"o_apb_prdata", "o_apb_prdatachk"}}
 MODEL = "Vm_gpio_top"
 
 
@@ -58,7 +57,7 @@ def verilate(a, cfg, env):
     sh(["verilator_bin", "--cc", "--coverage-line", "--coverage-toggle",
         "--coverage-max-width", "1024", "-Wno-fatal", "-Wno-lint", "-Wno-style",
         "--x-assign", "0", "--x-initial", "0", "-DVLSIT_SYNTHESIS", "--top-module", "m_gpio_top",
-        *gen, "--Mdir", mdir.as_posix(), *[p.as_posix() for p in src]], env, mdir / "verilate.log")
+        *gen, "--Mdir", mdir.as_posix(), (rt.VDIR / "scripts" / "cov_public.vlt").as_posix(), *[p.as_posix() for p in src]], env, mdir / "verilate.log")
     ports_inc(mdir)
     return mdir, sorted(mdir.glob("*.cpp")) + [rt.VDIR / "scripts" / "cov_replay.cpp"]
 
@@ -108,7 +107,8 @@ def one(a, cfg, test, exe, env):
     vcd.unlink()
     m = re.search(r"REPLAY compared (\d+) mismatched (\d+)", out2)
     return dict(test=test, cfg=cfg, dat=dat, sim="RESULT: PASS" in out, cmp=int(m[1]), bad=int(m[2]),
-                ports=set(re.search(r"PORTS(.*)", out2)[1].split()),
+                dep=int(re.search(r"deposits (\d+)", out2)[1]),
+                cov=re.findall(r"^COV (\S+) (\S+) (\d+)$", out, re.M),
                 first=next((l for l in out2.splitlines() if l.startswith("MISMATCH")), ""))
 
 
@@ -195,7 +195,47 @@ def toggle_report(tgl, nets, odir):
     print("\n".join(txt))
     print(f"points not found in the netlist (counted as able to toggle): {unknown}; "
           f"toggled points that the netlist calls constant: {len(clash)} {clash[:5]}")
-    return not clash
+    return not clash, {f: (h, n - c) for f, (n, c, h) in tot.items() if n > c}
+
+
+def functional(runs):
+    """bins of tb_cov.svh summed over the runs: {item: {bin: count}}"""
+    items = collections.defaultdict(collections.Counter)
+    for r in runs:
+        for item, b, n in r["cov"]:
+            items[item][b] += int(n)
+    return items
+
+
+def write_report(a, runs, line, tgl, fun, below):
+    """coverage_report.md: the result of this run, for the repository"""
+    pc = lambda h, t: f"{100 * h / t:.1f}"
+    row = lambda n, h, t: f"| {n} | {h} / {t} | {pc(h, t)} |"
+    ft = [sum(n > 0 for c in fun.values() for n in c.values()), sum(len(c) for c in fun.values())]
+    mods = sorted(set(line) | set(tgl) - {"**total**"})
+    cell = lambda d, f: f"{d[f][0]} / {d[f][1]} | {pc(*d[f])}" if f in d else "- | -"
+    out = ["# GPIO 2.0 coverage report", "",
+           f"Written by `scripts/run_cov.py` on {time.strftime('%Y-%m-%d')}. Do not edit. Method: `dv_spec.md` 6.3; "
+           "remaining holes and limits: `dv_spec.md` section 11.", "",
+           f"Runs merged: {len(runs)} (synthesis branch, seed 1, {len({r['cfg'] for r in runs})} configurations). "
+           f"Output mismatches between the simulation and the coverage model: {sum(r['bad'] for r in runs)}. "
+           f"Exclusions: none; bits that Yosys proves constant are not counted.", "",
+           f"Goal: {a.goal:g} percent for every total and every module. "
+           f"Result: **{'NOT REACHED: ' + ', '.join(below) if below else 'REACHED'}**.", "",
+           "## Totals", "", "| Metric | Hit | % |", "|---|---|---|",
+           row("Lines", *[sum(v[i] for v in line.values()) for i in (0, 1)]),
+           row("Line points (blocks and branches)", *[sum(v[i] for v in line.values()) for i in (2, 3)]),
+           row("Toggle", *tgl["**total**"]), row("Functional bins", *ft), "",
+           "## Modules", "", "| File | Lines | % | Line points | % | Toggle | % |", "|---|---|---|---|---|---|---|"]
+    lp = {f: v[:2] for f, v in line.items()}, {f: v[2:] for f, v in line.items()}
+    out += [f"| {f} | {cell(lp[0], f)} | {cell(lp[1], f)} | {cell(tgl, f)} |" for f in mods]
+    out += ["", "A module without line points has no procedural code.", "",
+            "## Functional coverage (specification 15.3)", "", "| Item | Bins hit | % | Bins not hit |", "|---|---|---|---|"]
+    out += [f"| {i} | {sum(n > 0 for n in c.values())} / {len(c)} | {pc(sum(n > 0 for n in c.values()), len(c))} | "
+            f"{', '.join(b for b, n in c.items() if not n) or 'none'} |" for i, c in sorted(fun.items())]
+    out += ["", "## Runs", "", "| Configuration | Tests |", "|---|---|"]
+    out += [f"| {c} | {', '.join(r['test'] for r in runs if r['cfg'] == c)} |" for c in dict.fromkeys(r["cfg"] for r in runs)]
+    (rt.VDIR / "coverage_report.md").write_text("\n".join(out) + "\n")
 
 
 def main():
@@ -204,6 +244,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--verilator-root", default=os.environ.get("VERILATOR_ROOT"))
     ap.add_argument("--gxx", default="g++")
+    ap.add_argument("--goal", type=float, default=95.0, help="percent, every total and every module")
     a = ap.parse_args()
     a.bd = pathlib.Path(a.build_dir).resolve()
     a.bd.mkdir(parents=True, exist_ok=True)
@@ -233,9 +274,9 @@ def main():
     failed = False
     pts, tgl = collections.Counter(), {}
     for r in runs:
-        ok = r["sim"] and r["ports"] <= FORCED.get(r["test"], set())
+        ok = r["sim"] and not r["bad"]
         failed |= not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {r['cfg']:10} {r['test']:24} outputs compared {r['cmp']:>9} mismatched {r['bad']:>5} {r['first']}")
+        print(f"{'ok  ' if ok else 'FAIL'} {r['cfg']:10} {r['test']:24} outputs compared {r['cmp']:>9} mismatched {r['bad']:>5} deposits {r['dep']:>3} {r['first']}")
         if ok:
             for p in read_dat(r["dat"]):
                 if p[0] == "toggle":
@@ -264,11 +305,12 @@ def main():
     odir = rt.VDIR / "logs" / "coverage"
     odir.mkdir(parents=True, exist_ok=True)
     pct = lambda h, t: f"{100 * h / t:.1f}" if t else "-"
-    rows, tot = [], [0] * 4
+    rows, tot, line = [], [0] * 4, {}
     for f in sorted(files):
         d = files[f]
         v = [len(d["all"]), len(d["all"] - d["miss"]), d["p"], d["ph"]]
         tot = [x + y for x, y in zip(tot, v)]
+        line[f] = (v[1], v[0], v[3], v[2])
         rows.append(f"| {f} | {v[1]} / {v[0]} | {pct(v[1], v[0])} | {v[3]} / {v[2]} | {pct(v[3], v[2])} |")
     rows.append(f"| **total** | {tot[1]} / {tot[0]} | {pct(tot[1], tot[0])} | {tot[3]} / {tot[2]} | {pct(tot[3], tot[2])} |")
     txt = ["| File | Lines hit | % | Points hit | % |", "|---|---|---|---|---|", *rows]
@@ -281,7 +323,18 @@ def main():
     print("\n".join(txt))
     print(f"always_comb bodies counted by the time-0 rule: {ntime0}")
     print(f"runs: {len(runs)}; misses: {odir / 'line_coverage_misses.csv'}")
-    return 1 if not toggle_report(tgl, nets, odir) or failed else 0
+    clean, tr = toggle_report(tgl, nets, odir)
+    fun = functional([r for r in runs if r["sim"]])
+    low = lambda h, t: 100 * h < a.goal * t
+    below = [f"{f} lines" for f, v in line.items() if low(*v[:2])] + \
+            [f"{f} line points" for f, v in line.items() if low(*v[2:])] + \
+            [f"{f} toggle" for f, v in tr.items() if low(*v)] + \
+            [f"{i} bins" for i, c in fun.items() if low(sum(n > 0 for n in c.values()), len(c))]
+    write_report(a, runs, line, tr, fun, below)
+    for i, c in sorted(fun.items()):
+        print(f"{i}: {sum(n > 0 for n in c.values())} of {len(c)} bins")
+    print(f"goal {a.goal:g} percent: {'below in ' + ', '.join(below) if below else 'reached'}")
+    return 1 if failed or below or not clean else 0
 
 
 if __name__ == "__main__":

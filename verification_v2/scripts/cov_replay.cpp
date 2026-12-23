@@ -7,6 +7,7 @@
 #include "Vm_gpio_top.h"
 #include "verilated.h"
 #include "verilated_cov.h"
+#include "verilated_syms.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -32,6 +33,31 @@ static void drive(const Port* p, const std::string& v) {
     if (v[v.size() - 1 - b] == '1') d[b / 8] |= uint8_t(1u << (b % 8));
 }
 
+// Flops loaded by tb/tb_deposit.svh, by dep_id: scope and variable of the model (cov_public.vlt)
+struct Dep { const char* scope; const char* var; int width; };   // width 0: 32 bits per pin
+static const std::unordered_map<int, Dep> dep_tab = {
+  {1, {"u_csr", "reg_gpio_ecnt_cnt", 0}},        {2, {"u_csr", "reg_gpio_od_od", 32}},
+  {3, {"u_csr", "reg_gpio_alt_sel0_p0", 2}},     {4, {"u_csr", "reg_gpio_alt_sel1_p16", 2}},
+  {5, {"u_csr", "reg_gpio_safe_en_en", 32}},     {6, {"u_csr", "reg_gpio_safe_oe_oe", 32}},
+  {7, {"u_csr", "reg_gpio_safe_val_val", 32}},   {8, {"u_csr", "reg_gpio_safe_ctrl_latch", 1}},
+  {9, {"u_csr", "reg_gpio_oe_oe", 32}},
+  {10, {"gen_cap.u_cap.u_hs_cap", "reg_fsm_hs_current_state", 2}},
+  {11, {"u_ctrl.gen_dout.u_hs_dma", "reg_fsm_hs_current_state", 2}},
+  {12, {"u_ctrl.gen_pdma[0].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
+  {13, {"u_ctrl.gen_pdma[1].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}}};
+
+static bool deposit(VerilatedContext& ctx, int id, const std::string& v, int pins) {
+  auto d = dep_tab.find(id);
+  if (d == dep_tab.end()) { std::cerr << "unknown deposit " << id << "\n"; return false; }
+  const VerilatedScope* sc = ctx.scopeFind((std::string("TOP.m_gpio_top.") + d->second.scope).c_str());
+  VerilatedVar* var = sc ? sc->varFind(d->second.var) : nullptr;
+  if (!var) { std::cerr << "deposit target not found: " << d->second.scope << "." << d->second.var << "\n"; return false; }
+  int w = d->second.width ? d->second.width : 32 * pins;
+  Port p{"", true, w, var->datap(), w <= 8 ? 1 : w <= 32 ? 4 : w <= 64 ? 8 : (w + 31) / 32 * 4};
+  drive(&p, v);
+  return true;
+}
+
 int main(int argc, char** argv) {
   if (argc != 3) { std::cerr << "usage: cov_replay in.vcd out.dat\n"; return 2; }
   VerilatedContext ctx;
@@ -44,12 +70,18 @@ int main(int argc, char** argv) {
   std::unordered_map<std::string, std::vector<int>> ids;
   std::vector<Sig> sigs;
   std::string tok, scope;
-  int depth = 0, dut_depth = -1;
+  int depth = 0, dut_depth = -1, pins = 0;
+  std::unordered_map<std::string, int> dep_ids;         // VCD code -> 0 toggle, 1 id, 2 value
+  std::string dep_v[3] = {"0", "0", "0"};
+  bool dep_ev = false;
+  uint64_t ndep = 0;
+  for (auto& p : ports) if (!std::strcmp(p.name, "i_pad_in")) pins = p.width;
   while (f >> tok && tok != "$enddefinitions") {
     if (tok == "$scope") { std::string k; f >> k >> scope; ++depth; if (scope == "dut" && dut_depth < 0) dut_depth = depth; }
     else if (tok == "$upscope") { if (depth == dut_depth) dut_depth = 0; --depth; }
     else if (tok == "$var") {
       std::string k, w, id, nm; f >> k >> w >> id >> nm;
+      if (depth == 1 && nm.rfind("dep_", 0) == 0) dep_ids[id] = nm == "dep_tgl" ? 0 : nm == "dep_id" ? 1 : 2;
       if (dut_depth > 0 && depth == dut_depth)
         for (auto& p : ports) if (nm == p.name) {
           if (std::stoi(w) != p.width) { std::cerr << "width of " << nm << "\n"; return 2; }
@@ -70,6 +102,13 @@ int main(int argc, char** argv) {
   std::set<std::string> bad_ports;
   auto step = [&]() {
     bool any = false;
+    if (dep_ev) {
+      dep_ev = false;
+      if (t > 0) {
+        if (!deposit(ctx, (int)std::stoul(dep_v[1], nullptr, 2), dep_v[2], pins)) std::exit(3);
+        top.eval(); any = true; ++ndep;
+      }
+    }
     for (int clk = 1; clk >= 0; --clk) {
       bool ch = false;
       for (auto& s : sigs)
@@ -98,13 +137,15 @@ int main(int argc, char** argv) {
     if (tok[0] == 'b' || tok[0] == 'B') { v = tok.substr(1); f >> id; }
     else if (tok[0] == 'r' || tok[0] == 'R') { f >> id; continue; }
     else { v = tok.substr(0, 1); id = tok.substr(1); }
+    auto de = dep_ids.find(id);
+    if (de != dep_ids.end()) { dep_ev |= de->second == 0 && t > 0 && v != dep_v[0]; dep_v[de->second] = v; }
     auto it = ids.find(id);
     if (it != ids.end()) for (int i : it->second) { sigs[i].val = v; sigs[i].changed = true; }
   }
   step();
   top.final();
   ctx.coveragep()->write(argv[2]);
-  std::cout << "REPLAY compared " << cmp << " mismatched " << bad << " end " << t << "\nPORTS";
+  std::cout << "REPLAY compared " << cmp << " mismatched " << bad << " end " << t << " deposits " << ndep << "\nPORTS";
   for (auto& n : bad_ports) std::cout << " " << n;
   std::cout << "\n";
   return 0;

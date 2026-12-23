@@ -5,7 +5,7 @@
 // |---|---|
 // | Test ID, priority, objective | TC-16, P1. Output side and protection of every pin, one pin or bit at a time: atomic writes, alternate selection, safe state, loopback check, lock key bits, locked fields, parity error address. Target defects: a pin without its logic, two pins crossed, a key bit not compared, a locked field of one pin writable, an address bit not captured. |
 // | Specification trace and setup | TEST-002, TEST-014, TEST-020, TEST-023, TEST-024, TEST-025, REQ-FUNC-002, REQ-FUNC-020..025, REQ-IF-006, OP-019, ERR-005. CFG-FULL, CFG-SAFE16, CFG-MCU32. |
-// | Software / transaction sequence | For each bit: gpio_out_set, tgl, tgl, clr from 0; clr and set from all ones. For each pin: alternate codes 1..3; safe state enabled on this pin only with a request; pad stuck against the driven level for 40 cycles while all other pads are stuck for 6 cycles. Lock: key with one inverted bit, for all 32 bits; then all pins locked and one bit changed in each protected register. Parity: blocked reads with a walking address bit. One read with PPROT[2] = 1. |
+// | Software / transaction sequence | For each bit: gpio_out_set, tgl, tgl, clr from 0; clr and set from all ones. For each pin, with random gpio_od: alternate codes 1..3; safe state enabled on this pin only with a request; pad stuck against the driven level for 40 cycles while all other pads are stuck for 6 cycles. Lock: key with one inverted bit, for all 32 bits; then all pins locked and one bit changed in each protected register. Parity: blocked reads with a walking address bit. One read with PPROT[2] = 1. |
 // | Verification method | Pad and lock model of tb_model.svh (check_pads, check_alt_in); pad stuck-at injection; APB reads. |
 // | Check inventory | C1 gpio_out and the pads follow each single-bit set, toggle and clear, other bits unchanged (REQ-FUNC-002). C2 the pad source and the alternate inputs follow the code of the selected pin only (REQ-FUNC-021, REQ-FUNC-022). C3 the safe request overrides only the enabled pin, and the pads return after it (REQ-FUNC-023). C4 only the pin with the long mismatch is reported (REQ-FUNC-025). C5 a key with one wrong bit does not arm: nothing is locked, lck_viol is set (REQ-FUNC-020, ERR-005). C6 with all pins locked a change of one bit of gpio_oe, gpio_od, gpio_alt_sel0/1, gpio_safe_en/oe/val is undone and sets lck_viol (REQ-FUNC-020, ERR-005). C7 a blocked access loads its address and source into gpio_par_sts (REQ-IF-006). C8 an access with PPROT[2] = 1 is accepted (11.4: only PPROT[1] is checked). |
 // | Replay and evidence | python scripts/run_tb.py run --test t_pin_sweep_out --cfg CFG-SAFE16 --branch synthesis --seed 1 |
@@ -64,22 +64,26 @@ task automatic t_pin_sweep_out;
       end
       wr(A_GPIO_OUT, 32'h0);
     end
+    wr(A_GPIO_OUT_CLR, 32'h0); cyc_n(3);
+    rd(A_GPIO_OUT, v);
+    ck("C1", (v & PINMASK) === 32'h0, $sformatf("clear write of 0: gpio_out 0x%08h", v));
     // ---- alternate functions ----
     if (P_ALT_NUM != 0) begin
       for (k = 0; k < N; k = k + 1) pad_set(k, rnd(0, 1));
       for (p = 0; p < N; p = p + 1) for (k = 1; k < 4; k = k + 1) begin
         v = rnd32(0);
         wr(A_GPIO_OUT, v & PINMASK); wr(A_GPIO_ALT_IDLE, rnd32(0) & PINMASK);
+        wr(A_GPIO_OD, rnd32(0) & PINMASK);        // the drive type acts on the GPIO source only
         // both sources drive the opposite level of gpio_out, then no source drives this pin
         alt0_out = ~v; alt1_out = ~v; alt0_oe = 32'hFFFF_FFFF; alt1_oe = 32'hFFFF_FFFF;
-        sweep_alt(p, k); cyc_n(3);
+        sweep_alt(p, k); cyc_n(6);
         check_pads("C2", $sformatf("pin %0d code %0d", p, k));
         check_alt_in("C2", $sformatf("pin %0d code %0d", p, k));
         alt0_oe[p] = 1'b0; alt1_oe[p] = 1'b0; cyc_n(1);
         check_pads("C2", $sformatf("pin %0d code %0d, alternate output off", p, k));
         check_alt_in("C2", $sformatf("pin %0d code %0d, alternate output off", p, k));
       end
-      wr(A_GPIO_ALT_SEL0, 32'h0); wr(A_GPIO_ALT_SEL1, 32'h0);
+      wr(A_GPIO_ALT_SEL0, 32'h0); wr(A_GPIO_ALT_SEL1, 32'h0); wr(A_GPIO_OD, 32'h0);
     end
     // ---- safe state ----
     if (P_SAFE_EN != 0) begin
@@ -87,6 +91,7 @@ task automatic t_pin_sweep_out;
       for (p = 0; p < N; p = p + 1) begin
         v = rnd32(0) & PINMASK;
         wr(A_GPIO_OUT, v); wr(A_GPIO_SAFE_VAL, ~v & PINMASK); wr(A_GPIO_SAFE_OE, PINMASK);
+        wr(A_GPIO_OD, rnd32(0) & PINMASK);
         wr(A_GPIO_SAFE_EN, 32'h1 << p);
         cyc_n(3);
         @(posedge clk_apb); #0.3; safe_req = 1'b1;
@@ -96,7 +101,7 @@ task automatic t_pin_sweep_out;
         cyc_n(SYNC + 3);
         check_pads("C3", $sformatf("safe request released, pin %0d enabled", p));
       end
-      wr(A_GPIO_SAFE_EN, 32'h0); wr(A_GPIO_SRAW, 32'h100);
+      wr(A_GPIO_SAFE_EN, 32'h0); wr(A_GPIO_OD, 32'h0); wr(A_GPIO_SRAW, 32'h100);
     end
     // ---- loopback check: len = 15, presc = 0 ----
     if (P_OCHK_EN != 0) begin

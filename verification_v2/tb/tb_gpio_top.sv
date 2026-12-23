@@ -181,6 +181,9 @@ module tb_gpio_top;
   // ---------------- specification-named internal probes ----------------
   `include "tb_probes.svh"
 
+  // ---------------- backdoor flop loads ----------------
+  `include "tb_deposit.svh"
+
   // ---------------- common: seed, checks, reporting ----------------
   `include "tb_common.svh"
   // ---------------- reference model of the software-visible configuration ----------------
@@ -191,6 +194,9 @@ module tb_gpio_top;
   `include "tb_drivers.svh"
   // ---------------- fault injection (R-096) ----------------
   `include "tb_faults.svh"
+
+  // ---------------- functional coverage ----------------
+  `include "tb_cov.svh"
 
   // ---------------- checkers ----------------
   gpio_apb_chk #(.PIN_NUM(N), .PAR_EN(P_APB_PAR_EN)) u_apb_chk (
@@ -235,6 +241,8 @@ module tb_gpio_top;
   `include "t_reset_events.svh"
   `include "t_pin_sweep_in.svh"
   `include "t_pin_sweep_out.svh"
+  `include "t_cnt_carry.svh"
+  `include "t_upset_recovery.svh"
 
   // ---------------- dispatcher ----------------
 
@@ -261,6 +269,8 @@ module tb_gpio_top;
       "t_reset_events"        : t_reset_events();
       "t_pin_sweep_in"        : t_pin_sweep_in();
       "t_pin_sweep_out"       : t_pin_sweep_out();
+      "t_cnt_carry"           : t_cnt_carry();
+      "t_upset_recovery"      : t_upset_recovery();
       default: begin
         $display("TB ERROR: unknown test %0s", tname);
         tb_error_count = tb_error_count + 1;
