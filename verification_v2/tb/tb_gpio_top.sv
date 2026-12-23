@@ -243,6 +243,7 @@ module tb_gpio_top;
   `include "t_pin_sweep_out.svh"
   `include "t_cnt_carry.svh"
   `include "t_upset_recovery.svh"
+  `include "t_dbnc_presc.svh"
 
   // ---------------- dispatcher ----------------
 
@@ -271,6 +272,7 @@ module tb_gpio_top;
       "t_pin_sweep_out"       : t_pin_sweep_out();
       "t_cnt_carry"           : t_cnt_carry();
       "t_upset_recovery"      : t_upset_recovery();
+      "t_dbnc_presc"          : t_dbnc_presc();
       default: begin
         $display("TB ERROR: unknown test %0s", tname);
         tb_error_count = tb_error_count + 1;
@@ -281,8 +283,10 @@ module tb_gpio_top;
 
   // global watchdog (bounded run)
   real wd_ns;
+  string wd_test;
   initial begin
-    if (!$value$plusargs("WATCHDOG_NS=%f", wd_ns)) wd_ns = 4.0e6;
+    if (!$value$plusargs("TEST=%s", wd_test)) wd_test = "";
+    if (!$value$plusargs("WATCHDOG_NS=%f", wd_ns)) wd_ns = (wd_test == "t_dbnc_presc") ? 25.0e6 : 4.0e6;
     #(wd_ns);
     $display("TB ERROR: global watchdog expired at %0t", $time);
     tb_error_count = tb_error_count + 1;
