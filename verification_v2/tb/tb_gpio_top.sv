@@ -233,6 +233,8 @@ module tb_gpio_top;
   `include "t_apb_parity.svh"
   `include "t_boot_caps.svh"
   `include "t_reset_events.svh"
+  `include "t_pin_sweep_in.svh"
+  `include "t_pin_sweep_out.svh"
 
   // ---------------- dispatcher ----------------
 
@@ -257,6 +259,8 @@ module tb_gpio_top;
       "t_apb_parity"          : t_apb_parity();
       "t_boot_caps"           : t_boot_caps();
       "t_reset_events"        : t_reset_events();
+      "t_pin_sweep_in"        : t_pin_sweep_in();
+      "t_pin_sweep_out"       : t_pin_sweep_out();
       default: begin
         $display("TB ERROR: unknown test %0s", tname);
         tb_error_count = tb_error_count + 1;
