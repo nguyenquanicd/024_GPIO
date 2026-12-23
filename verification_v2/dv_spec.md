@@ -35,7 +35,7 @@ In scope:
 Out of scope (each with the reason and where the gap is recorded):
 
 - TEST-016 (elaboration of all and of illegal configurations), TEST-017 (clock ratio sweep and CDC tool run), TEST-018 (synthesis and STA), TEST-019 (scan insertion check): these are tool flows of specification 15.2, not simulation testcases of this environment - section 12.2 G6.
-- Toggle coverage (chosen by the user with line coverage) is not measured; line coverage is measured on the synthesis branch - section 11 and 12.2 G1.
+- Line and toggle coverage (chosen by the user) are measured on the synthesis branch, seed 1; toggle coverage has open holes - section 11 and 12.2 G1.
 - Formal verification, gate-level (netlist) simulation, power-aware simulation, X-propagation simulation - not part of the brief of this environment - section 12.2 G8.
 
 ### 1.3 References
@@ -218,7 +218,7 @@ Option A, because it is the only option that runs with the tools on this machine
 | Decision | Value |
 |---|---|
 | Chosen option | A (set by the task brief: step 8b of `vlsit-rtl-generator`, Icarus Verilog flow) |
-| User's reason or own idea (verbatim) | Not asked separately; the brief fixed the flow. The user chose "Line + toggle" code coverage, which this option cannot measure (section 6.3). |
+| User's reason or own idea (verbatim) | Not asked separately; the brief fixed the flow. The user chose "Line + toggle" code coverage, which the simulator of this option cannot measure; `scripts/run_cov.py` measures it with a Verilator model of the DUT (section 6.3). |
 | Date and person | 2026-12-23, task brief from the coordinating agent on behalf of the user; not yet confirmed by the user in this document |
 
 ---
@@ -265,7 +265,7 @@ One test run instantiates the whole top: there are no optional parts. The test f
 | tb/gpio_spec_chk.sv | 191 | Specification checker SVA-001..007, INV-001..004 |
 | tests/t_*.svh | 1483 (14 files) | Testcases (section 9) |
 | scripts/run_tb.py | 243 | Build, run, regression, fault qualification |
-| scripts/run_cov.py | 191 | Line coverage of the DUT by replay in Verilator |
+| scripts/run_cov.py | 288 | Line and toggle coverage of the DUT by replay in Verilator |
 | scripts/cov_replay.cpp | 111 | Replay harness: drives the DUT model from a VCD, compares outputs |
 | scripts/gen_regmap.py | 80 | Generates `tb/gpio_regmap.svh` from `gpio_regs.json` |
 | scripts/make_ledger.py | 40 | Writes `faults/review_ledger.csv` |
@@ -616,13 +616,15 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
 | line | code | not set: the user chose line and toggle coverage, no target is given yet (question in section 13) | `scripts/run_cov.py` (Verilator `--coverage-line` on the DUT, driven by the replayed Icarus port activity) | 44 synthesis runs, six configurations, seed 1 |
-| toggle | code | not set (section 13) | not measured | - |
+| toggle | code | not set (section 13) | `scripts/run_cov.py` (Verilator `--coverage-toggle`, same replay; constant bits from Yosys) | the same 44 runs |
 | functional covergroups | functional | none defined | not implemented | - |
 | assertion cover | every required assertion hit | 100 percent of required assertions per test | hit counters of the checkers | every configuration and seed (11.1) |
 | requirement coverage | requirements with a passing check | 100 percent of in-scope requirements | table 2.6 | regression |
 
 - Method: Icarus has no coverage and Verilator did not finish compiling the whole testbench, so `scripts/run_cov.py` compiles only the DUT, replays the port activity of each Icarus run into it (`scripts/cov_replay.cpp`) and compares every DUT output. A run is used only when its outputs match; the tests that force a DUT-internal signal (t_lock_cfgchk, t_sys_irq_counters) may differ on the read data, its check bits and `o_int_sys` only.
 - Merge: a point (basic block or branch) is hit when any run of any configuration hits it; a source line is hit when every point on it is hit. Library cells are excluded. An unconditional `always_comb` body counts as hit (it runs at time 0 by definition). Continuous assignments and `?:` branches have no line point. Results: `logs/coverage/line_coverage.md` and `line_coverage_misses.csv`.
+- Toggle points: one point per instance, signal bit and direction (0->1, 1->0), hit when any configuration toggles it; a net that passes through several modules counts in each of them. A point is left out as constant only when Yosys (`opt_expr`) proves the bit constant in every configuration that has it; a bit it cannot find counts as able to toggle. The script fails when a bit that toggled is called constant. Results: `logs/coverage/toggle_coverage.md` and `toggle_coverage_misses.csv`.
+- A value forced in Icarus is not replayed, so the counter preset of t_sys_irq_counters adds no toggle coverage.
 - Exclusions and waivers: none recorded; an exclusion would be approved by the IP owner and recorded in a waiver file with the reason, risk and reopen condition (R-115).
 - Fast closure: not done; rank tests by contribution and drop redundant seeds from the fast tier.
 
@@ -797,7 +799,8 @@ No fix has been made. For each bug, `bug_report.md` names the check that fails o
 
 ### 8.7 Residual risk of the method
 
-- Line coverage is measured at the DUT with seed 1 only; branches inside continuous assignments and untoggled bits are unknown.
+- Line coverage is measured at the DUT with seed 1 only; branches inside continuous assignments have no line point.
+- Toggle coverage does not show that a toggled bit was checked; it is measured with seed 1 only.
 - Interrupt status, counters and the capture FIFO are checked by directed values only, not by a model.
 - Counter carries and wrap are exercised on pin 0 only, from start values forced into the CSR flop (t_sys_irq_counters C9). The clear-versus-increment race is exercised for the edge counter of pin 0 (C10, 1 or 2 same-cycle hits per run); set-versus-clear of the status registers is not targeted.
 - A flip of a protected register flop is emulated only for `gpio_od`: t_lock_cfgchk C9 forces the input `i_reg_od` of u_pad; the other protected registers and the lock copies are not flipped.
@@ -866,7 +869,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 | Kind | Status | Evidence |
 |---|---|---|
 | Line coverage | 1742 of 1745 lines (99.8 percent), 617 of 620 points (99.5 percent); hand-written modules 390 of 392 lines (99.5 percent), generated CSR 1352 of 1353 (99.9 percent); first measurement 98.0 percent of lines; 2026-12-23 | `scripts/run_cov.py`, `logs/coverage/` |
-| Toggle coverage | not measured | no output exists |
+| Toggle coverage | 30349 of 54364 points that can toggle (55.8 percent); without the event counters 30105 of 33180 (90.7 percent); 4358 constant points left out; 2026-12-23; holes in the table below | `scripts/run_cov.py`, `logs/coverage/` |
 | Functional coverage | not implemented | no output exists |
 | Assertions | 48 active in every run; all 48 hit over the regression; no assertion fails | `logs/t_*.log` checker tables |
 | Requirement coverage | counted by hand in 2.6: every in-scope requirement has at least one check; five requirements out of scope | section 2.6 |
@@ -877,6 +880,23 @@ Points not hit (3):
 |---|---|---|---|
 | `m_vlsit_csr_gpio.sv:4783` | 1 | `PARA_GPIO_ECNT_COUNT` = 0 | not reachable (the count is at least 1); exclusion not yet approved |
 | `m_gpio_ctrl.sv:1222`, `m_gpio_hs.sv:69` | 2 | FSM default branch, illegal state code | not reachable without a state upset; exclusion not yet approved |
+
+Toggle points not hit (24015), grouped by signal name; no exclusion is approved:
+
+| Group | Points | What is missing | Assessment |
+|---|---|---|---|
+| Event counters | 20940 | most bits of the 32-bit counters and their increment logic; each bit is counted in up to nine nets of three modules | bit n needs 2^n events on that pin; the carry is checked through a forced preset, which gives no coverage here |
+| Wake-up | 856 | pins 1 to 31 | test hole: only pin 0 wakes |
+| Pin interrupt and event | 706 | pins 5 to 31, some level events of lower pins | test hole |
+| Output check | 698 | pins 1 to 31, upper bits of the mismatch counter | test hole |
+| Debounce | 269 | counters of most pins, prescaler bits 8 to 19 | test hole; the upper prescaler bits need long runs |
+| Lock | 149 | key register bits, lock violation of the alternate-function registers | test hole |
+| Parity and configuration check | 140 | captured error address, one source bit, error of some groups | test hole |
+| APB address and `pprot` | 92 | address bits 0, 1 and 10 to 15 of the register event sideband, `pprot[2]` | bits 0 and 1 need an unaligned access, bits 10 to 15 an access outside the map |
+| Set, clear and toggle data | 75 | some bits of the clear and toggle registers | test hole |
+| Safe state | 64 | blocked write of the safe-state registers, some pins | test hole |
+| Alternate select, other | 22 | single bits | test hole |
+| Scan mode | 4 | `i_dft_scan_mode` | out of scope (REQ-DFT-001) |
 
 ---
 
@@ -898,7 +918,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 
 | # | Gap | Effect |
 |---|---|---|
-| G1 | Toggle coverage not measured; the exclusion of 3 unreachable line-coverage points is not approved (section 11) | untoggled bits are unknown |
+| G1 | Toggle coverage 55.8 percent (90.7 percent without the event counters), holes listed in section 11; the exclusion of 3 unreachable line-coverage points is not approved (section 11) | a stuck or crossed bit on the pins that no test exercises would not be seen |
 | G2 | No functional covergroups | cross of options, triggers and pins not measured |
 | G3 | Edge counter carry and wrap simulated on pin 0 only (t_sys_irq_counters C9) | a defect limited to another pin would go undetected |
 | G4 | Set and clear of a status bit in the same cycle not targeted; the counter case is covered by t_sys_irq_counters C10 | a set/clear priority defect of a status bit would go undetected |
@@ -914,8 +934,8 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 
 | Item | Risk, question or recommendation | Options | Owner |
 |---|---|---|---|
-| Q1 | Code coverage target for line and toggle coverage (line coverage measured: 99.8 percent; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
-| Q2 | Tool for toggle coverage | extend `scripts/run_cov.py` with `--coverage-toggle` / commercial simulator | user |
+| Q1 | Code coverage target for line and toggle coverage (measured: line 99.8 percent, toggle 55.8 percent, 90.7 percent without the event counters; no target given) | for example 100 percent line with reviewed exclusions, 95 percent toggle | user |
+| Q2 | Closed 2026-12-23: toggle coverage is measured by `scripts/run_cov.py` | - | - |
 | R4 | Add TEST-016..019 tool flows | separate flows | verification |
 
 Recommendations are ordered by the risk they remove.

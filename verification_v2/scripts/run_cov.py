@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""run_cov.py - RTL line coverage of the GPIO 2.0 regression (dv_spec 6.3).
+"""run_cov.py - RTL line and toggle coverage of the GPIO 2.0 regression (dv_spec 6.3).
 
 Icarus Verilog has no coverage and Verilator cannot compile the whole testbench in reasonable time.
 This script therefore
   1. runs each synthesis-branch test (seed 1) in Icarus and dumps the DUT ports (VCD scope "port"),
-  2. compiles only the DUT of each configuration with Verilator --coverage-line,
+  2. compiles only the DUT of each configuration with Verilator --coverage-line --coverage-toggle,
   3. replays the port activity into that model (cov_replay.cpp) and compares every DUT output,
-  4. merges the coverage of all runs and writes logs/coverage/line_coverage.md and .csv.
+  4. merges the coverage of all runs and writes logs/coverage/line_coverage* and
+     toggle_coverage*; toggle points that Yosys proves constant are counted separately.
 
 A run whose replayed outputs differ from Icarus is reported.  Differences are expected only in the
 tests that force a DUT-internal signal (FORCED); any other difference makes the script fail and
 the coverage of that run is not used.
 
 Usage: run_cov.py --build-dir DIR [--jobs N] [--verilator-root DIR] [--gxx PATH]
-Tools: iverilog/vvp and verilator_bin on PATH (OSS CAD Suite), g++ with C++20.
+Tools: iverilog/vvp, verilator_bin and yosys (slang plugin) on PATH (OSS CAD Suite), g++ with C++20.
 """
-import argparse, collections, concurrent.futures as cf, csv, os, pathlib, re, shutil, subprocess, sys
+import argparse, collections, concurrent.futures as cf, csv, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import run_tb as rt
@@ -47,12 +48,15 @@ def ports_inc(mdir):
 def verilate(a, cfg, env):
     """Verilog to C++ of one configuration; returns (model folder, C++ files)"""
     mdir = a.bd / f"cov_{cfg}"
-    shutil.rmtree(mdir, ignore_errors=True)
-    mdir.mkdir(parents=True)
+    mdir.mkdir(parents=True, exist_ok=True)
+    for p in mdir.iterdir():
+        if p.suffix not in (".o", ".key"):      # objects stay: compile_all reuses unchanged ones
+            p.unlink()
     design, _ = rt.read_filelist(rt.RTL / "filelist.f")
     src = sorted(rt.CELLS.glob("VLSIT_CELL_*.sv")) + design
     gen = [f"-GPARA_{k}={v}" for k, v in rt.CFGS[cfg].items()]
-    sh(["verilator_bin", "--cc", "--coverage-line", "-Wno-fatal", "-Wno-lint", "-Wno-style",
+    sh(["verilator_bin", "--cc", "--coverage-line", "--coverage-toggle",
+        "--coverage-max-width", "1024", "-Wno-fatal", "-Wno-lint", "-Wno-style",
         "--x-assign", "0", "--x-initial", "0", "-DVLSIT_SYNTHESIS", "--top-module", "m_gpio_top",
         *gen, "--Mdir", mdir.as_posix(), *[p.as_posix() for p in src]], env, mdir / "verilate.log")
     ports_inc(mdir)
@@ -65,9 +69,22 @@ def compile_all(a, models, env, vroot, ex):
     rdir.mkdir(exist_ok=True)
     flags = ["-std=c++20", "-O1", "-w", "-DVM_COVERAGE=1", f"-I{vroot}/include", f"-I{vroot}/include/vltstd"]
 
+    def digest(d):
+        """hash of the sources of a folder, the compiler and the flags: an unchanged object is reused"""
+        h = hashlib.sha256(repr((a.gxx, flags)).encode())
+        for p in sorted([*pathlib.Path(d).glob("*.h"), *pathlib.Path(d).glob("*.cpp")]):
+            h.update(p.name.encode() + p.read_bytes())
+        return h.hexdigest()
+    base = digest(f"{vroot}/include") + digest(rt.VDIR / "scripts")
+    keys = {m: base + digest(m) for m, _ in models.values()}
+
     def cc(src, odir, inc):
         obj = odir / (src.stem + ".o")
-        sh([a.gxx, *flags, *inc, "-c", src, "-o", obj], env, obj.with_suffix(".log"))
+        key, kf = keys.get(odir, base), obj.with_suffix(".key")
+        if not (obj.exists() and kf.exists() and kf.read_text() == key):
+            sh([a.gxx, *flags, *(["-O0"] if src.stem.endswith("Slow") else []), *inc, "-c", src, "-o", obj],
+               env, obj.with_suffix(".log"))
+            kf.write_text(key)
         return obj
     rtc = [ex.submit(cc, pathlib.Path(vroot) / "include" / f"{x}.cpp", rdir, [])
            for x in ("verilated", "verilated_cov", "verilated_threads")]
@@ -96,7 +113,8 @@ def one(a, cfg, test, exe, env):
 
 
 def read_dat(path):
-    """yield (file, line, column, kind, lines, count) of one coverage file"""
+    """yield (file, line, column, kind, lines, count) of each line point and
+    ("toggle", instance, file, line, signal[bit]:direction, count) of each toggle point"""
     for l in path.read_text(encoding="latin-1").splitlines():
         m = re.match(r"C '(.*)' (\d+)$", l)
         if not m:
@@ -106,8 +124,78 @@ def read_dat(path):
         for part in filter(None, kv.get("S", "").split(",")):
             lo, _, hi = part.partition("-")
             lines.update(range(int(lo), int(hi or lo) + 1))
+        if kv.get("page", "").startswith("v_toggle"):
+            yield "toggle", kv.get("h", ""), pathlib.Path(kv["f"]).name, int(kv["l"]), kv["o"], int(m[2])
+            continue
         yield (pathlib.Path(kv["f"]).name, int(kv["l"]), int(kv.get("n", 0)), kv.get("o", ""),
                frozenset(lines or {int(kv["l"])}), int(m[2]))
+
+
+def constants(a, cfg, env):
+    """net name -> bit list of the flattened, constant-propagated netlist (yosys-slang); a bit that
+    is not an integer is constant in this configuration.  Only opt_expr: opt -full also uses
+    don't-care conditions and then calls nets constant that do toggle."""
+    design, _ = rt.read_filelist(rt.RTL / "filelist.f")
+    src = [p.as_posix() for p in sorted(rt.CELLS.glob("VLSIT_CELL_*.sv")) + design]
+    gen = [f"-G PARA_{k}={v}" for k, v in rt.CFGS[cfg].items()]
+    js, ys = a.bd / f"const_{cfg}.json", a.bd / f"const_{cfg}.ys"
+    ys.write_text(f"plugin -i slang\nread_slang --top m_gpio_top -D VLSIT_SYNTHESIS {' '.join(gen + src)}\n"
+                  f"proc\nflatten\nopt_expr\nopt_clean\nwrite_json {js.as_posix()}\n")
+    sh(["yosys", "-q", "-s", ys], env, a.bd / f"const_{cfg}.log")
+    return {n: v["bits"] for n, v in json.loads(js.read_text())["modules"]["m_gpio_top"]["netnames"].items()}
+
+
+def is_const(nets, inst, point, cache, width):
+    """True: constant, False: can change, None: the net or bit was not found"""
+    sig = point.rsplit(":", 1)[0]
+    m = re.match(r"(.*?)((?:\[\d+\])*)$", sig)
+    path = inst.removeprefix("TOP.m_gpio_top").lstrip(".")
+    key = (path, m[1])
+    if key not in cache:
+        name = f"{path}.{m[1]}" if path else m[1]
+        rx = re.compile(re.escape(name).replace(r"\*", "[^.]*") + "$")
+        cache[key] = [b for n, b in nets.items() if n == name or ("*" in name and rx.match(n))]
+    if not cache[key]:
+        return None
+    idx = [int(x) for x in re.findall(r"\d+", m[2])]
+    i = idx[0] * width[inst, m[1]] + idx[1] if len(idx) == 2 else (idx[0] if idx else 0)
+    if any(i >= len(b) for b in cache[key]):
+        return None
+    return all(not isinstance(b[i], int) for b in cache[key])
+
+
+def toggle_report(tgl, nets, odir):
+    """One point per instance, signal bit and direction; hit when any configuration toggles it.
+    A point is constant when it is constant in every configuration that has it."""
+    tot = collections.defaultdict(lambda: [0, 0, 0])
+    caches, clash, unknown = {c: {} for c in nets}, [], 0
+    width = collections.defaultdict(int)        # element width of the two-dimensional nets
+    for h, _, _, o in tgl:
+        m = re.match(r"(.*)\[\d+\]\[(\d+)\]:", o)
+        if m:
+            width[h, m[1]] = max(width[h, m[1]], int(m[2]) + 1)
+    with open(odir / "toggle_coverage_misses.csv", "w", newline="") as fh:
+        w = csv.writer(fh); w.writerow(["instance", "file", "line", "point", "configurations"])
+        for (h, f, l, o), d in sorted(tgl.items()):
+            if f.startswith("VLSIT_CELL"):
+                continue
+            k = {c: is_const(nets[c], h, o, caches[c], width) for c in d}
+            clash += [(c, h, o) for c, n in d.items() if n and k[c]]
+            unknown += None in k.values()
+            const = all(v is True for v in k.values())
+            hit = any(d.values())
+            tot[f][0] += 1; tot[f][1] += const and not hit; tot[f][2] += hit
+            if not hit and not const:
+                w.writerow([h, f, l, o, " ".join(sorted(d))])
+    tot["**total**"] = [sum(v[i] for v in tot.values()) for i in range(3)]
+    txt = ["| File | Points | Constant | Can toggle | Hit | % |", "|---|---|---|---|---|---|"]
+    txt += [f"| {f} | {n} | {c} | {n - c} | {h} | {f'{100 * h / (n - c):.1f}' if n > c else '-'} |"
+            for f, (n, c, h) in tot.items()]
+    (odir / "toggle_coverage.md").write_text("\n".join(txt) + "\n")
+    print("\n".join(txt))
+    print(f"points not found in the netlist (counted as able to toggle): {unknown}; "
+          f"toggled points that the netlist calls constant: {len(clash)} {clash[:5]}")
+    return not clash
 
 
 def main():
@@ -133,19 +221,28 @@ def main():
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         sims = [ex.submit(rt.build, a, c, "synthesis") for c in cfgs]
         gen = {c: ex.submit(verilate, a, c, env) for c in cfgs}
+        con = {c: ex.submit(constants, a, c, env) for c in cfgs}
+        t0 = time.time()
         [x.result() for x in sims]
         exes = compile_all(a, {c: g.result() for c, g in gen.items()}, cenv, vroot, ex)
+        nets = {c: x.result() for c, x in con.items()}
+        t1 = time.time()
         runs = list(ex.map(lambda j: one(a, j[0], j[1], exes[j[0]], env),
                            [(c, t) for c in cfgs for t in rt.CFG_TESTS[c]]))
+    print(f"build {t1 - t0:.0f} s, simulation and replay {time.time() - t1:.0f} s")
     failed = False
-    pts = collections.Counter()
+    pts, tgl = collections.Counter(), {}
     for r in runs:
         ok = r["sim"] and r["ports"] <= FORCED.get(r["test"], set())
         failed |= not ok
         print(f"{'ok  ' if ok else 'FAIL'} {r['cfg']:10} {r['test']:24} outputs compared {r['cmp']:>9} mismatched {r['bad']:>5} {r['first']}")
         if ok:
-            for f, l, n, o, ls, c in read_dat(r["dat"]):
-                pts[(f, l, n, o, ls)] += c
+            for p in read_dat(r["dat"]):
+                if p[0] == "toggle":
+                    d = tgl.setdefault(p[1:5], {})
+                    d[r["cfg"]] = d.get(r["cfg"], 0) + p[5]
+                else:
+                    pts[p[:5]] += p[5]
 
     # Merge: a point is hit when any run of any configuration hits it.  A source line is hit when
     # every point that contains it is hit (the strict reading for one-line if/else).
@@ -184,7 +281,7 @@ def main():
     print("\n".join(txt))
     print(f"always_comb bodies counted by the time-0 rule: {ntime0}")
     print(f"runs: {len(runs)}; misses: {odir / 'line_coverage_misses.csv'}")
-    return 1 if failed else 0
+    return 1 if not toggle_report(tgl, nets, odir) or failed else 0
 
 
 if __name__ == "__main__":
