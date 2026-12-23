@@ -28,10 +28,10 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 |---|---|---|---|---|---|---|
 | BUG-001 | Partial-PSTRB write with i_ctrl_slverr_en = 0 writes only the strobed bytes | Medium | RTL defect | Fix RTL | Update document | Closed |
 | BUG-002 | Register writes take effect one cycle earlier than WF-001 / WF-003 / OP-015 | Low | Specification ambiguity | Update document | Update document | Closed |
-| BUG-003 | o_evt_pin stays high for the whole active level of a level trigger | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-003 | o_evt_pin stays high for the whole active level of a level trigger | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-004 | Pin DMA request rises one cycle after o_evt_pin, WF-016 shows the same cycle | Low | Specification ambiguity | Need more info | Update document | Closed |
-| BUG-005 | gpio_sinj sets gpio_sraw bits of absent options | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-006 | Configuration check window is 4 cycles, the specification says 3 | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-005 | gpio_sinj sets gpio_sraw bits of absent options | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-006 | Configuration check window is 4 cycles, the specification says 3 | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -44,7 +44,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Low | 4 |
 | Pending confirmation | 0 |
 | Engineer confirmed | 6 |
-| Closed | 3 |
+| Closed | 6 |
 
 ---
 
@@ -149,8 +149,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
-| Resolution | `rtl_v2/m_gpio_ctrl.sv:1455` to `:1473` (block gen_evt): one event pulse when the level becomes active; the raw bit is still set every cycle. DEC-025. Fail before: `logs/before_fix/t_irq_trigger_types__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C4, INV-002). Pass after: run IDs t_irq_trigger_types__CFG-FULL__synthesis__s1 and t_irq_trigger_types__CFG-SAFE16__synthesis__s1, test source unchanged; full regression 96/96. Closes when the commit hash is recorded here. |
-| Status | Fixed - awaiting regression |
+| Resolution | `rtl_v2/m_gpio_ctrl.sv:1455` to `:1473` (block gen_evt): one event pulse when the level becomes active; the raw bit is still set every cycle. DEC-025. Fail before: `logs/before_fix/t_irq_trigger_types__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C4, INV-002). Pass after: run IDs t_irq_trigger_types__CFG-FULL__synthesis__s1 and t_irq_trigger_types__CFG-SAFE16__synthesis__s1, test source unchanged; full regression 96/96. Commit `300a1bc`. |
+| Status | Closed |
 
 ### BUG-004 Pin DMA request rises one cycle after o_evt_pin, WF-016 shows the same cycle
 
@@ -217,8 +217,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
-| Resolution | `rtl_v2/m_gpio_ctrl.sv:114` (presence mask `LPARA_SYS_PRES`) and `:1504`; three option parameters added to `m_gpio_ctrl` and connected in `m_gpio_top`. DEC-026. Fail before: `logs/before_fix/t_sys_irq_counters__CFG-SAFE16__synthesis__s1.log` (C1, C2) and `logs/before_fix/t_reg_apb_access__CFG-BASE__synthesis__s1.log` (C12). Pass after: the same run IDs in `logs/`, checks unchanged; full regression 96/96. Closes when the commit hash is recorded here. |
-| Status | Fixed - awaiting regression |
+| Resolution | `rtl_v2/m_gpio_ctrl.sv:114` (presence mask `LPARA_SYS_PRES`) and `:1504`; three option parameters added to `m_gpio_ctrl` and connected in `m_gpio_top`. DEC-026. Fail before: `logs/before_fix/t_sys_irq_counters__CFG-SAFE16__synthesis__s1.log` (C1, C2) and `logs/before_fix/t_reg_apb_access__CFG-BASE__synthesis__s1.log` (C12). Pass after: the same run IDs in `logs/`, checks unchanged; full regression 96/96. Commit `300a1bc`. |
+| Status | Closed |
 
 ### BUG-006 Configuration check window is 4 cycles, the specification says 3
 
@@ -251,8 +251,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
-| Resolution | `rtl_v2/m_gpio_pad.sv:55`: `LPARA_UPD_WIN` = 2, so the update cycle plus 2 counted cycles give the 3-cycle window; specification unchanged. Fail before: `logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C9). Pass after: run IDs t_lock_cfgchk__CFG-FULL__synthesis__s1 and t_lock_cfgchk__CFG-SAFE16__synthesis__s1, same test source; full regression 96/96. Closes when the commit hash is recorded here. |
-| Status | Fixed - awaiting regression |
+| Resolution | `rtl_v2/m_gpio_pad.sv:55`: `LPARA_UPD_WIN` = 2, so the update cycle plus 2 counted cycles give the 3-cycle window; specification unchanged. Fail before: `logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C9). Pass after: run IDs t_lock_cfgchk__CFG-FULL__synthesis__s1 and t_lock_cfgchk__CFG-SAFE16__synthesis__s1, same test source; full regression 96/96. Commit `300a1bc`. |
+| Status | Closed |
 
 ---
 
