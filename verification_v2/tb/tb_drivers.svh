@@ -192,9 +192,7 @@ always @(posedge clk_apb) begin
   if (int_sys === 1'b1 && sys_d !== 1'b1) sys_rise_cyc = cyc;
   ip_d <= int_pin32; evt_d2 <= evt_pin32; pr_d <= pin_req; cr_d <= cap_req; or_d <= out_req; sys_d <= int_sys;
 end
-reg wake_d = 0;
-always @(int_wake) if (int_wake === 1'b1 && wake_d !== 1'b1) wake_rise_t = $realtime;
-always @(int_wake) wake_d = int_wake;
+always @(posedge int_wake) wake_rise_t = $realtime;
 task automatic evt_clear_counts;
   integer i;
   begin for (i = 0; i < 32; i = i + 1) begin evt_cnt[i] = 0; evt_rise_cyc[i] = -1; ip_rise_cyc[i] = -1; ip_rise_t[i] = -1; end end

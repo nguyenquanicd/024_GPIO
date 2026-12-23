@@ -33,6 +33,7 @@ initial begin
       "F16_pad_out_last_stuck0": begin f_po_m[N-1] = 1'b1; f_po_v[N-1] = 1'b0; end  // output of the last pin stuck
       "F17_cnt_edge_lost":  ;                                                  // read by t_cnt_carry (last pulse not applied)
       "F18_flip_not_applied": ;                                                // read by t_upset_recovery (one flip not applied)
+      "F19_presc_bit19_lost": ;                                                // read by t_dbnc_presc (prescale value written without bit 19)
       "F12_preadychk_flip":  begin f_rdychk_inv = 1'b1; end                     // response parity wrong
       "F13_boot_oe15_low":   ;
       "F14_int_gpio_glitch": ;                                                  // applied by t_reset_events after release
