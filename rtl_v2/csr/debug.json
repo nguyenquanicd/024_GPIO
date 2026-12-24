@@ -2041,7 +2041,7 @@
                     "Bit Type": "wo",
                     "Bit Field": "[31:0]",
                     "Reset Value": "0x00000000",
-                    "Description": "Wake-up status clear. Each 1 clears the matching always-on status bit after the request crosses to the always-on domain; reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write once and wait until gpio_wake_sts shows the bits cleared before the next write.\n\nValues:\n0x0 no change (reset value);\n0x1 clear the wake-up status of the pin.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
+                    "Description": "Wake-up status clear. Each 1 clears the matching always-on status bit after the request crosses to the always-on domain; reads return 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write all pins to clear in one write, then wait until gpio_wake_sts shows the bits cleared before the next write. A bit that was already 0 gives no indication; wait PARA_SYNC_STAGES + 2 AON cycles plus PARA_SYNC_STAGES + 2 APB cycles instead.\n\nValues:\n0x0 no change (reset value);\n0x1 clear the wake-up status of the pin.\n\nUnit: none.\n\nLimits: a write while the previous clear is still in progress is ignored without an error or a status bit; bits at and above PARA_PIN_NUM have no effect on the pins; they store the written value."
                 }
             ]
         },
