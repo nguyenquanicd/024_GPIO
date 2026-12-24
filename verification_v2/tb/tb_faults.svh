@@ -34,6 +34,11 @@ initial begin
       "F17_cnt_edge_lost":  ;                                                  // read by t_cnt_carry (last pulse not applied)
       "F18_flip_not_applied": ;                                                // read by t_upset_recovery (one flip not applied)
       "F19_presc_bit19_lost": ;                                                // read by t_dbnc_presc (prescale value written without bit 19)
+      "F20_alt_oe3_low":    ;                                                  // applied by t_opt_cross (output enable of pin 3)
+      "F21_race_no_event":  ;                                                  // read by t_set_clear_race (hardware event left out)
+      "F22_long_edge_lost": ;                                                  // read by t_cnt_long (edge 40001 not applied)
+      "F23_flip_lost":      ;                                                  // read by t_upset_sweep (one flip not applied)
+      "F24_ratio_pulse_lost": ;                                                // read by t_clk_ratio (one pulse not applied)
       "F12_preadychk_flip":  begin f_rdychk_inv = 1'b1; end                     // response parity wrong
       "F13_boot_oe15_low":   ;
       "F14_int_gpio_glitch": ;                                                  // applied by t_reset_events after release

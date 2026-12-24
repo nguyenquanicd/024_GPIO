@@ -1,8 +1,8 @@
 # GPIO 2.0 coverage report
 
-Written by `scripts/run_cov.py` on 2026-12-24. Do not edit. Method: `dv_spec.md` 6.3; remaining holes and limits: `dv_spec.md` section 11.
+Written by `scripts/run_cov.py` on 2026-12-25. Do not edit. Method: `dv_spec.md` 6.3; remaining holes and limits: `dv_spec.md` section 11.
 
-Runs merged: 70 (synthesis branch, seed 1, 7 configurations). Output mismatches between the simulation and the coverage model: 0. Approved exclusions (`coverage_exclusions.csv`): 88 toggle points (55244 points without them) and 2 line points (620 points without them); bits that Yosys proves constant are not counted.
+Runs merged: 85 (synthesis branch, seed 1, 7 configurations). Output mismatches between the simulation and the coverage model: 0. Approved exclusions (`coverage_exclusions.csv`): 88 toggle points (55244 points without them) and 2 line points (620 points without them); bits that Yosys proves constant are not counted.
 
 Goal: 95 percent for every total and every module. Result: **REACHED**.
 
@@ -13,7 +13,7 @@ Goal: 95 percent for every total and every module. Result: **REACHED**.
 | Lines | 1744 / 1744 | 100.0 |
 | Line points (blocks and branches) | 618 / 618 | 100.0 |
 | Toggle | 55156 / 55156 | 100.0 |
-| Functional bins | 64 / 64 | 100.0 |
+| Functional bins | 360 / 360 | 100.0 |
 
 ## Modules
 
@@ -32,7 +32,7 @@ Goal: 95 percent for every total and every module. Result: **REACHED**.
 
 A module without line points has no procedural code.
 
-## Functional coverage (specification 15.3)
+## Functional coverage (COV: specification 15.3, XCOV: dv_spec 6.3)
 
 | Item | Bins hit | % | Bins not hit |
 |---|---|---|---|
@@ -40,15 +40,19 @@ A module without line points has no procedural code.
 | COV-002 | 24 / 24 | 100.0 | none |
 | COV-003 | 8 / 8 | 100.0 | none |
 | COV-004 | 12 / 12 | 100.0 | none |
+| XCOV-001 | 128 / 128 | 100.0 | none |
+| XCOV-002 | 128 / 128 | 100.0 | none |
+| XCOV-003 | 24 / 24 | 100.0 | none |
+| XCOV-004 | 16 / 16 | 100.0 | none |
 
 ## Runs
 
 | Configuration | Tests |
 |---|---|
-| CFG-FULL | t_reg_apb_access, t_out_drive_atomic, t_irq_trigger_types, t_sys_irq_counters, t_glitch_debounce_wake, t_pattern_match, t_capture_dma, t_dout_pin_dma, t_lock_cfgchk, t_alt_safe, t_ochk_loopback, t_apb_parity, t_boot_caps, t_reset_events, t_pin_sweep_in, t_pin_sweep_out, t_cnt_carry, t_upset_recovery, t_dbnc_presc |
-| CFG-SAFE16 | t_boot_caps, t_alt_safe, t_apb_parity, t_lock_cfgchk, t_glitch_debounce_wake, t_irq_trigger_types, t_sys_irq_counters, t_reg_apb_access, t_reset_events, t_pin_sweep_in, t_pin_sweep_out, t_cnt_carry, t_upset_recovery, t_dbnc_presc |
-| CFG-MCU32 | t_reg_apb_access, t_out_drive_atomic, t_irq_trigger_types, t_sys_irq_counters, t_glitch_debounce_wake, t_pattern_match, t_lock_cfgchk, t_alt_safe, t_boot_caps, t_reset_events, t_pin_sweep_in, t_pin_sweep_out, t_cnt_carry |
+| CFG-FULL | t_reg_apb_access, t_out_drive_atomic, t_irq_trigger_types, t_sys_irq_counters, t_glitch_debounce_wake, t_pattern_match, t_capture_dma, t_dout_pin_dma, t_lock_cfgchk, t_alt_safe, t_ochk_loopback, t_apb_parity, t_boot_caps, t_reset_events, t_pin_sweep_in, t_pin_sweep_out, t_cnt_carry, t_upset_recovery, t_dbnc_presc, t_opt_cross, t_set_clear_race, t_cnt_long, t_upset_sweep, t_clk_ratio |
+| CFG-SAFE16 | t_boot_caps, t_alt_safe, t_apb_parity, t_lock_cfgchk, t_glitch_debounce_wake, t_irq_trigger_types, t_sys_irq_counters, t_reg_apb_access, t_reset_events, t_pin_sweep_in, t_pin_sweep_out, t_cnt_carry, t_upset_recovery, t_dbnc_presc, t_opt_cross, t_set_clear_race, t_cnt_long, t_upset_sweep, t_clk_ratio |
+| CFG-MCU32 | t_reg_apb_access, t_out_drive_atomic, t_irq_trigger_types, t_sys_irq_counters, t_glitch_debounce_wake, t_pattern_match, t_lock_cfgchk, t_alt_safe, t_boot_caps, t_reset_events, t_pin_sweep_in, t_pin_sweep_out, t_cnt_carry, t_opt_cross, t_cnt_long |
 | CFG-CAM16 | t_capture_dma, t_dout_pin_dma, t_reg_apb_access, t_reset_events |
 | CFG-BASE | t_reg_apb_access, t_out_drive_atomic, t_irq_trigger_types, t_reset_events |
 | CFG-MIN1 | t_reg_apb_access, t_out_drive_atomic, t_irq_trigger_types, t_reset_events |
-| CFG-ALL32 | t_reg_apb_access, t_boot_caps, t_alt_safe, t_ochk_loopback, t_lock_cfgchk, t_apb_parity, t_capture_dma, t_dout_pin_dma, t_reset_events, t_pin_sweep_out, t_cnt_carry, t_upset_recovery |
+| CFG-ALL32 | t_reg_apb_access, t_boot_caps, t_alt_safe, t_ochk_loopback, t_lock_cfgchk, t_apb_parity, t_capture_dma, t_dout_pin_dma, t_reset_events, t_pin_sweep_out, t_cnt_carry, t_upset_recovery, t_opt_cross, t_set_clear_race, t_upset_sweep |

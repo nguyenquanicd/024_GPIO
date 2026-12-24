@@ -4,9 +4,9 @@
 |---|---|
 | Document | `024_GPIO/verification_v2/bug_report.md` |
 | IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
-| Version | 0.2 |
-| Date | 2026-12-23 |
-| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day. |
+| Version | 0.3 |
+| Date | 2026-12-24 |
+| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25. |
 | Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
 | Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
 
@@ -33,19 +33,20 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-005 | gpio_sinj sets gpio_sraw bits of absent options | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-006 | Configuration check window is 4 cycles, the specification says 3 | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-007 | A second key write while the lock is armed: REQ-FUNC-020 and the FSM table disagree | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-008 | A wake clear written before the previous one is acknowledged is ignored, and the specification does not say so | Low | Specification ambiguity | Update document | Update document | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 7 |
+| Bugs | 8 |
 | Critical | 0 |
 | High | 0 |
 | Medium | 2 |
-| Low | 5 |
+| Low | 6 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 7 |
-| Closed | 7 |
+| Engineer confirmed | 8 |
+| Closed | 8 |
 
 ---
 
@@ -289,6 +290,40 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-23: the FSM lock tables and figure of 10.1 and M02 state the exception for a valid key write, new DEC-027. RTL unchanged. t_lock_cfgchk C10 passes. |
 | Status | Closed |
 
+### BUG-008 A wake clear written before the previous one is acknowledged is ignored, and the specification does not say so
+
+| Field | Value |
+|---|---|
+| ID | BUG-008 |
+| Title | The effect of a second write of `gpio_wake_clr` while a clear is in flight is not specified; the RTL ignores it without a status or an error |
+| Level | module |
+| Found by | an RTL mutant (request sent without waiting for the acknowledge) that no test detected, then C7 of `t_clk_ratio` |
+| Testcase | t_clk_ratio, CFG-FULL, CFG-SAFE16 |
+| Seed | 1; the same result at all seven clock pairs |
+| Log | `verification_v2/logs/t_clk_ratio__CFG-FULL__synthesis__s1.log`, check C7 (before the decision: lines "INFO APB ... a clear written while one is in flight is ignored") |
+| Reproduction | `python scripts/run_tb.py run --test t_clk_ratio --cfg CFG-FULL --branch synthesis --seed 1` |
+| Symptom | No failure. Sequence: all wake status bits set, write 0x1, then at once 0x2 to `gpio_wake_clr`. Pin 0 is cleared, pin 1 keeps its status until the write is repeated. |
+| Expected | Spec says: 11.2.9 tells the software to wait for `gpio_wake_sts` to clear after each clear write (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:1905`), but step M506 of the same sequence has no poll; CDC-004 (`VLSIT_GPIO_HDS.md:930`) requires a stable mask until the acknowledge; M02 says "the next request waits for the acknowledge toggle" (`spec/VLSIT_GPIO_HDS/modules/M02_m_gpio_ctrl.md:67`), which can be read as ignored or as kept until then. |
+| Root-cause analysis | RTL does: a write event with a request in flight changes nothing (`rtl_v2/m_gpio_ctrl.sv:1744`). Candidates: A (RTL) - only if the second write shall be kept; B (test) - no; C (spec) - the result is not stated. |
+| Evidence | log lines above; after the decision C7 and C8 of `t_clk_ratio` |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: software that follows 11.2.9 is not affected. Software that clears pins one after the other leaves a status bit set and `o_int_wake` high; with a 32.768 kHz clock the window is several times 30 us. |
+| Proposed action | Update document: state that a write before the acknowledge is ignored, in the register description, 11.2.9 and M02, and add the poll to step M506. Or Fix RTL: keep the bits of the second write and send them after the acknowledge (one more mask register, PARA_PIN_NUM flops). |
+| Conclusion | The RTL is consistent with CDC-004 and with the software rule; the specification should state the result. |
+| Spec says | wait after each clear write; result of not waiting not stated |
+| RTL does | ignores the second write |
+| Test does | at the time of the report: requires the first clear and a repeated second clear to work, prints what the second write did; since DEC-028: C7 requires that the second write is ignored, C8 that a clear at the specified distance works |
+| Candidates | C spec |
+| Impact | a wake status bit that software believes to be cleared |
+| Options | Update document / Fix RTL |
+| Recommendation | Update document |
+| Engineer Confirmation | Update document |
+| Engineer | VLSI Technology (user) |
+| Date | 2026-12-25 |
+| Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-25: REQ-FUNC-013, CDC-004, 11.2.9 (limitation, M502, M506), 11.3, TEST-008, new DEC-028; M01 and M02; description of `gpio_wake_clr.clr` in `VLSIT_GPIO_CSR.xlsx`. RTL logic unchanged; `rtl_v2/csr` generated again, its SystemVerilog differs only in the date of the header. t_clk_ratio C7 and C8 check the text; two RTL mutants (request sent without waiting, late acknowledge) are detected. |
+| Status | Closed |
+
 ---
 
 ## 4. Testbench corrections made during bring-up (not DUT defects)
@@ -309,6 +344,9 @@ Each correction was made after checking the specification; none relaxes a requir
 | T10 | Event-output checks on pin 0 with gpio_evt_en of another pin | test programming error | gpio_evt_en written for pin 0 |
 | T11 | t_reg_apb_access C9 read 0xC0A5 in CFG-SAFE16 after the DEC-022 update | test error: `gpio_out` holds the boot value 0xC000 before the partial write | expectation keeps the unwritten bytes of `PARA_OUT_BOOT` (`verification_v2/tests/t_reg_apb_access.svh:156`) |
 | T12 | The first version of t_lock_cfgchk C9 passed on the RTL with BUG-006 | test error: the BFM adds 0 to 2 random idle cycles after a write, so the flip came in the wrong cycle | C9 runs with zero idle cycles and then fails on the unfixed RTL |
+| T13 | SVA-005 failed in t_opt_cross in the PREADY cycle of a write to a safe state register | checker error: the reference value changed next to the old mask, and DEC-023 lets the new value act in the PREADY cycle, before the model is updated | values and mask change together, and SVA-005 pauses during a write of `gpio_safe_en`, `gpio_safe_oe` or `gpio_safe_val` (`verification_v2/tb/tb_model.svh`); the final value is checked by C1 and by SVA-005 after the write. F10 is still detected by SVA-005 |
+| T14 | t_upset_sweep C1 failed for flips of bits 8 to 31 on 8 pins | test error: the check covers the present pins only (M05 4.1, `i_reg_*` is PARA_PIN_NUM wide) | the sweep flips the bits of the present pins |
+| T15 | t_clk_ratio C5 failed in CFG-SAFE16 for pin 15 | test error: pins boot as outputs (PARA_OE_BOOT) | the test turns all outputs off first |
 
 ---
 

@@ -143,11 +143,18 @@ function automatic exp_alt_in(input integer k, input integer i);
 endfunction
 
 // assertion model vectors, valid when the settings are stable for 3 cycles
-reg [31:0] m_od_gpio, m_lock_pp, m_safe_on;
+// The values are copied together with the masks: a register write that ends at a clock edge must
+// not show the new value next to the old mask in the same time step.
+reg [31:0] m_od_gpio, m_lock_pp, m_safe_on, m_lock_oe_v, m_safe_oe_v, m_safe_val_v;
 integer mi;
-always @(*) begin
+// A safe setting acts on the pads without a pad flop, so it changes in the PREADY cycle of its write
+// (DEC-023), before the model is updated: SVA-005 pauses during such a write.
+wire m_safe_wr = psel && pwrite && (paddr == A_GPIO_SAFE_EN || paddr == A_GPIO_SAFE_OE || paddr == A_GPIO_SAFE_VAL);
+wire m_stable = (cyc - chg_cyc >= 3);
+always @(m_stable or sh_lock) begin       // every other setting changes chg_cyc as well
   m_od_gpio = 0; m_lock_pp = 0; m_safe_on = 0;
-  if (cyc - chg_cyc >= 3) begin
+  if (m_stable) begin
+    m_lock_oe_v = sh_oe; m_safe_oe_v = sh_safe_oe; m_safe_val_v = sh_safe_val;
     for (mi = 0; mi < N; mi = mi + 1) begin
       m_od_gpio[mi] = sh_od[mi] && (src_of(mi) == 0);
       m_lock_pp[mi] = (P_LOCK_EN != 0) && sh_lock[mi] && (src_of(mi) == 0) && !sh_od[mi];

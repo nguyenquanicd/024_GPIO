@@ -32,6 +32,17 @@ task automatic init_clear;
   end
 endtask
 
+// ---------------- clock periods during a test (REQ-CLK-001) ----------------
+// new periods in ns, with a random phase between the clocks
+task automatic set_clocks(input real ta, input real to);
+  begin
+    aon_half = (0.5 + rnd(0, 99) / 100.0) * to / 2.0;
+    @(posedge clk_aon); @(posedge clk_aon);
+    apb_half = ta / 2.0; aon_half = to / 2.0; T_APB = ta; T_AON = to;
+    #(4 * T_AON); @(posedge clk_apb); @(posedge clk_apb);
+  end
+endtask
+
 // ---------------- pad drivers ----------------
 task automatic pad_set(input integer i, input v);
   begin ext_en[i] = 1'b1; ext_val[i] = v; end

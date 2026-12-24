@@ -2,7 +2,7 @@
 """run_tb.py - build and run the GPIO 2.0 specification-based testbench (Icarus Verilog).
 
 Commands
-  build   --cfg CFG --branch synthesis|metastable
+  build   --cfg CFG --branch synthesis|metastable|netlist
   run     --test T --cfg CFG --branch B --seed S [--fault F] [--vcd] [--vcd-scope all|dut|port|top]
   regress [--tests T1,T2] [--cfgs C1,C2] [--jobs N]     full regression of dv_spec 6.4
   faults  [--jobs N]                                    fault qualification of faults/fault_table.csv
@@ -41,25 +41,36 @@ ALL_TESTS = ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t
              "t_glitch_debounce_wake", "t_pattern_match", "t_capture_dma", "t_dout_pin_dma",
              "t_lock_cfgchk", "t_alt_safe", "t_ochk_loopback", "t_apb_parity", "t_boot_caps",
              "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry", "t_upset_recovery",
-             "t_dbnc_presc"]
+             "t_dbnc_presc", "t_opt_cross", "t_set_clear_race", "t_cnt_long", "t_upset_sweep", "t_clk_ratio"]
 # configuration-specific tests (dv_spec 6.4)
 CFG_TESTS = {
     "CFG-FULL": ALL_TESTS,
     "CFG-SAFE16": ["t_boot_caps", "t_alt_safe", "t_apb_parity", "t_lock_cfgchk", "t_glitch_debounce_wake",
                    "t_irq_trigger_types", "t_sys_irq_counters", "t_reg_apb_access", "t_reset_events",
                    "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry", "t_upset_recovery",
-                   "t_dbnc_presc"],
+                   "t_dbnc_presc", "t_opt_cross", "t_set_clear_race", "t_cnt_long", "t_upset_sweep",
+                   "t_clk_ratio"],
     "CFG-MCU32": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_sys_irq_counters",
                   "t_glitch_debounce_wake", "t_pattern_match", "t_lock_cfgchk", "t_alt_safe", "t_boot_caps",
-                  "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry"],
+                  "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out", "t_cnt_carry", "t_opt_cross",
+                  "t_cnt_long"],
     "CFG-CAM16": ["t_capture_dma", "t_dout_pin_dma", "t_reg_apb_access", "t_reset_events"],
     "CFG-BASE": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_reset_events"],
     "CFG-MIN1": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_reset_events"],
     "CFG-ALL32": ["t_reg_apb_access", "t_boot_caps", "t_alt_safe", "t_ochk_loopback", "t_lock_cfgchk",
                   "t_apb_parity", "t_capture_dma", "t_dout_pin_dma", "t_reset_events", "t_pin_sweep_out",
-                  "t_cnt_carry", "t_upset_recovery"],
+                  "t_cnt_carry", "t_upset_recovery", "t_opt_cross", "t_set_clear_race", "t_upset_sweep"],
 }
 META_SEEDS = [1, 2, 3]
+# gate-level netlist (yosys, generic gates, no delays): the tests that need no deposit into a flop
+NETLIST_TESTS = {
+    "CFG-FULL": ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_glitch_debounce_wake",
+                 "t_pattern_match", "t_capture_dma", "t_dout_pin_dma", "t_alt_safe", "t_ochk_loopback",
+                 "t_apb_parity", "t_boot_caps", "t_reset_events", "t_pin_sweep_in", "t_pin_sweep_out",
+                 "t_opt_cross", "t_clk_ratio"],
+    "CFG-SAFE16": ["t_boot_caps", "t_alt_safe", "t_apb_parity", "t_reg_apb_access", "t_reset_events",
+                   "t_opt_cross"],
+}
 
 
 def read_filelist(path):
@@ -86,6 +97,16 @@ def build(args, cfg, branch):
     vvp = d / "sim.vvp"
     design, _ = read_filelist(RTL / "filelist.f")
     tbf, incs = read_filelist(VDIR / "filelist_tb.f")
+    if branch == "netlist":
+        net, ys = d / "netlist.v", d / "netlist.ys"
+        src = [p.as_posix() for p in sorted(CELLS.glob("VLSIT_CELL_*.sv")) + design]
+        ys.write_text(f"plugin -i slang\nread_slang --top m_gpio_top -D VLSIT_SYNTHESIS "
+                      f"{' '.join(f'-G PARA_{k}={v}' for k, v in CFGS[cfg].items())} {' '.join(src)}\n"
+                      f"synth -flatten -top m_gpio_top\nstat\nwrite_verilog -noattr {net.as_posix()}\n")
+        r = subprocess.run(["yosys", "-q", "-l", str(d / "netlist.log"), "-s", str(ys)], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit(f"synthesis failed: {cfg} (see {d / 'netlist.log'})\n{r.stderr[-1500:]}")
+        design = [net]
     cmd = ["iverilog", "-g2012", "-s", TOP, "-o", str(vvp)]
     for i in incs:
         cmd.append(f"-I{i}")
@@ -95,6 +116,8 @@ def build(args, cfg, branch):
     if branch == "synthesis":
         cmd.append("-DVLSIT_SYNTHESIS")
         cmd += [str(p) for p in sorted(CELLS.glob("VLSIT_CELL_*.sv"))]
+    if branch == "netlist":
+        cmd += ["-DVLSIT_SYNTHESIS", "-DTB_NETLIST", "-DTB_NO_PROBES"]
     cmd += [str(p) for p in design] + [str(p) for p in tbf]
     if getattr(args, "defines", None):
         cmd += [f"-D{x}" for x in args.defines]
@@ -152,9 +175,12 @@ def jobs_for_regression(args):
             tests = [t for t in tests if t in args.tests.split(",")]
         for t in tests:
             jobs.append((t, cfg, "synthesis", 1))
-            seeds = META_SEEDS if cfg == "CFG-FULL" or args.all_seeds else [1]
+            seeds = META_SEEDS if cfg in ("CFG-FULL", "CFG-MCU32") or args.all_seeds else [1]
             for s in seeds:
                 jobs.append((t, cfg, "metastable", s))
+    for cfg, tests in NETLIST_TESTS.items():
+        if cfg in cfgs:
+            jobs += [(t, cfg, "netlist", 1) for t in tests if not args.tests or t in args.tests.split(",")]
     return jobs
 
 
@@ -222,7 +248,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["build", "run", "regress", "faults"])
     ap.add_argument("--test"); ap.add_argument("--cfg", default="CFG-FULL")
-    ap.add_argument("--branch", default="synthesis", choices=["synthesis", "metastable"])
+    ap.add_argument("--branch", default="synthesis", choices=["synthesis", "metastable", "netlist"])
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--fault")
     ap.add_argument("--vcd", action="store_true"); ap.add_argument("--vcd-scope", default="all")
     ap.add_argument("--tests"); ap.add_argument("--cfgs"); ap.add_argument("--jobs", type=int, default=4)
