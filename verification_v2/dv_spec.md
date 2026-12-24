@@ -267,9 +267,10 @@ One test run instantiates the whole top: there are no optional parts. The test f
 | tb/gpio_spec_chk.sv | 191 | Specification checker SVA-001..007, INV-001..004 |
 | tests/t_*.svh | 2222 (19 files) | Testcases (section 9) |
 | scripts/run_tb.py | 251 | Build, run, regression, fault qualification |
+| scripts/prove_unreachable_lines.py | 146 | SAT proof (yosys) that the line points no test hits cannot be hit |
 | scripts/prove_unreachable.py | 137 | SAT proof (yosys) that the toggle points no test hits cannot be hit, in each configuration |
-| coverage_exclusions.csv | 8 | Approved coverage exclusions: 7 rows, 88 toggle points |
-| scripts/run_cov.py | 368 | Line and toggle coverage of the DUT by replay in Verilator, merge of the functional bins, `coverage_report.md` |
+| coverage_exclusions.csv | 10 | Approved coverage exclusions: 9 rows, 88 toggle points and 2 line points |
+| scripts/run_cov.py | 392 | Line and toggle coverage of the DUT by replay in Verilator, merge of the functional bins, `coverage_report.md` |
 | scripts/cov_replay.cpp | 152 | Replay harness: drives the DUT model from a VCD, repeats the deposits, compares outputs |
 | scripts/cov_public.vlt | 12 | Flops that the replay may load |
 | scripts/gen_regmap.py | 80 | Generates `tb/gpio_regmap.svh` from `gpio_regs.json` |
@@ -299,7 +300,7 @@ Run targets (commands of `scripts/run_tb.py`): `build` compiles one configuratio
   filelist_tb.f        testbench filelist
   tb/                  environment and interface layer
   tests/               one file per test
-  scripts/             run_tb.py, run_cov.py, prove_unreachable.py, cov_replay.cpp, cov_public.vlt, gen_regmap.py, make_ledger.py, gen_figures.py
+  scripts/             run_tb.py, run_cov.py, prove_unreachable.py, prove_unreachable_lines.py, cov_replay.cpp, cov_public.vlt, gen_regmap.py, make_ledger.py, gen_figures.py
   figures/             dv_env.drawio, dv_env.svg, dv_tb_structure.svg
   logs/                regression logs, regression_summary.csv, logs/faults/
   faults/              fault_table.csv, review_ledger.csv
@@ -629,9 +630,10 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 - Method: Icarus has no coverage and Verilator did not finish compiling the whole testbench, so `scripts/run_cov.py` compiles only the DUT, replays the port activity of each Icarus run into it (`scripts/cov_replay.cpp`) and compares every DUT output. A run is used only when all its outputs match; a single mismatch fails the script.
 - Merge: a point (basic block or branch) is hit when any run of any configuration hits it; a source line is hit when every point on it is hit. Library cells are excluded. An unconditional `always_comb` body counts as hit (it runs at time 0 by definition). Continuous assignments and `?:` branches have no line point. Results: `logs/coverage/line_coverage.md` and `line_coverage_misses.csv`.
 - Toggle points: one point per instance, signal bit and direction (0->1, 1->0), hit when any configuration toggles it; a net that passes through several modules counts in each of them. A point is left out as constant only when Yosys (`opt_expr`) proves the bit constant in every configuration that has it; a bit it cannot find counts as able to toggle. The script fails when a bit that toggled is called constant. Results: `logs/coverage/toggle_coverage.md` and `toggle_coverage_misses.csv`.
+- Unreachable line points: `scripts/prove_unreachable_lines.py` adds a marker output in the branch of each point of `line_coverage_misses.csv`, in a copy of the RTL, and proves by SAT that the marker is 0 for every input and every two-state flop value, without any assumption. Markers in the neighbour branches are controls that must be refuted. A point without a proof fails the script.
 - Unreachable toggle points: `scripts/prove_unreachable.py` reads `toggle_coverage_misses.csv` and proves for each point, in every configuration that has it, that the bit is never 1, so that it has no edge in either direction. A net is proven 0 by SAT for every input and every flop value, reachable or not, without any assumption; a flop is proven by its D input (same proof) and its asynchronous reset value 0. Address bits that do toggle are controls: the solver must find a value 1 for each. A proven point stays in the total until an exclusion is approved.
 - Deposits: bit n of an event counter needs 2^n events, so t_cnt_carry and t_sys_irq_counters load a start value into the counter flop and then count one real edge. The replay loads the same value at the same time. The load itself also changes bits, but t_cnt_carry makes every counter bit rise and fall by a real edge as well, and checks the result, so no counter bit is covered by a load alone.
-- Exclusions and waivers: `coverage_exclusions.csv` holds each exclusion with its reason, evidence, risk, reopen condition and approval by the IP owner (R-115). `scripts/run_cov.py` takes only the listed points out of the toggle total and shows their number in the report. It fails when a row has no approval, when an excluded point is hit or is constant, or when a row matches no point.
+- Exclusions and waivers: `coverage_exclusions.csv` holds each exclusion with its reason, evidence, risk, reopen condition and approval by the IP owner (R-115). `scripts/run_cov.py` takes only the listed points out of the toggle and line totals and shows their number in the report; a source line stays in the total when another point contains it. It fails when a row has no approval, when an excluded point is hit or is constant, or when a row matches no point (a line row must match exactly one).
 - Fast closure: not done; rank tests by contribution and drop redundant seeds from the fast tier.
 
 ### 6.4 Regression and branches (R-304)
@@ -877,22 +879,24 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-23:
 
 ## 11. Coverage and assertion status
 
-Goal (user, 2026-12-23): 95 percent for every total and every module. **Reached**; 88 toggle points are excluded with approval, and the goal is also reached without the exclusion (99.8 percent toggle). `coverage_report.md` has the table per module and per bin.
+Goal (user, 2026-12-23): 95 percent for every total and every module. **Reached**; 88 toggle points and 2 line points are excluded with approval, and the goal is also reached without the exclusions (99.8 percent toggle, 99.9 percent lines). `coverage_report.md` has the table per module and per bin.
 
 | Kind | Status | Evidence |
 |---|---|---|
-| Line coverage | **1743 of 1745 lines (99.9 percent)**, 618 of 620 points (99.7 percent); lowest module `m_gpio_ctrl.sv` 99.2 percent of lines, 98.4 percent of points; 2026-12-23 | `coverage_report.md` |
+| Line coverage | **1744 of 1744 lines and 618 of 618 points (100 percent)**, every module 100 percent; left out: 2 excluded points proven unreachable (1743 of 1745 lines and 618 of 620 points with them); 2026-12-24 | `coverage_report.md`, `coverage_exclusions.csv` |
 | Toggle coverage | **55156 of 55156 counted points (100 percent)**, every module 100 percent; left out: 3846 constant points and 88 excluded points proven unreachable (55156 of 55244, 99.8 percent, with them); 2026-12-24 | `coverage_report.md`, `coverage_exclusions.csv` |
 | Functional coverage | **64 of 64 bins (100 percent)**: COV-001 20, COV-002 24, COV-003 8, COV-004 12; 2026-12-23 | `coverage_report.md`, `tb/tb_cov.svh` |
 | Assertions | 48 active in every run; all 48 hit over the regression; no assertion fails | `logs/t_*.log` checker tables |
 | Requirement coverage | counted by hand in 2.6: every in-scope requirement has at least one check; five requirements out of scope | section 2.6 |
 
-Line points not hit (2):
+Line points not hit (2); excluded, approved by the user (IP owner) on 2026-12-24:
 
 | Location | Points | Condition | Assessment |
 |---|---|---|---|
-| `m_vlsit_csr_gpio.sv:4783` | 1 | `PARA_GPIO_ECNT_COUNT` = 0 | not reachable (the count is at least 1); exclusion not yet approved |
-| `m_gpio_ctrl.sv:1222` | 1 | default branch of the lock FSM | not reachable, the 1-bit state has no unused code; exclusion not yet approved |
+| `m_vlsit_csr_gpio.sv:4783` | 1 | `PARA_GPIO_ECNT_COUNT` outside 1 to 32 | **proven unreachable** (2026-12-24) for each count 1 to 32; the top connects `PARA_PIN_NUM` (legal 1 to 32); reachable for the illegal counts 0 and 33 (control); EXC-008 |
+| `m_gpio_ctrl.sv:1222` | 1 | default branch of the lock FSM | **proven unreachable** (2026-12-24) for both values of the 1-bit state; EXC-009 |
+
+The line proofs hold for two-state values: in a four-state simulator the default branch of the FSM can run while the state is X before the first reset, which has no hardware meaning. The proofs fail on three RTL mutants, as expected: state widened to 2 bits, counter limit lowered to 16, and the counter count of the top connected to `PARA_PIN_NUM - 1`.
 
 Toggle points not hit (88); excluded, approved by the user (IP owner) on 2026-12-24:
 
@@ -926,7 +930,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 
 | # | Gap | Effect |
 |---|---|---|
-| G1 | 88 toggle points (excluded with approval) and 2 line points (no exclusion approved) not hit (section 11) | the 88 toggle points are proven unreachable (section 11); the 2 line points are assessed by reading the code only |
+| G1 | 88 toggle points and 2 line points not hit, all excluded with approval (section 11) | none: all 90 points are proven unreachable (section 11) |
 | G2 | Functional bins cover COV-001 to COV-004 only | other crosses, for example of options and pins, not measured |
 | G3 | Edge counter values above 2^8 reached only through a loaded start value | a defect that needs a long real count would go undetected |
 | G4 | Set and clear of a status bit in the same cycle not targeted; the counter case is covered by t_sys_irq_counters C10 | a set/clear priority defect of a status bit would go undetected |
@@ -969,5 +973,6 @@ python scripts/run_tb.py faults --jobs 4
 python scripts/make_ledger.py
 python scripts/run_cov.py --build-dir <dir> --jobs 8 --gxx <path of g++>
 python scripts/prove_unreachable.py --build-dir <dir> --jobs 4     (after run_cov.py)
+python scripts/prove_unreachable_lines.py --build-dir <dir> --jobs 4     (after run_cov.py)
 python scripts/gen_figures.py
 ```

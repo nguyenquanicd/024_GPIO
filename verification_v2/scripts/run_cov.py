@@ -164,24 +164,81 @@ def is_const(nets, inst, point, cache, width):
     return all(not isinstance(b[i], int) for b in cache[key])
 
 
-def exclusions():
-    """{(instance, file, signal, bit): id} of coverage_exclusions.csv; every row needs an approval"""
+def exclusions(metric):
+    """{(instance, file, point, index): id} of the rows of one metric of coverage_exclusions.csv; point
+    and index are signal and bit (toggle) or kind and line (line).  Every row needs an approval"""
     out = {}
     for r in csv.DictReader(open(rt.VDIR / "coverage_exclusions.csv", newline="")):
         if not (r["approved_by"].strip() and r["approved_on"].strip()):
             raise SystemExit(f"{r['id']}: exclusion without an approval")
-        for part in r["bits"].split():
+        if r["metric"] not in ("toggle", "line"):
+            raise SystemExit(f"{r['id']}: metric {r['metric']} not known")
+        if r["metric"] != metric:
+            continue
+        for part in r["index"].split():
             lo, _, hi = part.partition("-")
             for b in range(int(lo), int(hi or lo) + 1):
-                out[r["instance"], r["file"], r["signal"], b] = r["id"]
+                out[r["instance"], r["file"], r["point"], b] = r["id"]
     return out
+
+
+def line_report(pts, odir):
+    """Lines and line points per file.  An approved exclusion leaves the totals; one that was hit or
+    that does not match exactly one point is an error."""
+    # Merge: a point is hit when any run of any configuration hits it.  A source line is hit when
+    # every point that contains it is hit (the strict reading for one-line if/else).
+    files = collections.defaultdict(lambda: dict(p=0, ph=0, all=set(), miss=set(), pm=[]))
+    # An unconditional always_comb body runs at time 0 by definition (IEEE 1800 9.2.2.2.1).  Verilator
+    # counts some of them only in its first evaluation, which the warm-up clears: count them as hit.
+    where = {p.name: p for p in rt.read_filelist(rt.RTL / "filelist.f")[0]}
+    text = {n: p.read_text(encoding="utf-8").splitlines() for n, p in where.items()}
+    ntime0 = nexc = 0
+    exc, used, wrong = exclusions("line"), collections.Counter(), []
+    for (f, l, n, o, ls), c in pts.items():
+        if f.startswith("VLSIT_CELL"):
+            continue
+        if c == 0 and o == "block" and "always_comb" in text[f][l - 1]:
+            c = 1; ntime0 += 1
+        d = files[f]
+        eid = exc.get(("all", f, o, l), "")
+        if eid:
+            used["all", f, o, l] += 1
+            if c:
+                wrong.append(f"{eid} {f}:{l} ({o}) was hit")
+            else:                   # leaves the totals; its lines count only through other points
+                nexc += 1; d["pm"].append((l, n, o, sorted(ls), eid))
+                continue
+        d["p"] += 1; d["ph"] += c > 0; d["all"] |= ls
+        if c == 0:
+            d["miss"] |= ls; d["pm"].append((l, n, o, sorted(ls), ""))
+    wrong += [f"{e} {k[1]}:{k[3]} ({k[2]}) found {used[k]} times" for k, e in exc.items() if used[k] != 1]
+    pct = lambda h, t: f"{100 * h / t:.1f}" if t else "-"
+    rows, tot, line = [], [0] * 4, {}
+    for f in sorted(files):
+        d = files[f]
+        v = [len(d["all"]), len(d["all"] - d["miss"]), d["p"], d["ph"]]
+        tot = [x + y for x, y in zip(tot, v)]
+        line[f] = (v[1], v[0], v[3], v[2])
+        rows.append(f"| {f} | {v[1]} / {v[0]} | {pct(v[1], v[0])} | {v[3]} / {v[2]} | {pct(v[3], v[2])} |")
+    rows.append(f"| **total** | {tot[1]} / {tot[0]} | {pct(tot[1], tot[0])} | {tot[3]} / {tot[2]} | {pct(tot[3], tot[2])} |")
+    txt = ["| File | Lines hit | % | Points hit | % |", "|---|---|---|---|---|", *rows]
+    (odir / "line_coverage.md").write_text("\n".join(txt) + "\n")
+    with open(odir / "line_coverage_misses.csv", "w", newline="") as fh:
+        w = csv.writer(fh); w.writerow(["file", "line", "column", "kind", "lines", "exclusion"])
+        for f in sorted(files):
+            for l, n, o, ls, eid in sorted(files[f]["pm"]):
+                w.writerow([f, l, n, o, " ".join(map(str, ls)), eid])
+    print("\n".join(txt))
+    print(f"always_comb bodies counted by the time-0 rule: {ntime0}")
+    print(f"excluded line points: {nexc}; wrong exclusions: {len(wrong)} {wrong[:5]}")
+    return not wrong, line, nexc
 
 
 def toggle_report(tgl, nets, odir):
     """One point per instance, signal bit and direction; hit when any configuration toggles it.
     A point is constant when it is constant in every configuration that has it.  An approved
     exclusion leaves the total; one that was hit or that matches no open point is an error."""
-    exc, used, wrong = exclusions(), collections.Counter(), []
+    exc, used, wrong = exclusions("toggle"), collections.Counter(), []
     tot = collections.defaultdict(lambda: [0, 0, 0, 0])
     caches, clash, unknown = {c: {} for c in nets}, [], 0
     width = collections.defaultdict(int)        # element width of the two-dimensional nets
@@ -233,7 +290,7 @@ def functional(runs):
     return items
 
 
-def write_report(a, runs, line, tgl, fun, below, nexc):
+def write_report(a, runs, line, tgl, fun, below, nexc, lexc):
     """coverage_report.md: the result of this run, for the repository"""
     pc = lambda h, t: f"{100 * h / t:.1f}"
     row = lambda n, h, t: f"| {n} | {h} / {t} | {pc(h, t)} |"
@@ -245,7 +302,8 @@ def write_report(a, runs, line, tgl, fun, below, nexc):
            "remaining holes and limits: `dv_spec.md` section 11.", "",
            f"Runs merged: {len(runs)} (synthesis branch, seed 1, {len({r['cfg'] for r in runs})} configurations). "
            f"Output mismatches between the simulation and the coverage model: {sum(r['bad'] for r in runs)}. "
-           f"Approved exclusions: {nexc} toggle points (`coverage_exclusions.csv`), {tgl['**total**'][1] + nexc} points without them; "
+           f"Approved exclusions (`coverage_exclusions.csv`): {nexc} toggle points ({tgl['**total**'][1] + nexc} points without them) "
+           f"and {lexc} line points ({sum(v[3] for v in line.values()) + lexc} points without them); "
            "bits that Yosys proves constant are not counted.", "",
            f"Goal: {a.goal:g} percent for every total and every module. "
            f"Result: **{'NOT REACHED: ' + ', '.join(below) if below else 'REACHED'}**.", "",
@@ -312,43 +370,9 @@ def main():
                 else:
                     pts[p[:5]] += p[5]
 
-    # Merge: a point is hit when any run of any configuration hits it.  A source line is hit when
-    # every point that contains it is hit (the strict reading for one-line if/else).
-    files = collections.defaultdict(lambda: dict(p=0, ph=0, all=set(), miss=set(), pm=[]))
-    # An unconditional always_comb body runs at time 0 by definition (IEEE 1800 9.2.2.2.1).  Verilator
-    # counts some of them only in its first evaluation, which the warm-up clears: count them as hit.
-    where = {p.name: p for p in rt.read_filelist(rt.RTL / "filelist.f")[0]}
-    text = {n: p.read_text(encoding="utf-8").splitlines() for n, p in where.items()}
-    ntime0 = 0
-    for (f, l, n, o, ls), c in pts.items():
-        if f.startswith("VLSIT_CELL"):
-            continue
-        if c == 0 and o == "block" and "always_comb" in text[f][l - 1]:
-            c = 1; ntime0 += 1
-        d = files[f]
-        d["p"] += 1; d["ph"] += c > 0; d["all"] |= ls
-        if c == 0:
-            d["miss"] |= ls; d["pm"].append((l, n, o, sorted(ls)))
     odir = rt.VDIR / "logs" / "coverage"
     odir.mkdir(parents=True, exist_ok=True)
-    pct = lambda h, t: f"{100 * h / t:.1f}" if t else "-"
-    rows, tot, line = [], [0] * 4, {}
-    for f in sorted(files):
-        d = files[f]
-        v = [len(d["all"]), len(d["all"] - d["miss"]), d["p"], d["ph"]]
-        tot = [x + y for x, y in zip(tot, v)]
-        line[f] = (v[1], v[0], v[3], v[2])
-        rows.append(f"| {f} | {v[1]} / {v[0]} | {pct(v[1], v[0])} | {v[3]} / {v[2]} | {pct(v[3], v[2])} |")
-    rows.append(f"| **total** | {tot[1]} / {tot[0]} | {pct(tot[1], tot[0])} | {tot[3]} / {tot[2]} | {pct(tot[3], tot[2])} |")
-    txt = ["| File | Lines hit | % | Points hit | % |", "|---|---|---|---|---|", *rows]
-    (odir / "line_coverage.md").write_text("\n".join(txt) + "\n")
-    with open(odir / "line_coverage_misses.csv", "w", newline="") as fh:
-        w = csv.writer(fh); w.writerow(["file", "line", "column", "kind", "lines"])
-        for f in sorted(files):
-            for l, n, o, ls in sorted(files[f]["pm"]):
-                w.writerow([f, l, n, o, " ".join(map(str, ls))])
-    print("\n".join(txt))
-    print(f"always_comb bodies counted by the time-0 rule: {ntime0}")
+    lclean, line, lexc = line_report(pts, odir)
     print(f"runs: {len(runs)}; misses: {odir / 'line_coverage_misses.csv'}")
     clean, tr, nexc = toggle_report(tgl, nets, odir)
     fun = functional([r for r in runs if r["sim"]])
@@ -357,11 +381,11 @@ def main():
             [f"{f} line points" for f, v in line.items() if low(*v[2:])] + \
             [f"{f} toggle" for f, v in tr.items() if low(*v)] + \
             [f"{i} bins" for i, c in fun.items() if low(sum(n > 0 for n in c.values()), len(c))]
-    write_report(a, runs, line, tr, fun, below, nexc)
+    write_report(a, runs, line, tr, fun, below, nexc, lexc)
     for i, c in sorted(fun.items()):
         print(f"{i}: {sum(n > 0 for n in c.values())} of {len(c)} bins")
     print(f"goal {a.goal:g} percent: {'below in ' + ', '.join(below) if below else 'reached'}")
-    return 1 if failed or below or not clean else 0
+    return 1 if failed or below or not clean or not lclean else 0
 
 
 if __name__ == "__main__":

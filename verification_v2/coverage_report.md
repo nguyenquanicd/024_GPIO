@@ -2,7 +2,7 @@
 
 Written by `scripts/run_cov.py` on 2026-12-24. Do not edit. Method: `dv_spec.md` 6.3; remaining holes and limits: `dv_spec.md` section 11.
 
-Runs merged: 70 (synthesis branch, seed 1, 7 configurations). Output mismatches between the simulation and the coverage model: 0. Approved exclusions: 88 toggle points (`coverage_exclusions.csv`), 55244 points without them; bits that Yosys proves constant are not counted.
+Runs merged: 70 (synthesis branch, seed 1, 7 configurations). Output mismatches between the simulation and the coverage model: 0. Approved exclusions (`coverage_exclusions.csv`): 88 toggle points (55244 points without them) and 2 line points (620 points without them); bits that Yosys proves constant are not counted.
 
 Goal: 95 percent for every total and every module. Result: **REACHED**.
 
@@ -10,8 +10,8 @@ Goal: 95 percent for every total and every module. Result: **REACHED**.
 
 | Metric | Hit | % |
 |---|---|---|
-| Lines | 1743 / 1745 | 99.9 |
-| Line points (blocks and branches) | 618 / 620 | 99.7 |
+| Lines | 1744 / 1744 | 100.0 |
+| Line points (blocks and branches) | 618 / 618 | 100.0 |
 | Toggle | 55156 / 55156 | 100.0 |
 | Functional bins | 64 / 64 | 100.0 |
 
@@ -21,12 +21,12 @@ Goal: 95 percent for every total and every module. Result: **REACHED**.
 |---|---|---|---|---|---|---|
 | m_gpio_aon.sv | 61 / 61 | 100.0 | 22 / 22 | 100.0 | 2646 / 2646 | 100.0 |
 | m_gpio_cap.sv | 70 / 70 | 100.0 | 29 / 29 | 100.0 | 492 / 492 | 100.0 |
-| m_gpio_ctrl.sv | 127 / 128 | 99.2 | 61 / 62 | 98.4 | 15538 / 15538 | 100.0 |
+| m_gpio_ctrl.sv | 127 / 127 | 100.0 | 61 / 61 | 100.0 | 15538 / 15538 | 100.0 |
 | m_gpio_hs.sv | 29 / 29 | 100.0 | 18 / 18 | 100.0 | 22 / 22 | 100.0 |
 | m_gpio_pad.sv | 82 / 82 | 100.0 | 43 / 43 | 100.0 | 3486 / 3486 | 100.0 |
 | m_gpio_top.sv | 22 / 22 | 100.0 | 13 / 13 | 100.0 | 10060 / 10060 | 100.0 |
 | m_vlsit_afifo_cell_sync.sv | - | - | - | - | 16 / 16 | 100.0 |
-| m_vlsit_csr_gpio.sv | 1352 / 1353 | 99.9 | 432 / 433 | 99.8 | 22880 / 22880 | 100.0 |
+| m_vlsit_csr_gpio.sv | 1353 / 1353 | 100.0 | 432 / 432 | 100.0 | 22880 / 22880 | 100.0 |
 | m_vlsit_rst_sync.sv | - | - | - | - | 6 / 6 | 100.0 |
 | m_vlsit_rst_sync_scan.sv | - | - | - | - | 10 / 10 | 100.0 |
 
