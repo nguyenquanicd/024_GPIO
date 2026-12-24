@@ -8,7 +8,8 @@ This script therefore
   3. replays the port activity into that model (cov_replay.cpp) and compares every DUT output,
   4. merges the coverage of all runs and writes logs/coverage/line_coverage* and
      toggle_coverage*; toggle points that Yosys proves constant are counted separately,
-  5. merges the functional bins that tb_cov.svh prints (COV-001 to COV-004) and writes
+  5. merges the functional bins that tb_cov.svh prints (COV-001 to COV-004 of the specification, XCOV-001 to
+     XCOV-004 of dv_spec 6.3) and writes
      coverage_report.md; the script fails when a total or a module is below the goal.
 
 A flop loaded by tb_deposit.svh in Icarus is loaded in the model at the same time.
@@ -315,7 +316,7 @@ def write_report(a, runs, line, tgl, fun, below, nexc, lexc):
     lp = {f: v[:2] for f, v in line.items()}, {f: v[2:] for f, v in line.items()}
     out += [f"| {f} | {cell(lp[0], f)} | {cell(lp[1], f)} | {cell(tgl, f)} |" for f in mods]
     out += ["", "A module without line points has no procedural code.", "",
-            "## Functional coverage (specification 15.3)", "", "| Item | Bins hit | % | Bins not hit |", "|---|---|---|---|"]
+            "## Functional coverage (COV: specification 15.3, XCOV: dv_spec 6.3)", "", "| Item | Bins hit | % | Bins not hit |", "|---|---|---|---|"]
     out += [f"| {i} | {sum(n > 0 for n in c.values())} / {len(c)} | {pc(sum(n > 0 for n in c.values()), len(c))} | "
             f"{', '.join(b for b, n in c.items() if not n) or 'none'} |" for i, c in sorted(fun.items())]
     out += ["", "## Runs", "", "| Configuration | Tests |", "|---|---|"]
@@ -380,7 +381,8 @@ def main():
     below = [f"{f} lines" for f, v in line.items() if low(*v[:2])] + \
             [f"{f} line points" for f, v in line.items() if low(*v[2:])] + \
             [f"{f} toggle" for f, v in tr.items() if low(*v)] + \
-            [f"{i} bins" for i, c in fun.items() if low(sum(n > 0 for n in c.values()), len(c))]
+            [f"{i} bins" for i, c in fun.items() if low(sum(n > 0 for n in c.values()), len(c))] + \
+            [f"{r['cfg']} {r['test']} failed or mismatched, not merged" for r in runs if not r["sim"] or r["bad"]]
     write_report(a, runs, line, tr, fun, below, nexc, lexc)
     for i, c in sorted(fun.items()):
         print(f"{i}: {sum(n > 0 for n in c.values())} of {len(c)} bins")

@@ -6,6 +6,8 @@
 // The table of dep_id and DUT paths exists twice: here and in cov_replay.cpp (dep_tab).
 //   1 event counters of all pins    2 gpio_od        3 alt_sel0 pin 0   4 alt_sel1 pin 16
 //   5 gpio_safe_en  6 gpio_safe_oe  7 gpio_safe_val  8 gpio_safe_ctrl   9 gpio_oe
+//   14 stored parity   15 to 20 lock copies of oe, od, alt_sel, safe_en, safe_oe, safe_val
+//   21 lock state       32 to 63 pad selection field of pin 0 to 31
 //   10 requester state of the capture DMA, 11 output DMA, 12 and 13 pin DMA channels 0 and 1
 reg          dep_tgl = 1'b0;
 reg [7:0]    dep_id  = 8'd0;
@@ -27,6 +29,12 @@ endtask
 `define TB_DEP(ID, PATH) \
   always @(dep_ev) if (dep_id == ID) begin force PATH = dep_val; release PATH; end
 
+// A netlist has no such paths: scripts/run_tb.py runs only tests without deposits on it.
+`ifdef TB_NETLIST
+always @(dep_ev) tb_err("deposit on a netlist");
+wire probe_rst_apb = 1'b0;
+wire probe_rst_aon = 1'b0;
+`else
 `TB_DEP(8'd1, dut.u_csr.reg_gpio_ecnt_cnt)
 `TB_DEP(8'd2, dut.u_csr.reg_gpio_od_od)
 `TB_DEP(8'd3, dut.u_csr.reg_gpio_alt_sel0_p0)
@@ -36,9 +44,53 @@ endtask
 `TB_DEP(8'd7, dut.u_csr.reg_gpio_safe_val_val)
 `TB_DEP(8'd8, dut.u_csr.reg_gpio_safe_ctrl_latch)
 `TB_DEP(8'd9, dut.u_csr.reg_gpio_oe_oe)
+`TB_DEP(8'd32, dut.u_csr.reg_gpio_alt_sel0_p0)
+`TB_DEP(8'd33, dut.u_csr.reg_gpio_alt_sel0_p1)
+`TB_DEP(8'd34, dut.u_csr.reg_gpio_alt_sel0_p2)
+`TB_DEP(8'd35, dut.u_csr.reg_gpio_alt_sel0_p3)
+`TB_DEP(8'd36, dut.u_csr.reg_gpio_alt_sel0_p4)
+`TB_DEP(8'd37, dut.u_csr.reg_gpio_alt_sel0_p5)
+`TB_DEP(8'd38, dut.u_csr.reg_gpio_alt_sel0_p6)
+`TB_DEP(8'd39, dut.u_csr.reg_gpio_alt_sel0_p7)
+`TB_DEP(8'd40, dut.u_csr.reg_gpio_alt_sel0_p8)
+`TB_DEP(8'd41, dut.u_csr.reg_gpio_alt_sel0_p9)
+`TB_DEP(8'd42, dut.u_csr.reg_gpio_alt_sel0_p10)
+`TB_DEP(8'd43, dut.u_csr.reg_gpio_alt_sel0_p11)
+`TB_DEP(8'd44, dut.u_csr.reg_gpio_alt_sel0_p12)
+`TB_DEP(8'd45, dut.u_csr.reg_gpio_alt_sel0_p13)
+`TB_DEP(8'd46, dut.u_csr.reg_gpio_alt_sel0_p14)
+`TB_DEP(8'd47, dut.u_csr.reg_gpio_alt_sel0_p15)
+`TB_DEP(8'd48, dut.u_csr.reg_gpio_alt_sel1_p16)
+`TB_DEP(8'd49, dut.u_csr.reg_gpio_alt_sel1_p17)
+`TB_DEP(8'd50, dut.u_csr.reg_gpio_alt_sel1_p18)
+`TB_DEP(8'd51, dut.u_csr.reg_gpio_alt_sel1_p19)
+`TB_DEP(8'd52, dut.u_csr.reg_gpio_alt_sel1_p20)
+`TB_DEP(8'd53, dut.u_csr.reg_gpio_alt_sel1_p21)
+`TB_DEP(8'd54, dut.u_csr.reg_gpio_alt_sel1_p22)
+`TB_DEP(8'd55, dut.u_csr.reg_gpio_alt_sel1_p23)
+`TB_DEP(8'd56, dut.u_csr.reg_gpio_alt_sel1_p24)
+`TB_DEP(8'd57, dut.u_csr.reg_gpio_alt_sel1_p25)
+`TB_DEP(8'd58, dut.u_csr.reg_gpio_alt_sel1_p26)
+`TB_DEP(8'd59, dut.u_csr.reg_gpio_alt_sel1_p27)
+`TB_DEP(8'd60, dut.u_csr.reg_gpio_alt_sel1_p28)
+`TB_DEP(8'd61, dut.u_csr.reg_gpio_alt_sel1_p29)
+`TB_DEP(8'd62, dut.u_csr.reg_gpio_alt_sel1_p30)
+`TB_DEP(8'd63, dut.u_csr.reg_gpio_alt_sel1_p31)
 wire probe_rst_apb = dut.w_rst_n_apb;     // REQ-DFT-001: synchronized resets
 wire probe_rst_aon = dut.w_rst_n_aon;
 generate
+  if (P_CFG_CHK_EN != 0) begin : g_dep_par
+    `TB_DEP(8'd14, dut.u_pad.gen_cchk.reg_par)
+  end
+  if (P_LOCK_EN != 0) begin : g_dep_lock
+    `TB_DEP(8'd15, dut.u_ctrl.gen_lock.reg_lock_oe)
+    `TB_DEP(8'd16, dut.u_ctrl.gen_lock.reg_lock_od)
+    `TB_DEP(8'd17, dut.u_ctrl.gen_lock.reg_lock_alt)
+    `TB_DEP(8'd18, dut.u_ctrl.gen_lock.reg_lock_safe_en)
+    `TB_DEP(8'd19, dut.u_ctrl.gen_lock.reg_lock_safe_oe)
+    `TB_DEP(8'd20, dut.u_ctrl.gen_lock.reg_lock_safe_val)
+    `TB_DEP(8'd21, dut.u_ctrl.gen_lock.reg_lock_pin)
+  end
   if (P_CAP_EN != 0) begin : g_dep_cap
     `TB_DEP(8'd10, dut.gen_cap.u_cap.u_hs_cap.reg_fsm_hs_current_state[1:0])
   end
@@ -52,3 +104,4 @@ generate
     `TB_DEP(8'd13, dut.u_ctrl.gen_pdma[1].gen_ch.u_hs_dma.reg_fsm_hs_current_state[1:0])
   end
 endgenerate
+`endif

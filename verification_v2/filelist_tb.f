@@ -3,6 +3,7 @@
 // scripts/run_tb.py composes both and adds the cell models for the synthesis branch.
 +incdir+tb
 +incdir+tests
+tb/gpio_param_chk.sv
 tb/gpio_apb_chk.sv
 tb/gpio_spec_chk.sv
 tb/tb_gpio_top.sv

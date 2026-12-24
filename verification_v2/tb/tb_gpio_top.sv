@@ -148,6 +148,9 @@ module tb_gpio_top;
   reg [31:0] alt0_out = 0, alt0_oe = 0, alt1_out = 0, alt1_oe = 0;
 
   // ---------------- DUT ----------------
+`ifdef TB_NETLIST
+  m_gpio_top dut (            // gate-level netlist of one configuration: no parameters
+`else
   m_gpio_top #(
     .PARA_PIN_NUM(P_PIN_NUM), .PARA_CNT_EN(P_CNT_EN), .PARA_DBNC_EN(P_DBNC_EN),
     .PARA_WAKE_EN(P_WAKE_EN), .PARA_EVT_EN(P_EVT_EN), .PARA_PM_NUM(P_PM_NUM),
@@ -159,6 +162,7 @@ module tb_gpio_top;
     .PARA_CNT_PINS(P_CNT_PINS), .PARA_SAFE_EN(P_SAFE_EN), .PARA_OCHK_EN(P_OCHK_EN),
     .PARA_APB_PAR_EN(P_APB_PAR_EN), .PARA_CFG_CHK_EN(P_CFG_CHK_EN), .PARA_SYNC_STAGES(P_SYNC_STAGES)
   ) dut (
+`endif
     .i_clk_apb(clk_apb), .i_rst_n_apb(rst_n_apb), .i_clk_aon(clk_aon), .i_rst_n_aon(rst_n_aon),
     .i_dft_scan_mode(scan_mode), .i_ctrl_protect_en(protect_en), .i_ctrl_slverr_en(slverr_en),
     .i_apb_psel(psel), .i_apb_penable(penable), .i_apb_pwrite(pwrite), .i_apb_paddr(paddr),
@@ -199,6 +203,11 @@ module tb_gpio_top;
   `include "tb_cov.svh"
 
   // ---------------- checkers ----------------
+  gpio_param_chk #(.PIN_NUM(P_PIN_NUM), .CNT_EN(P_CNT_EN), .DBNC_EN(P_DBNC_EN), .WAKE_EN(P_WAKE_EN),
+    .EVT_EN(P_EVT_EN), .PM_NUM(P_PM_NUM), .CAP_EN(P_CAP_EN), .CAP_W(P_CAP_W), .CAP_DEPTH(P_CAP_DEPTH),
+    .CAP_LSB(P_CAP_LSB), .DOUT_EN(P_DOUT_EN), .PDMA_NUM(P_PDMA_NUM), .LOCK_EN(P_LOCK_EN),
+    .ALT_NUM(P_ALT_NUM), .SAFE_EN(P_SAFE_EN), .OCHK_EN(P_OCHK_EN), .APB_PAR_EN(P_APB_PAR_EN),
+    .CFG_CHK_EN(P_CFG_CHK_EN), .SYNC_STAGES(P_SYNC_STAGES)) u_param_chk ();
   gpio_apb_chk #(.PIN_NUM(N), .PAR_EN(P_APB_PAR_EN)) u_apb_chk (
     .clk(clk_apb), .rst_n(rst_n_apb), .protect_en(protect_en), .slverr_en(slverr_en),
     .psel(psel), .penable(penable), .pwrite(pwrite), .paddr(paddr), .pwdata(pwdata),
@@ -218,8 +227,8 @@ module tb_gpio_top;
     .evt_pin(evt_pin32), .int_wake(int_wake), .safe_req(safe_req),
     .psel(psel), .penable(penable), .pwrite(pwrite), .pready(pready), .pslverr(pslverr),
     .prdata(prdata), .preadychk(preadychk), .prdatachk(prdatachk), .pslverrchk(pslverrchk),
-    .m_od_gpio(m_od_gpio), .m_lock_pp(m_lock_pp), .m_lock_oe(sh_oe), .m_safe_on(m_safe_on),
-    .m_safe_oe(sh_safe_oe), .m_safe_val(sh_safe_val), .m_rd_inj(sh_par_inj),
+    .m_od_gpio(m_od_gpio), .m_lock_pp(m_lock_pp), .m_lock_oe(m_lock_oe_v), .m_safe_on(m_safe_wr ? 32'h0 : m_safe_on),
+    .m_safe_oe(m_safe_oe_v), .m_safe_val(m_safe_val_v), .m_rd_inj(sh_par_inj),
     .m_xfer_par_err(xfer_par_err), .m_safe_ignore(1'b0),
     .p_csr_psel(probe_csr_psel), .p_fifo_cnt(probe_fifo_cnt), .p_safe_hold(probe_safe_hold),
     .i_req_mask(spec_req_mask));
@@ -244,6 +253,11 @@ module tb_gpio_top;
   `include "t_cnt_carry.svh"
   `include "t_upset_recovery.svh"
   `include "t_dbnc_presc.svh"
+  `include "t_opt_cross.svh"
+  `include "t_set_clear_race.svh"
+  `include "t_cnt_long.svh"
+  `include "t_upset_sweep.svh"
+  `include "t_clk_ratio.svh"
 
   // ---------------- dispatcher ----------------
 
@@ -273,6 +287,11 @@ module tb_gpio_top;
       "t_cnt_carry"           : t_cnt_carry();
       "t_upset_recovery"      : t_upset_recovery();
       "t_dbnc_presc"          : t_dbnc_presc();
+      "t_opt_cross"           : t_opt_cross();
+      "t_set_clear_race"      : t_set_clear_race();
+      "t_cnt_long"            : t_cnt_long();
+      "t_upset_sweep"         : t_upset_sweep();
+      "t_clk_ratio"           : t_clk_ratio();
       default: begin
         $display("TB ERROR: unknown test %0s", tname);
         tb_error_count = tb_error_count + 1;
@@ -286,7 +305,7 @@ module tb_gpio_top;
   string wd_test;
   initial begin
     if (!$value$plusargs("TEST=%s", wd_test)) wd_test = "";
-    if (!$value$plusargs("WATCHDOG_NS=%f", wd_ns)) wd_ns = (wd_test == "t_dbnc_presc") ? 25.0e6 : 4.0e6;
+    if (!$value$plusargs("WATCHDOG_NS=%f", wd_ns)) wd_ns = (wd_test == "t_dbnc_presc") ? 25.0e6 : 8.0e6;
     #(wd_ns);
     $display("TB ERROR: global watchdog expired at %0t", $time);
     tb_error_count = tb_error_count + 1;

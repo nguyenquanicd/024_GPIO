@@ -34,7 +34,7 @@ static void drive(const Port* p, const std::string& v) {
 }
 
 // Flops loaded by tb/tb_deposit.svh, by dep_id: scope and variable of the model (cov_public.vlt)
-struct Dep { const char* scope; const char* var; int width; };   // width 0: 32 bits per pin
+struct Dep { const char* scope; const char* var; int width; };   // width 0: 32 bits per pin, -n: n bits per pin
 static const std::unordered_map<int, Dep> dep_tab = {
   {1, {"u_csr", "reg_gpio_ecnt_cnt", 0}},        {2, {"u_csr", "reg_gpio_od_od", 32}},
   {3, {"u_csr", "reg_gpio_alt_sel0_p0", 2}},     {4, {"u_csr", "reg_gpio_alt_sel1_p16", 2}},
@@ -44,16 +44,28 @@ static const std::unordered_map<int, Dep> dep_tab = {
   {10, {"gen_cap.u_cap.u_hs_cap", "reg_fsm_hs_current_state", 2}},
   {11, {"u_ctrl.gen_dout.u_hs_dma", "reg_fsm_hs_current_state", 2}},
   {12, {"u_ctrl.gen_pdma[0].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
-  {13, {"u_ctrl.gen_pdma[1].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}}};
+  {13, {"u_ctrl.gen_pdma[1].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
+  {14, {"u_pad.gen_cchk", "reg_par", 8}},
+  {15, {"u_ctrl.gen_lock", "reg_lock_oe", -1}},      {16, {"u_ctrl.gen_lock", "reg_lock_od", -1}},
+  {17, {"u_ctrl.gen_lock", "reg_lock_alt", -2}},     {18, {"u_ctrl.gen_lock", "reg_lock_safe_en", -1}},
+  {19, {"u_ctrl.gen_lock", "reg_lock_safe_oe", -1}}, {20, {"u_ctrl.gen_lock", "reg_lock_safe_val", -1}},
+  {21, {"u_ctrl.gen_lock", "reg_lock_pin", -1}}};
 
 static bool deposit(VerilatedContext& ctx, int id, const std::string& v, int pins) {
+  Dep e;
+  std::string alt;                                   // 32 to 63: pad selection field of one pin
   auto d = dep_tab.find(id);
-  if (d == dep_tab.end()) { std::cerr << "unknown deposit " << id << "\n"; return false; }
-  const VerilatedScope* sc = ctx.scopeFind((std::string("TOP.m_gpio_top.") + d->second.scope).c_str());
-  VerilatedVar* var = sc ? sc->varFind(d->second.var) : nullptr;
-  if (!var) { std::cerr << "deposit target not found: " << d->second.scope << "." << d->second.var << "\n"; return false; }
-  int w = d->second.width ? d->second.width : 32 * pins;
-  Port p{"", true, w, var->datap(), w <= 8 ? 1 : w <= 32 ? 4 : w <= 64 ? 8 : (w + 31) / 32 * 4};
+  if (d != dep_tab.end()) e = d->second;
+  else if (id >= 32 && id < 64) {
+    alt = "reg_gpio_alt_sel" + std::to_string((id - 32) / 16) + "_p" + std::to_string(id - 32);
+    e = {"u_csr", alt.c_str(), 2};
+  }
+  else { std::cerr << "unknown deposit " << id << "\n"; return false; }
+  const VerilatedScope* sc = ctx.scopeFind((std::string("TOP.m_gpio_top.") + e.scope).c_str());
+  VerilatedVar* var = sc ? sc->varFind(e.var) : nullptr;
+  if (!var) { std::cerr << "deposit target not found: " << e.scope << "." << e.var << "\n"; return false; }
+  int w = e.width > 0 ? e.width : e.width < 0 ? -e.width * pins : 32 * pins;
+  Port p{"", true, w, var->datap(), w <= 8 ? 1 : w <= 16 ? 2 : w <= 32 ? 4 : w <= 64 ? 8 : (w + 31) / 32 * 4};
   drive(&p, v);
   return true;
 }
