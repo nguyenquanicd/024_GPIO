@@ -411,7 +411,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 
 - Pad input: asynchronous; TOP 6.2.
 - Settings: quasi-static; software changes them only while the feature is disabled (TOP 11.2.8, 11.2.9, CDC-005).
-- Wake clear: bundled-data toggle handshake (TOP CDC-004): u_ctrl holds `i_clr_mask` stable and toggles `i_clr_req_tgl`; this module clears the masked bits when the synchronized toggle changes and toggles `o_clr_ack_tgl`.
+- Wake clear: bundled-data toggle handshake (TOP CDC-004): u_ctrl holds `i_clr_mask` stable and toggles `i_clr_req_tgl`; this module clears the masked bits when the synchronized toggle changes and toggles `o_clr_ack_tgl` at the same clock edge. u_ctrl ignores clear writes until the acknowledge returns (TOP DEC-028).
 - Levels and status to u_ctrl: independent single-bit levels, synchronized by u_ctrl (CDC-003, CDC-006).
 
 ## 6. Parameters

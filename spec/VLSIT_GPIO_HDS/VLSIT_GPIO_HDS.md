@@ -16,7 +16,7 @@ csr_spec: "VLSIT_GPIO_CSR.xlsx"
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional. Every mandatory requirement has a REQ-<AREA>-<NNN> identifier and a verification method.
 >
-> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key).
+> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress).
 
 ## Document map
 
@@ -177,7 +177,7 @@ The applications were proposed with the feature options and selected by the user
 | REQ-FUNC-010 | The system events of `gpio_sraw` shall be set by the conditions of section 12, masked by `gpio_sen`, reported in `gpio_ssts` and combined into `o_int_sys`. | R-040 pattern | All | Simulation |
 | REQ-FUNC-011 | When `PARA_CNT_EN` = 1 and `gpio_cnt_en.en[i]` = 1, `gpio_ecnt_i.cnt` shall increment by one on each edge selected by `gpio_cnt_fall` and `gpio_cnt_both` and wrap from 0xFFFFFFFF to 0; an increment shall win over a same-cycle clear. | Release 1.x | PARA_CNT_EN = 1 | Simulation |
 | REQ-FUNC-012 | When `PARA_DBNC_EN` = 1 and `gpio_dbnc_en.en[i]` = 1, a new level of pin i shall be accepted only after it was sampled equal on `gpio_dbnc_cfg.len` consecutive debounce ticks of `gpio_dbnc_cfg.presc` + 1 AON cycles. | User 2026-12-22 | PARA_DBNC_EN = 1 | Simulation |
-| REQ-FUNC-013 | When `PARA_WAKE_EN` = 1, an enabled wake edge shall set the AON wake status of the pin and assert `o_int_wake` with `i_clk_apb` stopped; the status shall clear only by `gpio_wake_clr` or AON reset. | User 2026-12-22 | PARA_WAKE_EN = 1 | Simulation with the APB clock stopped |
+| REQ-FUNC-013 | When `PARA_WAKE_EN` = 1, an enabled wake edge shall set the AON wake status of the pin and assert `o_int_wake` with `i_clk_apb` stopped; the status shall clear only by `gpio_wake_clr` or AON reset. A `gpio_wake_clr` write while the previous clear is in progress shall be ignored (DEC-028). | User 2026-12-22 | PARA_WAKE_EN = 1 | Simulation with the APB clock stopped |
 | REQ-FUNC-014 | When `PARA_EVT_EN` = 1 and `gpio_evt_en.en[i]` = 1, each pin event selected by the trigger type shall produce a one-APB-cycle pulse on `o_evt_pin[i]` (a level trigger gives one pulse each time its level becomes active), independent of `gpio_det_en` and `gpio_irq_en`. | User 2026-12-22 | PARA_EVT_EN = 1 | Simulation |
 | REQ-FUNC-015 | Pattern-match unit K (k below `PARA_PM_NUM`) shall evaluate its AND or OR condition every APB cycle and set `gpio_sraw.pmK` when the condition changes from false to true. | User 2026-12-22 | PARA_PM_NUM >= 1 | Simulation |
 | REQ-FUNC-016 | When `PARA_CAP_EN` = 1 and `gpio_cap_ctrl.en` = 1, each selected edge of `i_cap_strb` shall store `PARA_CAP_W` bits of `gpio_in` from pin `PARA_CAP_LSB` upward into the capture FIFO after 1 + `gpio_cap_ctrl.dly` APB cycles. | Release 1.x | PARA_CAP_EN = 1 | Simulation |
@@ -927,7 +927,7 @@ APB transfers are handled entirely by the generated CSR (REF-006); the cases are
 | CDC-001 | pad → CLK-APB | `i_pad_in` readback | `m_vlsit_afifo_cell_sync` per pin (2 flops) | RST-APB | Single-bit levels; CDC tool |
 | CDC-002 | pad → CLK-AON | `i_pad_in` event path | `m_vlsit_afifo_cell_sync` per pin | RST-AON | Single-bit levels |
 | CDC-003 | CLK-AON → CLK-APB | filtered levels and a valid flag | `m_vlsit_afifo_cell_sync` per bit; event detection waits for the synchronized valid flag | RST-APB | Independent single-bit levels, each held at least 2 AON cycles (REQ-CLK-001) |
-| CDC-004 | CLK-APB → CLK-AON | wake clear mask with toggle request; toggle acknowledge back | Bundled data held stable until the synchronized acknowledge toggle returns | Both resets clear the toggles | Data stable 3 AON cycles before use; CDC tool |
+| CDC-004 | CLK-APB → CLK-AON | wake clear mask with toggle request; toggle acknowledge back | Bundled data held stable until the synchronized acknowledge toggle returns; a clear write before that is ignored (DEC-028) | Both resets clear the toggles | Data stable 3 AON cycles before use; CDC tool |
 | CDC-005 | CLK-APB → CLK-AON | debounce and wake settings (`gpio_dbnc_*`, `gpio_wake_en`, `_fall`, `_both`) | `m_vlsit_afifo_cell_sync` per bit; quasi-static | RST-AON | Software changes them only while the feature is disabled (11.2); waived as static in CDC |
 | CDC-006 | CLK-AON → CLK-APB | wake status bits | `m_vlsit_afifo_cell_sync` per bit | RST-APB | Sticky single-bit levels |
 | CDC-007 | async → CLK-APB | `i_cap_strb` | `m_vlsit_afifo_cell_sync` | RST-APB | Single bit |
@@ -1902,16 +1902,16 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 
 **Scope and prerequisites:** `gpio_hwcfg.wake_en` = 1; AON clock running in sleep.
 
-**Limitations:** wake settings are changed only while `gpio_wake_en` of the pin is 0; wait for `gpio_wake_sts` to clear after each clear write.
+**Limitations:** wake settings are changed only while `gpio_wake_en` of the pin is 0; write all pins to clear in one `gpio_wake_clr` write and wait for `gpio_wake_sts` to clear before the next one. A clear write while the previous one is in progress is ignored: its pins keep their status, `o_int_wake` stays high, and no error or status bit reports it (DEC-028). A clear is in progress for at most `PARA_SYNC_STAGES` + 2 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after its write; use this time instead of the poll when the pins may already read 0, because the poll then ends at once. A pin that gets a new wake edge during the clear keeps its status (WF-020); repeat the clear for it after the same time.
 
 | No. | Step | Option (M/O) | Interface | CSR | Description |
 |---|---|---|---|---|---|
 | M501 | Select edge | M | APB write | `gpio_wake_fall`, `gpio_wake_both` | Chooses the wake edge |
-| M502 | Clear status | M | APB write and poll | `gpio_wake_clr.clr` = pins; poll `gpio_wake_sts.pin` = 0 | Starts from a clean status |
+| M502 | Clear status | M | APB write and poll | `gpio_wake_clr.clr` = pins; wait the time given above, then poll `gpio_wake_sts.pin` = 0 | Starts from a clean status; the wait covers pins that already read 0 |
 | M503 | Arm | M | APB write | `gpio_wake_en.en` = pins | Enables detection |
 | M504 | Enter sleep | M | Power controller (SoC) | N/A: SoC stops `i_clk_apb` | AON keeps detecting |
 | M505 | Wake | M | `o_int_wake` to power controller | N/A: AON hardware | Power controller restarts the clocks |
-| M506 | Read cause and clear | M | APB read and write | `gpio_wake_sts.pin`, `gpio_wake_clr.clr` | Releases `o_int_wake` |
+| M506 | Read cause and clear | M | APB read, write and poll | Read `gpio_wake_sts.pin`; `gpio_wake_clr.clr` = the pins read as 1; poll `gpio_wake_sts.pin` = 0 for them | Releases `o_int_wake`; the poll ends before the next clear write |
 
 #### 11.2.10 Mode 6: pattern match
 
@@ -2064,7 +2064,7 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 | gpio_cnt_*, gpio_ecnt_i.cnt | out / hardware load | u_ctrl counters | CLK-APB | Increment loads cnt + 1 |
 | gpio_dbnc_*, gpio_wake_en, _fall, _both | control out | u_aon through CDC-005 | CLK-APB to CLK-AON | Quasi-static |
 | gpio_wake_sts.pin | status in | u_aon status through CDC-006 | CLK-AON to CLK-APB | |
-| gpio_wake_clr.clr | control out (wo) | u_ctrl toggle request, CDC-004 | CLK-APB | Write event starts the handshake |
+| gpio_wake_clr.clr | control out (wo) | u_ctrl toggle request, CDC-004 | CLK-APB | Write event starts the handshake; ignored while a handshake is in progress (DEC-028) |
 | gpio_evt_en.en | control out | u_ctrl event output | CLK-APB | |
 | gpio_pm_mask_K, gpio_pm_val_K, gpio_pm_ctrl_K, gpio_pm_sts | out / in | u_ctrl pattern match | CLK-APB | |
 | gpio_lock_key.key, gpio_lock_set.pin, gpio_lock_sts.pin | out / out / in | u_ctrl FSM lock | CLK-APB | Write and read events advance FSM lock |
@@ -2196,7 +2196,7 @@ Block-level simulation of `m_gpio_top` in the five configurations with an APB bu
 | TEST-005 | REQ-FUNC-010 | Every system event with enable, injection and clear | `o_int_sys` behavior | Directed | CFG-FULL |
 | TEST-006 | REQ-FUNC-011 | Counting both edges; clear during increment; wrap | count and wrap | Directed | CFG-FULL, CFG-MCU32 |
 | TEST-007 | REQ-FUNC-012 | Bounce bursts shorter and longer than len ticks | one change accepted | Directed | CFG-FULL |
-| TEST-008 | REQ-FUNC-013, REQ-CLK-003 | Wake edge with `i_clk_apb` stopped; clear handshake | `o_int_wake` set and cleared | Directed | CFG-FULL |
+| TEST-008 | REQ-FUNC-013, REQ-CLK-003 | Wake edge with `i_clk_apb` stopped; clear handshake; second clear write during and after the first | `o_int_wake` set and cleared; the write during the first clear is ignored, the one after it works | Directed | CFG-FULL |
 | TEST-009 | REQ-FUNC-014 | Events with interrupt masked | one pulse per event | Directed | CFG-FULL |
 | TEST-010 | REQ-FUNC-015 | AND and OR patterns entering and leaving | one event per entry | Directed and random | CFG-FULL, CFG-MCU32 |
 | TEST-011 | REQ-FUNC-016, REQ-FUNC-017, REQ-IF-002, REQ-IF-003 | Strobe streams with DMA delays; overflow; pipeline error | words in order; flags | Directed and random | CFG-FULL, CFG-CAM16 |
@@ -2405,6 +2405,7 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | DEC-025 | Decision | `o_evt_pin` gives one pulse when a level trigger becomes active, while the raw bit is still set in every cycle of the active level | REQ-FUNC-014, 11.2.14, WF-005 | Confirmed by the designer (user) 2026-12-23: BUG-003, answer fix RTL |
 | DEC-026 | Decision | An injection through `gpio_sinj` sets only the `gpio_sraw` bits of present options; `m_gpio_ctrl` gets the parameters `PARA_OCHK_EN`, `PARA_APB_PAR_EN` and `PARA_CFG_CHK_EN` for this mask | REQ-PARAM-002, REQ-FUNC-010, M02 | Confirmed by the designer (user) 2026-12-23: BUG-005, answer fix RTL |
 | DEC-027 | Decision | A valid key write to `gpio_lock_key` while FSM lock is armed keeps it armed, so a `gpio_lock_set` write directly after any valid key write locks its pins | REQ-FUNC-020, 10.1 FSM lock, M02 | Confirmed by the designer (user) 2026-12-23: BUG-007, answer keep the RTL and update the specification |
+| DEC-028 | Decision | A `gpio_wake_clr` write while the previous clear is in progress is ignored, without an error or a status bit; software writes all pins at once and waits for the clear, at most `PARA_SYNC_STAGES` + 2 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles | REQ-FUNC-013, CDC-004, 11.2.9, M02 Wake clear | Confirmed by the designer (user) 2026-12-25: BUG-008, answer update the specification; RTL unchanged |
 | OPEN-004 | Open item | The logic-depth estimate of `vlsit_logic_depth.py` for CLK-APB was 40 generic gate levels (target 30): the generic area-oriented gate mapping turned the 32-bit `+ 1` of the edge counter into a ripple chain | 13.2 DP-002 | Closed 2026-12-23 by DEC-021: 25 levels on CLK-APB and CLK-AON |
 | OPEN-001 | Open item | APB statements are not checked against the converted IHI 0024 (file not present; R-006) | Section 6.3, 11.4 | Supply the standard Markdown or accept the generator reference |
 | OPEN-002 | Open item | Waveform plan (10.3), module list for module specifications (14.2), block diagram, FSM figures and 11.2 flowchart wait for the user's confirmation (R-024, R-082) | Figures and module files | Closed 2026-12-23: plan WF-001 to WF-022 and the 4-module hierarchy confirmed by the user; all figures and module files written |
