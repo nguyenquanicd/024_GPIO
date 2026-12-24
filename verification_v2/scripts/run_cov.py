@@ -164,10 +164,25 @@ def is_const(nets, inst, point, cache, width):
     return all(not isinstance(b[i], int) for b in cache[key])
 
 
+def exclusions():
+    """{(instance, file, signal, bit): id} of coverage_exclusions.csv; every row needs an approval"""
+    out = {}
+    for r in csv.DictReader(open(rt.VDIR / "coverage_exclusions.csv", newline="")):
+        if not (r["approved_by"].strip() and r["approved_on"].strip()):
+            raise SystemExit(f"{r['id']}: exclusion without an approval")
+        for part in r["bits"].split():
+            lo, _, hi = part.partition("-")
+            for b in range(int(lo), int(hi or lo) + 1):
+                out[r["instance"], r["file"], r["signal"], b] = r["id"]
+    return out
+
+
 def toggle_report(tgl, nets, odir):
     """One point per instance, signal bit and direction; hit when any configuration toggles it.
-    A point is constant when it is constant in every configuration that has it."""
-    tot = collections.defaultdict(lambda: [0, 0, 0])
+    A point is constant when it is constant in every configuration that has it.  An approved
+    exclusion leaves the total; one that was hit or that matches no open point is an error."""
+    exc, used, wrong = exclusions(), collections.Counter(), []
+    tot = collections.defaultdict(lambda: [0, 0, 0, 0])
     caches, clash, unknown = {c: {} for c in nets}, [], 0
     width = collections.defaultdict(int)        # element width of the two-dimensional nets
     for h, _, _, o in tgl:
@@ -175,7 +190,7 @@ def toggle_report(tgl, nets, odir):
         if m:
             width[h, m[1]] = max(width[h, m[1]], int(m[2]) + 1)
     with open(odir / "toggle_coverage_misses.csv", "w", newline="") as fh:
-        w = csv.writer(fh); w.writerow(["instance", "file", "line", "point", "configurations"])
+        w = csv.writer(fh); w.writerow(["instance", "file", "line", "point", "configurations", "exclusion"])
         for (h, f, l, o), d in sorted(tgl.items()):
             if f.startswith("VLSIT_CELL"):
                 continue
@@ -184,18 +199,29 @@ def toggle_report(tgl, nets, odir):
             unknown += None in k.values()
             const = all(v is True for v in k.values())
             hit = any(d.values())
+            m = re.fullmatch(r"(\w+)\[(\d+)\]:.*", o)
+            key = (h, f, m[1], int(m[2])) if m else None
+            eid = exc.get(key, "")
+            if eid:
+                used[key] += 1
+                if hit or const:
+                    wrong.append(f"{eid} {h}.{o} {'was hit' if hit else 'is constant'}")
             tot[f][0] += 1; tot[f][1] += const and not hit; tot[f][2] += hit
+            tot[f][3] += bool(eid) and not hit and not const
             if not hit and not const:
-                w.writerow([h, f, l, o, " ".join(sorted(d))])
-    tot["**total**"] = [sum(v[i] for v in tot.values()) for i in range(3)]
-    txt = ["| File | Points | Constant | Can toggle | Hit | % |", "|---|---|---|---|---|---|"]
-    txt += [f"| {f} | {n} | {c} | {n - c} | {h} | {f'{100 * h / (n - c):.1f}' if n > c else '-'} |"
-            for f, (n, c, h) in tot.items()]
+                w.writerow([h, f, l, o, " ".join(sorted(d)), eid])
+    wrong += [f"{e} {k[0]}.{k[2]}[{k[3]}] not found" for k, e in exc.items() if used[k] != 2]
+    tot["**total**"] = [sum(v[i] for v in tot.values()) for i in range(4)]
+    txt = ["| File | Points | Constant | Excluded | Counted | Hit | % |", "|---|---|---|---|---|---|---|"]
+    txt += [f"| {f} | {n} | {c} | {x} | {n - c - x} | {h} | {f'{100 * h / (n - c - x):.1f}' if n > c + x else '-'} |"
+            for f, (n, c, h, x) in tot.items()]
     (odir / "toggle_coverage.md").write_text("\n".join(txt) + "\n")
     print("\n".join(txt))
     print(f"points not found in the netlist (counted as able to toggle): {unknown}; "
           f"toggled points that the netlist calls constant: {len(clash)} {clash[:5]}")
-    return not clash, {f: (h, n - c) for f, (n, c, h) in tot.items() if n > c}
+    print(f"excluded points: {tot['**total**'][3]}; wrong exclusions: {len(wrong)} {wrong[:5]}")
+    return not clash and not wrong, {f: (h, n - c - x) for f, (n, c, h, x) in tot.items() if n > c + x}, \
+        tot["**total**"][3]
 
 
 def functional(runs):
@@ -207,7 +233,7 @@ def functional(runs):
     return items
 
 
-def write_report(a, runs, line, tgl, fun, below):
+def write_report(a, runs, line, tgl, fun, below, nexc):
     """coverage_report.md: the result of this run, for the repository"""
     pc = lambda h, t: f"{100 * h / t:.1f}"
     row = lambda n, h, t: f"| {n} | {h} / {t} | {pc(h, t)} |"
@@ -219,7 +245,8 @@ def write_report(a, runs, line, tgl, fun, below):
            "remaining holes and limits: `dv_spec.md` section 11.", "",
            f"Runs merged: {len(runs)} (synthesis branch, seed 1, {len({r['cfg'] for r in runs})} configurations). "
            f"Output mismatches between the simulation and the coverage model: {sum(r['bad'] for r in runs)}. "
-           f"Exclusions: none; bits that Yosys proves constant are not counted.", "",
+           f"Approved exclusions: {nexc} toggle points (`coverage_exclusions.csv`), {tgl['**total**'][1] + nexc} points without them; "
+           "bits that Yosys proves constant are not counted.", "",
            f"Goal: {a.goal:g} percent for every total and every module. "
            f"Result: **{'NOT REACHED: ' + ', '.join(below) if below else 'REACHED'}**.", "",
            "## Totals", "", "| Metric | Hit | % |", "|---|---|---|",
@@ -323,14 +350,14 @@ def main():
     print("\n".join(txt))
     print(f"always_comb bodies counted by the time-0 rule: {ntime0}")
     print(f"runs: {len(runs)}; misses: {odir / 'line_coverage_misses.csv'}")
-    clean, tr = toggle_report(tgl, nets, odir)
+    clean, tr, nexc = toggle_report(tgl, nets, odir)
     fun = functional([r for r in runs if r["sim"]])
     low = lambda h, t: 100 * h < a.goal * t
     below = [f"{f} lines" for f, v in line.items() if low(*v[:2])] + \
             [f"{f} line points" for f, v in line.items() if low(*v[2:])] + \
             [f"{f} toggle" for f, v in tr.items() if low(*v)] + \
             [f"{i} bins" for i, c in fun.items() if low(sum(n > 0 for n in c.values()), len(c))]
-    write_report(a, runs, line, tr, fun, below)
+    write_report(a, runs, line, tr, fun, below, nexc)
     for i, c in sorted(fun.items()):
         print(f"{i}: {sum(n > 0 for n in c.values())} of {len(c)} bins")
     print(f"goal {a.goal:g} percent: {'below in ' + ', '.join(below) if below else 'reached'}")
