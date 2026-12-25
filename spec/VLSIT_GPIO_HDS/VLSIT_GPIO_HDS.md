@@ -16,7 +16,7 @@ csr_spec: "VLSIT_GPIO_CSR.xlsx"
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional. Every mandatory requirement has a REQ-<AREA>-<NNN> identifier and a verification method.
 >
-> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress).
+> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress); WF-008 redrawn to the RTL timing of the clear handshake.
 
 ## Document map
 
@@ -1359,7 +1359,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-008 Wake-up with i_clk_apb stopped, then status clear](figures/gpio_wf08_wake.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_aon","wave":"p..................."},{"name":"i_clk_apb","wave":"l.......p..........."},{"name":"i_pad_in[0]","wave":"0.1................."},{"name":"w_lvl_aon[0]","wave":"0....1.............."},["AON",{"name":"reg_wake_sts[0]","wave":"0.....1.........0..."},{"name":"o_int_wake","wave":"0.....1.........0..."},{"name":"reg_clr_ack_tgl","wave":"0................1.."}],["APB",{"name":"gpio_wake_sts.pin[0]","wave":"0.........1........0"},{"name":"i_apb_psel (wake_clr)","wave":"0..........1..0....."},{"name":"o_apb_pready","wave":"0.............10...."},{"name":"reg_clr_req_tgl","wave":"0.............1....."}]],"head":{"text":"WF-008 Wake-up with i_clk_apb stopped, then status clear"},"foot":{"text":"Drawn in AON cycles; the clear request crosses as a toggle and the acknowledge toggle returns"},"config":{"hscale":1}}
+{"signal":[{"name":"i_clk_aon","wave":"p..................."},{"name":"i_clk_apb","wave":"l.......p..........."},{"name":"i_pad_in[0]","wave":"0.1................."},{"name":"w_lvl_aon[0]","wave":"0....1.............."},["AON",{"name":"reg_wake_sts[0]","wave":"0.....1..........0.."},{"name":"o_int_wake","wave":"0.....1..........0.."},{"name":"reg_ack_tgl","wave":"0................1.."}],["APB",{"name":"gpio_wake_sts.pin[0]","wave":"0........1.........0"},{"name":"i_apb_psel (wake_clr)","wave":"0..........1..0....."},{"name":"o_apb_pready","wave":"0............10....."},{"name":"reg_req_tgl","wave":"0.............1....."}]],"head":{"text":"WF-008 Wake-up with i_clk_apb stopped, then status clear"},"foot":{"text":"Drawn with equal, aligned clock periods; status and acknowledge toggle change at the same AON edge"},"config":{"hscale":1}}
 ```
 
 *Figure 10-10. WF-008 Wake-up with i_clk_apb stopped, then status clear (source: `figures/gpio_wf08_wake.json`).*
