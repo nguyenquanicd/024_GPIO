@@ -20,14 +20,14 @@
    "AON",
    {
     "name": "reg_wake_sts[0]",
-    "wave": "0.....1.........0..."
+    "wave": "0.....1..........0.."
    },
    {
     "name": "o_int_wake",
-    "wave": "0.....1.........0..."
+    "wave": "0.....1..........0.."
    },
    {
-    "name": "reg_clr_ack_tgl",
+    "name": "reg_ack_tgl",
     "wave": "0................1.."
    }
   ],
@@ -35,7 +35,7 @@
    "APB",
    {
     "name": "gpio_wake_sts.pin[0]",
-    "wave": "0.........1........0"
+    "wave": "0........1.........0"
    },
    {
     "name": "i_apb_psel (wake_clr)",
@@ -43,10 +43,10 @@
    },
    {
     "name": "o_apb_pready",
-    "wave": "0.............10...."
+    "wave": "0............10....."
    },
    {
-    "name": "reg_clr_req_tgl",
+    "name": "reg_req_tgl",
     "wave": "0.............1....."
    }
   ]
@@ -55,7 +55,7 @@
   "text": "WF-008 Wake-up with i_clk_apb stopped, then status clear"
  },
  "foot": {
-  "text": "Drawn in AON cycles; the clear request crosses as a toggle and the acknowledge toggle returns"
+  "text": "Drawn with equal, aligned clock periods; status and acknowledge toggle change at the same AON edge"
  },
  "config": {
   "hscale": 1
