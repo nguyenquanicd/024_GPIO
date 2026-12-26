@@ -356,7 +356,7 @@
       "name": "Always-on levels and wake status",
       "category": "custom",
       "active": "u_aon -> u_ctrl",
-      "signals": "i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl"
+      "signals": "i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl, i_clr_rdy"
     },
     {
       "id": "CREQ",
@@ -426,7 +426,7 @@
       "name": "Synchronized acknowledge",
       "category": "custom",
       "active": "u_sync_lvl -> Wake clear",
-      "signals": "w_clr_ack_tgl_s, w_wake_sts_apb"
+      "signals": "w_clr_ack_tgl_s, w_clr_rdy_s, w_wake_sts_apb"
     },
     {
       "id": "EVI",

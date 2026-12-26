@@ -243,6 +243,9 @@ module m_gpio_top #(
   logic                          w_vld_aon;
   logic [PARA_PIN_NUM-1:0]       w_wake_sts;
   logic                          w_clr_ack_tgl;
+  logic                          w_clr_rdy;
+  logic                          w_rst_n_hs;
+  logic                          w_rst_n_hs_src;
   logic                          w_clr_req_tgl;
   logic [PARA_PIN_NUM-1:0]       w_clr_mask;
   logic [PARA_PIN_NUM-1:0]       w_in_apb;
@@ -861,6 +864,18 @@ module m_gpio_top #(
     .i_rst_n_src (i_rst_n_aon),
     .i_scan_mode (i_dft_scan_mode),
     .o_rst_n_dst (w_rst_n_aon)
+  );
+
+  // Reset of the clear ready flag of u_aon (DEC-029): a reset of either domain asserts it,
+  // CLK-AON releases it.
+  assign w_rst_n_hs_src = i_rst_n_apb & i_rst_n_aon;
+  m_vlsit_rst_sync_scan #(
+    .PARA_RST_SYNC_TYPE (LPARA_RST_SYNC_TYPE)
+  ) u_rst_sync_hs (
+    .i_clk_dst   (i_clk_aon),
+    .i_rst_n_src (w_rst_n_hs_src),
+    .i_scan_mode (i_dft_scan_mode),
+    .o_rst_n_dst (w_rst_n_hs)
   );
 
   // Version and hardware configuration: library tie cells driven by local parameters (R-067).
@@ -1734,6 +1749,8 @@ module m_gpio_top #(
     .i_clr_req_tgl (w_clr_req_tgl),
     .i_clr_mask    (w_clr_mask),
     .o_clr_ack_tgl (w_clr_ack_tgl),
+    .i_rst_n_hs    (w_rst_n_hs),
+    .o_clr_rdy     (w_clr_rdy),
     .o_lvl_aon     (w_lvl_aon),
     .o_vld_aon     (w_vld_aon),
     .o_wake_sts    (w_wake_sts),
@@ -1772,6 +1789,7 @@ module m_gpio_top #(
     .i_vld_aon     (w_vld_aon),
     .i_wake_sts    (w_wake_sts),
     .i_clr_ack_tgl (w_clr_ack_tgl),
+    .i_clr_rdy     (w_clr_rdy),
     .o_clr_req_tgl (w_clr_req_tgl),
     .o_clr_mask    (w_clr_mask),
     .o_in_apb      (w_in_apb),

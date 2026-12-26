@@ -61,10 +61,10 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_lvl | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the filtered levels, valid flag, wake status and clear acknowledge from CLK-AON | PARA_SYNC_STAGES flops per bit | `i_lvl_aon`, `i_vld_aon`, `i_wake_sts`, `i_clr_ack_tgl` | Event detect, Wake clear |
+| u_sync_lvl | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the filtered levels, valid flag, wake status, clear acknowledge and clear ready flag from CLK-AON | PARA_SYNC_STAGES flops per bit | `i_lvl_aon`, `i_vld_aon`, `i_wake_sts`, `i_clr_ack_tgl`, `i_clr_rdy` | Event detect, Wake clear |
 | Event detect | function | Keeps the previous synchronized level; while valid, forms rising, falling, both-edge and level events per the trigger type; the first valid cycle loads the previous level without an event; drives `o_evt_pin` (registered) for enabled pins, with one pulse per edge or level activation (DEC-025); pins outside `LPARA_IRQ_PINS` give no interrupt event | `reg_lvl_d` (PARA_PIN_NUM), `reg_lvl_evt_d` (PARA_PIN_NUM), `reg_evt_pin` (PARA_PIN_NUM) | u_sync_lvl, trigger fields | Interrupts, Count and match, DMA control, `o_evt_pin` |
 | Interrupts | function | Pin raw set from detected events (detect enable) and injection rising edges; status = raw AND enable; registered `o_int_pin` and OR into `o_int_gpio`; system raw set from capture, match, lock, missed-trigger and safety events (`i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt`) and injection, limited to the bits of present options by `LPARA_SYS_PRES` (DEC-026), `o_int_sys`; raw, injection and `o_int_pin` logic exist only for pins of `LPARA_IRQ_PINS` | `reg_inj_d` (32 + 12), `reg_int_pin` (PARA_PIN_NUM), `reg_int_sys` (1) | Event detect, Count and match, DMA control, Output and lock, `i_cap_ovf`, `i_cap_err` | u_csr hardware loads, `o_int_*` |
-| Wake clear | function | On a write event of `gpio_wake_clr` with no request in flight, stores the mask and toggles the request; a write event before the synchronized acknowledge toggle returns is ignored and not kept (TOP DEC-028) | `reg_clr_mask` (PARA_PIN_NUM), `reg_req_tgl` (1) | u_sync_lvl, write events | `o_clr_req_tgl`, `o_clr_mask` |
+| Wake clear | function | On a write event of `gpio_wake_clr` with no request in flight, stores the mask and toggles the request; a write event before the synchronized acknowledge toggle returns is ignored and not kept (TOP DEC-028), and so is a write event while the synchronized clear ready flag is 0 after a reset of either domain (TOP DEC-029) | `reg_clr_mask` (PARA_PIN_NUM), `reg_req_tgl` (1) | u_sync_lvl, write events | `o_clr_req_tgl`, `o_clr_mask` |
 | Count and match | function | Per-pin 32-bit increment loaded into `gpio_ecnt_i` for pins of `LPARA_CNT_PINS` only (other counters get no load enable); per unit, masked compare with AND or OR and a registered match with rising-edge event | `reg_pm_match` (PARA_PM_NUM) | Event detect, count and pattern fields | u_csr hardware loads and status, Interrupts |
 | DMA control | function | Output DMA pending flag (free running or per trigger) and pin DMA pending flags from the selected pin edge; flags a trigger or edge that finds the flag set | `reg_dout_pend` (1), `reg_pd_pend` (PARA_PDMA_NUM) | Event detect, `i_dout_trig`, DMA fields, u_hs_dma | u_hs_dma, Interrupts |
 | u_hs_dma | instance (`m_gpio_hs`) | Four-phase requesters: output DMA and pin DMA channels (generate loop) | FSM hs per instance | DMA control, acknowledges | requests, DMA control |
@@ -437,7 +437,7 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "name": "Always-on levels and wake status",
       "category": "custom",
       "active": "u_aon -> u_ctrl",
-      "signals": "i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl"
+      "signals": "i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl, i_clr_rdy"
     },
     {
       "id": "CREQ",
@@ -507,7 +507,7 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "name": "Synchronized acknowledge",
       "category": "custom",
       "active": "u_sync_lvl -> Wake clear",
-      "signals": "w_clr_ack_tgl_s, w_wake_sts_apb"
+      "signals": "w_clr_ack_tgl_s, w_clr_rdy_s, w_wake_sts_apb"
     },
     {
       "id": "EVI",
@@ -566,7 +566,8 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "signals": "w_lck_viol, w_safety_evt"
     }
   ],
-  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances."
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }
 ```
 
@@ -587,6 +588,7 @@ The rows after the first block connect the register block; their names are the g
 | i_vld_aon | input | 1 | level | CLK-AON | 0 | Levels valid | u_aon `o_vld_aon` |
 | i_wake_sts | input | PARA_PIN_NUM | level | CLK-AON | 0 | Sticky wake status | u_aon `o_wake_sts` |
 | i_clr_ack_tgl | input | 1 | level (toggle) | CLK-AON | 0 | Wake clear acknowledge | u_aon `o_clr_ack_tgl` |
+| i_clr_rdy | input | 1 | level | CLK-AON | 0 | Clear ready after a reset | u_aon `o_clr_rdy` |
 | o_clr_req_tgl | output | 1 | level (toggle) | CLK-APB | 0 | Wake clear request | u_aon `i_clr_req_tgl` |
 | o_clr_mask | output | PARA_PIN_NUM | data (valid while the toggles differ) | CLK-APB | 0 | Pins to clear | u_aon `i_clr_mask` |
 | o_in_apb | output | PARA_PIN_NUM | level | CLK-APB | 0 | Readback levels | u_cap `i_cap_in` |

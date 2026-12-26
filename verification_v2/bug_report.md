@@ -34,19 +34,20 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-006 | Configuration check window is 4 cycles, the specification says 3 | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-007 | A second key write while the lock is armed: REQ-FUNC-020 and the FSM table disagree | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-008 | A wake clear written before the previous one is acknowledged is ignored, and the specification does not say so | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-009 | After an APB reset during a wake clear, early new clears can change the clear mask while the AON side uses it | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 8 |
+| Bugs | 9 |
 | Critical | 0 |
 | High | 0 |
-| Medium | 2 |
+| Medium | 3 |
 | Low | 6 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 8 |
-| Closed | 8 |
+| Engineer confirmed | 9 |
+| Closed | 9 |
 
 ---
 
@@ -322,6 +323,40 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-25 |
 | Resolution | `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1, update of 2026-12-25: REQ-FUNC-013, CDC-004, 11.2.9 (limitation, M502, M506), 11.3, TEST-008, new DEC-028; M01 and M02; description of `gpio_wake_clr.clr` in `VLSIT_GPIO_CSR.xlsx`. RTL logic unchanged; `rtl_v2/csr` generated again, its SystemVerilog differs only in the date of the header. t_clk_ratio C7 and C8 check the text; two RTL mutants (request sent without waiting, late acknowledge) are detected. |
+| Status | Closed |
+
+### BUG-009 After an APB reset during a wake clear, early new clears can change the clear mask while the AON side uses it
+
+| Field | Value |
+|---|---|
+| ID | BUG-009 |
+| Title | After an APB reset during a wake clear, early new clears can change the clear mask while the AON side uses it |
+| Level | module |
+| Found by | formal property `as_wcl_mask` (WCL-007) of `verification_v2/formal/`, plan revision 2, 2026-12-25 |
+| Testcase | formal run WAKE_S3 (`PARA_SYNC_STAGES` = 3); the same property was proven for `PARA_SYNC_STAGES` = 2 in run WAKE_S2. Simulation of the fix: `t_reset_events` C8, C9 |
+| Seed | Not applicable (formal) |
+| Log | build folder of the run, not kept in the repository; the reproduction command creates it again |
+| Reproduction | on the RTL of commit `c287e4b`: `python scripts/run_formal.py --build-dir <new folder> --only WAKE_S3 prove`, property `as_wcl_mask` of plan revision 2; the wrapper of revision 3 needs the ports of the fix |
+| Symptom | 1. A clear is in progress. 2. An APB reset alone returns the request toggle to 0; the AON side sees this as another request and toggles its acknowledge. 3. Software writes `gpio_wake_clr` again before these changes have settled. The late acknowledge changes are taken as answers to new requests, so the next writes are accepted at once: four more clears are accepted while the first is still on its way, and the mask changes from 0x3 to 0x0. The AON side acts on a request while the mask is no longer the mask of that request. |
+| Expected | Spec says: CDC-004 (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:930`): "Bundled data held stable until the synchronized acknowledge toggle returns". No exception for the time after a reset is stated; 7.2 makes the two resets independent. |
+| Root-cause analysis | RTL does: a request is accepted when `reg_req_tgl == w_ack_s` (`rtl_v2/m_gpio_ctrl.sv:1744`). After an APB reset alone the two toggles can be equal while a request or an acknowledge change is still inside the synchronizers, so the comparison does not mean "idle". Candidates: A (RTL) yes; B (property) no, the property follows CDC-004; C (spec) partly, SR-001: the text gives no wait time after a reset. |
+| Evidence | counterexample of the ABC engine, reproduced with a second engine (yosys-smtbmc, bitwuzla) at the same shortest length |
+| Classification | RTL defect |
+| Confidence | FACT for the mask change; INFERENCE for the effect on the status bits (not simulated) |
+| Severity | Medium: needs an APB reset alone during a clear and several clear writes within `PARA_SYNC_STAGES` + 2 AON plus `PARA_SYNC_STAGES` + 2 APB cycles after it. An AON reset alone during a clear was not separately examined. The mask bits are then sampled while they change, so a wake status that software did not clear may be lost, or a clear may be lost, without a flag. |
+| Proposed action | Fix RTL: after an APB reset, block new clears until the handshake has settled, and check the AON reset alone in the same way. Or Update document: require the software to wait the time of DEC-028 after a reset of either domain before the first `gpio_wake_clr` write; this also answers SR-001. |
+| Conclusion | Fixed in the RTL. The effect on the status bits was not simulated; the simulation shows the early acceptance of a clear, the formal run the unstable mask. |
+| Spec says | mask stable until the acknowledge |
+| RTL does | can accept a new mask early after an APB reset alone |
+| Test does | checks at the acknowledge that the mask is the mask of the previous AON cycle |
+| Candidates | A RTL, C spec |
+| Impact | lost wake status or lost clear after an APB reset alone |
+| Options | Fix RTL / Update document |
+| Recommendation | Fix RTL if the APB domain is reset alone in the product; otherwise Update document |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-26 |
+| Resolution | Clear ready flag (DEC-029). `m_gpio_aon.sv`: 3-flop flag `reg_rdy_dly`, cleared by a reset of either domain. `m_gpio_top.sv`: reset synchronizer `u_rst_sync_hs` in CLK-AON. `m_gpio_ctrl.sv`: a clear is accepted only while the synchronized flag is 1. Before: `t_reset_events` C8 fails on the RTL of commit `c287e4b` in CFG-FULL and CFG-SAFE16, synthesis and metastable branch, and `as_wcl_mask` fails for 3 stages. After: C8 and C9 pass in every run, regression 270 of 270, formal 64 of 64 as expected. Open: no CDC or RDC tool was run on the new reset path; the AND of the two resets in the top is one more HIE-02 finding of the rule checker |
 | Status | Closed |
 
 ---

@@ -5,7 +5,7 @@
 <text x="1420" y="1046" text-anchor="middle">u_pad</text>
 <text x="1420" y="1068" text-anchor="middle">(m_gpio_pad)</text>
 <rect x="590" y="510" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="700" y="536" text-anchor="middle">u_rst_sync_aon</text>
+<text x="700" y="536" text-anchor="middle">u_rst_sync_aon, _hs</text>
 <text x="700" y="558" text-anchor="middle">(m_vlsit_rst_sync)</text>
 <rect x="990" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
 <text x="1060" y="536" text-anchor="middle">APB parity</text>

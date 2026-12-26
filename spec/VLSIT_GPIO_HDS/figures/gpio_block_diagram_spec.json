@@ -47,14 +47,14 @@
   {
    "key": "RSTN",
    "label": [
-    "u_rst_sync_aon",
+    "u_rst_sync_aon, _hs",
     "(m_vlsit_rst_sync)"
    ],
    "width": 220,
    "row": 0,
    "col": 0,
-   "row_name": "u_rst_sync_aon (m_vlsit_rst_sync)",
-   "function": "Releases the always-on reset synchronously to the always-on clock; bypassed in scan mode.",
+   "row_name": "u_rst_sync_aon, u_rst_sync_hs (m_vlsit_rst_sync)",
+   "function": "Two reset synchronizers in the always-on clock: u_rst_sync_aon releases the always-on reset, u_rst_sync_hs the reset of the clear ready flag, which either reset input asserts; bypassed in scan mode.",
    "source": "Section 14.2"
   },
   {
@@ -488,8 +488,8 @@
    "id": "RAON",
    "name": "Synchronized always-on reset",
    "category": "custom",
-   "active": "u_rst_sync_aon -> u_aon",
-   "signals": "w_rst_n_aon"
+   "active": "u_rst_sync_aon, u_rst_sync_hs -> u_aon",
+   "signals": "w_rst_n_aon, w_rst_n_hs"
   },
   {
    "id": "RAPB",
@@ -531,7 +531,7 @@
    "name": "Filtered levels and wake status",
    "category": "custom",
    "active": "u_aon -> u_ctrl",
-   "signals": "u_aon -> u_ctrl: w_lvl_aon, w_vld_aon, w_wake_sts_aon, w_clr_ack_tgl; u_ctrl -> u_aon: w_clr_req_tgl, w_clr_mask"
+   "signals": "u_aon -> u_ctrl: w_lvl_aon, w_vld_aon, w_wake_sts_aon, w_clr_ack_tgl, w_clr_rdy; u_ctrl -> u_aon: w_clr_req_tgl, w_clr_mask"
   },
   {
    "id": "CDAT",

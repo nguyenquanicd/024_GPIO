@@ -62,6 +62,10 @@ module m_gpio_aon #(
   input  wire  [PARA_PIN_NUM-1:0] i_clr_mask,
   output logic                    o_clr_ack_tgl,
 
+  // Handshake reset: asserted by a reset of either domain, released in CLK-AON
+  input  wire                     i_rst_n_hs,
+  output logic                    o_clr_rdy,
+
   // Filtered levels and wake status
   output logic [PARA_PIN_NUM-1:0] o_lvl_aon,
   output logic                    o_vld_aon,
@@ -255,6 +259,7 @@ module m_gpio_aon #(
     logic                    reg_int_wake;
     logic                    reg_req_d;
     logic                    reg_ack_tgl;
+    logic [2:0]              reg_rdy_dly;
     logic                    w_clr;
     logic [PARA_PIN_NUM-1:0] w_rise;
     logic [PARA_PIN_NUM-1:0] w_fall;
@@ -292,6 +297,19 @@ module m_gpio_aon #(
       end
     end
 
+    // Clear ready (DEC-029): falls with a reset of either domain and returns 3 cycles after the
+    // synchronous release of i_rst_n_hs, when no old request toggle is left in the
+    // synchronizer and the acknowledge has settled.
+    always_ff @(posedge i_clk_aon, negedge i_rst_n_hs) begin : p_ff_clr_rdy
+      if (!i_rst_n_hs)
+        reg_rdy_dly <= '0;
+      else
+        reg_rdy_dly <= {reg_rdy_dly[1:0], 1'b1};
+    end
+
+    // The clear ready output is the last stage of the shift register.
+    assign o_clr_rdy = reg_rdy_dly[2];
+
     // Wake outputs and the clear acknowledge follow their flops.
     assign o_wake_sts    = reg_wake_sts;
     assign o_int_wake    = reg_int_wake;
@@ -302,6 +320,7 @@ module m_gpio_aon #(
     assign o_wake_sts    = '0;
     assign o_int_wake    = 1'b0;
     assign o_clr_ack_tgl = 1'b0;
+    assign o_clr_rdy     = 1'b0;
   end
 
 endmodule
