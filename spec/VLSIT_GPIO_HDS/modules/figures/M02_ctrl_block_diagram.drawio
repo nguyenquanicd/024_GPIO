@@ -575,7 +575,7 @@
             <mxRectangle width="470" height="36" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r1__c4" value="w_clr_ack_tgl_s, w_wake_sts_apb" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r1" vlsit_native_table="1">
+        <mxCell id="i2__r1__c4" value="w_clr_ack_tgl_s, w_clr_rdy_s, w_wake_sts_apb" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r1" vlsit_native_table="1">
           <mxGeometry x="970" width="1430" height="36" as="geometry">
             <mxRectangle width="1430" height="36" as="alternateBounds" />
           </mxGeometry>
@@ -883,7 +883,7 @@
             <mxRectangle width="470" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r12__c4" value="i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r12" vlsit_native_table="1">
+        <mxCell id="i2__r12__c4" value="i_lvl_aon, i_vld_aon, i_wake_sts, i_clr_ack_tgl, i_clr_rdy" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r12" vlsit_native_table="1">
           <mxGeometry x="970" width="1430" height="58" as="geometry">
             <mxRectangle width="1430" height="58" as="alternateBounds" />
           </mxGeometry>

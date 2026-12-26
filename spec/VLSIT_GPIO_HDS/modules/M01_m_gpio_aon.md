@@ -16,7 +16,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Parent and instance names | `m_gpio_top` / `u_aon` |
 | Purpose | Always-on input path of every pin: pad synchronizer, two-sample glitch filter, optional debounce and optional wake-up detector with sticky status, working while the register clock is stopped |
 | TOP requirements implemented | REQ-FUNC-005, REQ-FUNC-012, REQ-FUNC-013, REQ-CLK-002, REQ-CLK-003, REQ-RESET-002, REQ-PARAM-004 (debounce pins), REQ-PARAM-006 |
-| Clock and reset domains | CLK-AON (`i_clk_aon`) with RST-AON released by `u_rst_sync_aon`; inputs from CLK-APB are quasi-static settings and the clear toggle (TOP 7.2, CDC-004, CDC-005) |
+| Clock and reset domains | CLK-AON (`i_clk_aon`) with RST-AON released by `u_rst_sync_aon`; the clear ready flag is reset by `i_rst_n_hs`, which a reset of either domain asserts (TOP DEC-029); inputs from CLK-APB are quasi-static settings and the clear toggle (TOP 7.2, CDC-004, CDC-005) |
 
 ## 2. Features
 
@@ -38,6 +38,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-04 | Detect a wake edge | Selected edge of the debounced level of an enabled pin | `o_wake_sts[i]` and `o_int_wake` set | 1 AON after the filtered edge | REQ-FUNC-013 |
 | MFN-05 | Clear wake status | Change of the synchronized request toggle | Masked status bits cleared, acknowledge toggles | 3 AON after the request toggle | REQ-FUNC-013 |
 | MFN-06 | Report validity after reset | RST-AON released | `o_vld_aon` set with the first stable sample | about 5 AON | REQ-RESET-002 |
+| MFN-07 | Report that the clear handshake is idle after a reset | `i_rst_n_hs` released | `o_clr_rdy` set | 3 AON | REQ-FUNC-013 (DEC-029) |
 
 ## 4. Architecture
 
@@ -49,10 +50,10 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Glitch filter | function | Keeps the previous synchronized sample; loads the filtered level when the current and previous samples are equal; sets the valid flag on the first such load after reset | `reg_pad_d`, `reg_lvl_flt` (PARA_PIN_NUM each), `reg_vld` (1) | u_sync_pad, u_sync_cfg | Debounce |
 | Debounce | function | Down-counting tick prescaler shared by all pins; per pin a candidate level and a 4-bit stable counter that restarts on every change and accepts the candidate after len ticks; bypassed when the pin's debounce enable is 0; the counter exists only for pins of `LPARA_DBNC_PINS`, other pins pass the glitch-filtered level | `reg_presc_cnt` (20), `reg_dbnc_cnt` (4 x PARA_PIN_NUM), `reg_lvl_dbnc` (PARA_PIN_NUM) | Glitch filter, u_sync_cfg | Wake detector, `o_lvl_aon`, `o_vld_aon` |
 | u_sync_cfg | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the debounce and wake settings and the clear request toggle | PARA_SYNC_STAGES flops per bit | `i_dbnc_*`, `i_wake_*`, `i_clr_req_tgl` | Glitch filter, Debounce, Wake detector, Clear handshake |
-| Clear handshake | function | Detects a change of the synchronized request toggle, samples the bundled mask, pulses the clear and toggles the acknowledge | `reg_req_d` (1), `reg_ack_tgl` (1) | u_sync_cfg, `i_clr_mask` | Wake detector, `o_clr_ack_tgl` |
+| Clear handshake | function | Detects a change of the synchronized request toggle, samples the bundled mask, pulses the clear and toggles the acknowledge. After a reset of either domain the clear ready flag, a shift register that loads 1, stays 0 until 3 AON cycles after the synchronous release, when an old request toggle has left u_sync_cfg and the acknowledge has settled (TOP DEC-029) | `reg_req_d` (1), `reg_ack_tgl` (1), `reg_rdy_dly` (3) | u_sync_cfg, `i_clr_mask`, `i_rst_n_hs` | Wake detector, `o_clr_ack_tgl`, `o_clr_rdy` |
 | Wake detector | function | Keeps the previous debounced level, detects the selected edge of enabled pins once valid, sets the sticky status (a set wins over a clear in the same cycle) and drives the wake request | `reg_lvl_wd` (PARA_PIN_NUM), `reg_wake_sts` (PARA_PIN_NUM), `reg_int_wake` (1) | Debounce, Clear handshake, u_sync_cfg | `o_wake_sts`, `o_int_wake` |
 
-Update, hold, reset and priority: every register resets to 0 on RST-AON. The prescaler reloads `presc` when it reaches 0 and gives one tick. A wake set has priority over a clear of the same bit (WF-020).
+Update, hold, reset and priority: every register resets to 0 on RST-AON, except `reg_rdy_dly`, which resets to 0 on `i_rst_n_hs`. The prescaler reloads `presc` when it reaches 0 and gives one tick. A wake set has priority over a clear of the same bit (WF-020).
 
 ### 4.2 Block diagram
 
@@ -162,7 +163,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
       "row": 1,
       "col": 1,
       "row_name": "Clear handshake (function)",
-      "function": "Turns a change of the synchronized request toggle into one clear pulse with the bundled mask and returns the acknowledge toggle.",
+      "function": "Turns a request toggle change into one clear pulse with the mask, returns the acknowledge toggle, and reports clear ready 3 cycles after a reset is released.",
       "source": "Section 4.1",
       "block_type": "function"
     },
@@ -287,7 +288,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
       "dir": "out",
       "pos": 0,
       "text": [
-        "o_clr_ack_tgl"
+        "o_clr_ack_tgl, o_clr_rdy"
       ]
     }
   ],
@@ -330,10 +331,10 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
     },
     {
       "id": "CACK",
-      "name": "Wake clear acknowledge",
+      "name": "Wake clear acknowledge and ready",
       "category": "custom",
       "active": "u_aon -> u_ctrl",
-      "signals": "o_clr_ack_tgl"
+      "signals": "o_clr_ack_tgl, o_clr_rdy"
     },
     {
       "id": "PSY",
@@ -378,7 +379,8 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
       "signals": "w_wake_clr, w_wake_clr_mask"
     }
   ],
-  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances."
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }
 ```
 
@@ -392,6 +394,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 |---|---|---|---|---|---|---|---|
 | i_clk_aon | input | 1 | clock | CLK-AON | N/A: clock | Always-on clock | top `i_clk_aon` |
 | i_rst_n_aon | input | 1 | reset | CLK-AON | 0 in reset | Synchronized always-on reset | u_rst_sync_aon |
+| i_rst_n_hs | input | 1 | reset | CLK-AON | 0 in reset | Reset of the clear ready flag: asserted by a reset of either domain, released in CLK-AON | u_rst_sync_hs |
 | i_pad_in | input | PARA_PIN_NUM | level | async | pad | Pad levels | top `i_pad_in` |
 | i_dbnc_en | input | PARA_PIN_NUM | static | CLK-APB (quasi-static) | 0 | Debounce enable per pin | u_csr `o_gpio_dbnc_en_en` |
 | i_dbnc_presc | input | 20 | static | CLK-APB (quasi-static) | 0 | Tick prescaler | u_csr `o_gpio_dbnc_cfg_presc` |
@@ -406,12 +409,13 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 | o_wake_sts | output | PARA_PIN_NUM | level | CLK-AON | 0 | Sticky wake status | u_ctrl `i_wake_sts` |
 | o_int_wake | output | 1 | level | CLK-AON | 0 | Wake-up request | top `o_int_wake` |
 | o_clr_ack_tgl | output | 1 | level (toggle) | CLK-AON | 0 | Wake clear acknowledge toggle | u_ctrl `i_clr_ack_tgl` |
+| o_clr_rdy | output | 1 | level | CLK-AON | 0 | Clear ready: 1 when no request from before a reset is left in the handshake | u_ctrl `i_clr_rdy` |
 
 ### 5.2 Interface groups and protocol
 
 - Pad input: asynchronous; TOP 6.2.
 - Settings: quasi-static; software changes them only while the feature is disabled (TOP 11.2.8, 11.2.9, CDC-005).
-- Wake clear: bundled-data toggle handshake (TOP CDC-004): u_ctrl holds `i_clr_mask` stable and toggles `i_clr_req_tgl`; this module clears the masked bits when the synchronized toggle changes and toggles `o_clr_ack_tgl` at the same clock edge. u_ctrl ignores clear writes until the acknowledge returns (TOP DEC-028).
+- Wake clear: bundled-data toggle handshake (TOP CDC-004): u_ctrl holds `i_clr_mask` stable and toggles `i_clr_req_tgl`; this module clears the masked bits when the synchronized toggle changes and toggles `o_clr_ack_tgl` at the same clock edge. u_ctrl ignores clear writes until the acknowledge returns (TOP DEC-028) and, after a reset of either domain, until it sees `o_clr_rdy` = 1 (TOP DEC-029).
 - Levels and status to u_ctrl: independent single-bit levels, synchronized by u_ctrl (CDC-003, CDC-006).
 
 ## 6. Parameters
@@ -422,7 +426,7 @@ Update, hold, reset and priority: every register resets to 0 on RST-AON. The pre
 | PARA_DBNC_EN | 1 | 0, 1 | 0 removes Debounce; `o_lvl_aon` is the glitch-filtered level |
 | PARA_DBNC_PINS | 0xFFFFFFFF | 32-bit vector | Pins with a debounce counter (`LPARA_DBNC_PINS` = mask AND the pin mask) |
 | PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_pad` and `u_sync_cfg`; filtered-level latency + 1 with 3 |
-| PARA_WAKE_EN | 1 | 0, 1 | 0 removes Wake detector and Clear handshake; `o_wake_sts`, `o_int_wake` and `o_clr_ack_tgl` tied to 0 |
+| PARA_WAKE_EN | 1 | 0, 1 | 0 removes Wake detector and Clear handshake; `o_wake_sts`, `o_int_wake`, `o_clr_ack_tgl` and `o_clr_rdy` tied to 0 |
 
 ## 7. FSMs
 
@@ -458,7 +462,7 @@ Area and power estimate: about 9 flops per pin plus 22 shared flops and the sett
 
 ## 11. Reset, errors and corner cases
 
-All state resets to 0 on RST-AON; `o_vld_aon` stays 0 until the first stable sample, so u_ctrl creates no event at reset release (REQ-RESET-002, WF-018). A pad pulse shorter than two AON cycles is ignored (WF-006). A wake edge in the cycle of a clear keeps the bit set (WF-020). A change of a setting while the feature is enabled may give one spurious event; the software sequences forbid it (TOP 11.2).
+All state resets to 0 on RST-AON, the clear ready flag on a reset of either domain; `o_vld_aon` stays 0 until the first stable sample, so u_ctrl creates no event at reset release (REQ-RESET-002, WF-018). A pad pulse shorter than two AON cycles is ignored (WF-006). A wake edge in the cycle of a clear keeps the bit set (WF-020). A change of a setting while the feature is enabled may give one spurious event; the software sequences forbid it (TOP 11.2).
 
 ## 12. Verification notes
 
@@ -468,6 +472,7 @@ All state resets to 0 on RST-AON; `o_vld_aon` stays 0 until the first stable sam
 | MFN-03 | simulation | Bounce bursts shorter and longer than len ticks; presc 0 and max |
 | MFN-04, MFN-05 | simulation | Wake with `i_clk_apb` stopped; clear race of WF-020 |
 | MFN-06 | simulation | AON-only and APB-only resets with pads high |
+| MFN-07 | formal, simulation | Mask stable and bound of the first clear after a reset of either domain; clear written in and after the wait time |
 | CDC | CDC tool | CDC-002, CDC-004, CDC-005 structures recognized |
 
 ## 13. Open items

@@ -101,7 +101,7 @@
    "row": 1,
    "col": 1,
    "row_name": "Clear handshake (function)",
-   "function": "Turns a change of the synchronized request toggle into one clear pulse with the bundled mask and returns the acknowledge toggle.",
+   "function": "Turns a request toggle change into one clear pulse with the mask, returns the acknowledge toggle, and reports clear ready 3 cycles after a reset is released.",
    "source": "Section 4.1",
    "block_type": "function"
   },
@@ -226,7 +226,7 @@
    "dir": "out",
    "pos": 0,
    "text": [
-    "o_clr_ack_tgl"
+    "o_clr_ack_tgl, o_clr_rdy"
    ]
   }
  ],
@@ -269,10 +269,10 @@
   },
   {
    "id": "CACK",
-   "name": "Wake clear acknowledge",
+   "name": "Wake clear acknowledge and ready",
    "category": "custom",
    "active": "u_aon -> u_ctrl",
-   "signals": "o_clr_ack_tgl"
+   "signals": "o_clr_ack_tgl, o_clr_rdy"
   },
   {
    "id": "PSY",

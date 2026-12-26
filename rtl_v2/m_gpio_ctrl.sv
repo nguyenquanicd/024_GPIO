@@ -155,6 +155,7 @@ module m_gpio_ctrl #(
   input  wire                           i_vld_aon,
   input  wire  [PARA_PIN_NUM-1:0]       i_wake_sts,
   input  wire                           i_clr_ack_tgl,
+  input  wire                           i_clr_rdy,
   output logic                          o_clr_req_tgl,
   output logic [PARA_PIN_NUM-1:0]       o_clr_mask,
 
@@ -1697,18 +1698,22 @@ module m_gpio_ctrl #(
 
   // Wake clear: a delayed gpio_wake_clr write with no request in flight stores the mask and
   // toggles the request; the request is in flight until the synchronized acknowledge toggle
-  // equals it (MFN-12). The AON wake status is synchronized for gpio_wake_sts.
+  // equals it (MFN-12). After a reset of either domain no write is accepted until the
+  // synchronized clear ready flag is 1 (DEC-029). The AON wake status is synchronized for
+  // gpio_wake_sts.
   if (PARA_WAKE_EN == 32'd1) begin : gen_wake
     logic [PARA_PIN_NUM-1:0] w_wake_s;
     logic                    w_ack_s;
+    logic                    w_rdy_s;
     logic                    reg_req_tgl;
     logic [PARA_PIN_NUM-1:0] reg_clr_mask;
-    logic [PARA_PIN_NUM:0]   w_wk_bundle;
+    logic [PARA_PIN_NUM+1:0] w_wk_bundle;
 
-    // Bundle of the wake status bits and, at bit PARA_PIN_NUM, the acknowledge toggle.
-    assign w_wk_bundle = {i_clr_ack_tgl, i_wake_sts};
+    // Bundle of the wake status bits, the acknowledge toggle (bit PARA_PIN_NUM) and the clear
+    // ready flag (bit PARA_PIN_NUM + 1).
+    assign w_wk_bundle = {i_clr_rdy, i_clr_ack_tgl, i_wake_sts};
 
-    for (genvar gen_idx = 0; gen_idx <= PARA_PIN_NUM; gen_idx++) begin : gen_sync_wk
+    for (genvar gen_idx = 0; gen_idx <= PARA_PIN_NUM + 1; gen_idx++) begin : gen_sync_wk
       logic w_d;
       logic w_q;
 
@@ -1729,6 +1734,10 @@ module m_gpio_ctrl #(
         // Synchronized acknowledge toggle.
         assign w_ack_s = w_q;
       end
+      else if (gen_idx == PARA_PIN_NUM + 1) begin : gen_rdy
+        // Synchronized clear ready.
+        assign w_rdy_s = w_q;
+      end
       else begin : gen_sts
         // Synchronized wake status of one pin.
         assign w_wake_s[gen_idx] = w_q;
@@ -1741,7 +1750,7 @@ module m_gpio_ctrl #(
         reg_req_tgl  <= 1'b0;
         reg_clr_mask <= '0;
       end
-      else if (w_ev_wclr && (reg_req_tgl == w_ack_s)) begin
+      else if (w_ev_wclr && w_rdy_s && (reg_req_tgl == w_ack_s)) begin
         reg_req_tgl  <= ~reg_req_tgl;
         reg_clr_mask <= i_gpio_wake_clr_clr[PARA_PIN_NUM-1:0];
       end
