@@ -118,6 +118,10 @@ module m_gpio_pad #(
   logic [PARA_PIN_NUM-1:0] w_src_alt;
   logic [PARA_PIN_NUM-1:0] w_mux_out;
   logic [PARA_PIN_NUM-1:0] w_mux_oe;
+  logic                    w_safe_act_s;
+  logic [PARA_PIN_NUM-1:0] w_safe_pin_s;
+  logic [PARA_PIN_NUM-1:0] w_drv_oe;
+  logic [PARA_PIN_NUM-1:0] w_drv_out;
   logic [PARA_PIN_NUM-1:0] w_chk_ok;
 
   // Safe override per pin: a safe pin drives its safe enable and value, gated by the enable so
@@ -126,8 +130,15 @@ module m_gpio_pad #(
   assign o_pad_oe   = (w_safe_pin & i_safe_oe) | (~w_safe_pin & w_mux_oe);
   assign o_pad_out  = (w_safe_pin & i_safe_val & i_safe_oe) | (~w_safe_pin & w_mux_out);
 
+  // Driven value for the loopback check: the GPIO source, or the safe state with the synchronized
+  // request. It uses CLK-APB flops only; the clockless request and the alternate functions, which
+  // act on the pads directly, do not reach the flops of the check (CDC-008).
+  assign w_safe_pin_s = {PARA_PIN_NUM{w_safe_act_s}} & i_safe_en;
+  assign w_drv_oe     = (w_safe_pin_s & i_safe_oe) | (~w_safe_pin_s & i_gpio_oe);
+  assign w_drv_out    = (w_safe_pin_s & i_safe_val & i_safe_oe) | (~w_safe_pin_s & i_gpio_out);
+
   // Loopback check qualifier: the pad is driven from the GPIO source or the safe state.
-  assign w_chk_ok   = o_pad_oe & (~w_src_alt | w_safe_pin);
+  assign w_chk_ok     = w_drv_oe & (~w_src_alt | w_safe_pin_s);
 
   // Safe control: synchronized request with edge detect, hold flag set on a latched rising
   // edge and cleared by a release write while the synchronized request is 0 (set wins).
@@ -141,6 +152,7 @@ module m_gpio_pad #(
     // Rising edge of the synchronized request and the clockless active term.
     assign w_safe_rise  = w_safe_req_s & ~reg_safe_req_d;
     assign w_safe_act   = i_safe_req | reg_safe_hold;
+    assign w_safe_act_s = w_safe_req_s | reg_safe_hold;
     assign o_safe_req_s = w_safe_req_s;
     assign o_safe_hold  = reg_safe_hold;
     assign o_safe_evt   = reg_safe_evt;
@@ -184,6 +196,7 @@ module m_gpio_pad #(
   else begin : gen_no_safe
     // Safe state removed: no override and status outputs tied to 0.
     assign w_safe_act   = 1'b0;
+    assign w_safe_act_s = 1'b0;
     assign o_safe_req_s = 1'b0;
     assign o_safe_hold  = 1'b0;
     assign o_safe_evt   = 1'b0;
@@ -291,8 +304,8 @@ module m_gpio_pad #(
         reg_ochk_set  <= '0;
       end
       else begin
-        reg_drv_out_d <= o_pad_out;
-        reg_drv_oe_d  <= o_pad_oe;
+        reg_drv_out_d <= w_drv_out;
+        reg_drv_oe_d  <= w_drv_oe;
         reg_ochk_set  <= w_hit;
       end
     end
@@ -305,9 +318,9 @@ module m_gpio_pad #(
 
       // Restart, mismatch and saturation terms of one pin.
       assign w_restart    = ~i_ochk_en[gen_idx] | ~w_chk_ok[gen_idx]
-                          | (o_pad_out[gen_idx] ^ reg_drv_out_d[gen_idx])
-                          | (o_pad_oe[gen_idx] ^ reg_drv_oe_d[gen_idx]);
-      assign w_mis        = i_pad_sync[gen_idx] ^ o_pad_out[gen_idx];
+                          | (w_drv_out[gen_idx] ^ reg_drv_out_d[gen_idx])
+                          | (w_drv_oe[gen_idx] ^ reg_drv_oe_d[gen_idx]);
+      assign w_mis        = i_pad_sync[gen_idx] ^ w_drv_out[gen_idx];
       assign w_sat        = (reg_ochk_cnt >= w_len_eff);
       // Report pulse: the tick that brings the count to the length.
       assign w_hit[gen_idx] = ~w_restart & w_tick & w_mis & ~w_sat

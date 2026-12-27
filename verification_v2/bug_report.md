@@ -4,9 +4,9 @@
 |---|---|
 | Document | `024_GPIO/verification_v2/bug_report.md` |
 | IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
-| Version | 0.3 |
-| Date | 2026-12-24 |
-| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25. |
+| Version | 0.5 |
+| Date | 2026-12-27 |
+| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
 | Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
 | Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
 
@@ -35,19 +35,24 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-007 | A second key write while the lock is armed: REQ-FUNC-020 and the FSM table disagree | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-008 | A wake clear written before the previous one is acknowledged is ignored, and the specification does not say so | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-009 | After an APB reset during a wake clear, early new clears can change the clear mask while the AON side uses it | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-010 | An APB reset can change the wake clear mask next to the AON edge that uses it | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-011 | The loopback check samples asynchronous pad values without a synchronizer | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-012 | The levels to CLK-APB pass a multiplexer in front of the synchronizers | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-013 | An AON reset alone gives a false rising event on a high pin with debounce on | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-014 | An AON reset alone can give a false event when the valid flag and the level arrive in different APB cycles | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 9 |
+| Bugs | 14 |
 | Critical | 0 |
 | High | 0 |
-| Medium | 3 |
-| Low | 6 |
+| Medium | 7 |
+| Low | 7 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 9 |
-| Closed | 9 |
+| Engineer confirmed | 14 |
+| Closed | 14 |
 
 ---
 
@@ -336,7 +341,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Testcase | formal run WAKE_S3 (`PARA_SYNC_STAGES` = 3); the same property was proven for `PARA_SYNC_STAGES` = 2 in run WAKE_S2. Simulation of the fix: `t_reset_events` C8, C9 |
 | Seed | Not applicable (formal) |
 | Log | build folder of the run, not kept in the repository; the reproduction command creates it again |
-| Reproduction | on the RTL of commit `c287e4b`: `python scripts/run_formal.py --build-dir <new folder> --only WAKE_S3 prove`, property `as_wcl_mask` of plan revision 2; the wrapper of revision 3 needs the ports of the fix |
+| Reproduction | on the RTL of commit `c287e4b`: `python scripts/run_formal.py --build-dir NEW_FOLDER --only WAKE_S3 prove`, property `as_wcl_mask` of plan revision 2; the wrapper of revision 3 needs the ports of the fix |
 | Symptom | 1. A clear is in progress. 2. An APB reset alone returns the request toggle to 0; the AON side sees this as another request and toggles its acknowledge. 3. Software writes `gpio_wake_clr` again before these changes have settled. The late acknowledge changes are taken as answers to new requests, so the next writes are accepted at once: four more clears are accepted while the first is still on its way, and the mask changes from 0x3 to 0x0. The AON side acts on a request while the mask is no longer the mask of that request. |
 | Expected | Spec says: CDC-004 (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:930`): "Bundled data held stable until the synchronized acknowledge toggle returns". No exception for the time after a reset is stated; 7.2 makes the two resets independent. |
 | Root-cause analysis | RTL does: a request is accepted when `reg_req_tgl == w_ack_s` (`rtl_v2/m_gpio_ctrl.sv:1744`). After an APB reset alone the two toggles can be equal while a request or an acknowledge change is still inside the synchronizers, so the comparison does not mean "idle". Candidates: A (RTL) yes; B (property) no, the property follows CDC-004; C (spec) partly, SR-001: the text gives no wait time after a reset. |
@@ -357,6 +362,176 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | user (IP owner) |
 | Date | 2026-12-26 |
 | Resolution | Clear ready flag (DEC-029). `m_gpio_aon.sv`: 3-flop flag `reg_rdy_dly`, cleared by a reset of either domain. `m_gpio_top.sv`: reset synchronizer `u_rst_sync_hs` in CLK-AON. `m_gpio_ctrl.sv`: a clear is accepted only while the synchronized flag is 1. Before: `t_reset_events` C8 fails on the RTL of commit `c287e4b` in CFG-FULL and CFG-SAFE16, synthesis and metastable branch, and `as_wcl_mask` fails for 3 stages. After: C8 and C9 pass in every run, regression 270 of 270, formal 64 of 64 as expected. Open: no CDC or RDC tool was run on the new reset path; the AND of the two resets in the top is one more HIE-02 finding of the rule checker |
+| Status | Closed |
+
+### BUG-010 An APB reset can change the wake clear mask next to the AON edge that uses it
+
+| Field | Value |
+|---|---|
+| ID | BUG-010 |
+| Title | An APB reset can change the wake clear mask next to the AON edge that uses it |
+| Level | module |
+| Found by | clock and reset crossing review, finding X-01 of `review/GPIO_v2_cdc_rdc_review_2026-12-26.md` |
+| Testcase | simulation of `m_gpio_ctrl` with `m_gpio_aon`; formal WCL-006 and WCL-008 |
+| Seed | Not applicable |
+| Log | session folder of the review, not kept in the repository |
+| Reproduction | four pending wake bits, clear in progress, APB reset 1 ps before and 1 ps after the AON edge that applies the clear |
+| Symptom | Reset 1 ps before the edge: status `1111`, `o_int_wake` 1. Reset 1 ps after it: status `0000`, `o_int_wake` 0. The flop inputs change inside the setup and hold window. |
+| Expected | Spec says: CDC-004: the mask is stable when the AON side uses it |
+| Root-cause analysis | the mask flops are cleared asynchronously by RST-APB and went through logic into the wake status and `o_int_wake` flops of CLK-AON (`m_gpio_aon.sv:278` of commit `3deec93`) |
+| Evidence | simulation and netlist trace |
+| Classification | RTL defect |
+| Confidence | FACT for the change at the edge; metastability itself is not simulated |
+| Severity | Medium: needs an APB reset alone next to one AON edge |
+| Proposed action | Fix RTL: synchronize the mask bits, clear one AON cycle later |
+| Conclusion | Fixed in the RTL. |
+| Spec says | stable mask |
+| RTL does | uses the mask flops of CLK-APB directly |
+| Test does | moves the reset around the edge |
+| Candidates | A RTL |
+| Impact | metastable wake status or `o_int_wake` |
+| Options | Fix RTL / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-26 |
+| Resolution | `m_gpio_aon.sv`: one synchronizer per mask bit, clear pulse one AON cycle later, clear ready flag of 4 flops (DEC-030). After: both reset positions give status `0000`, `o_int_wake` 0. After, on the working tree of 2026-12-26: regression 270 of 270, formal 68 of 68 as expected, crossing trace of the seven configurations without this path. The bounds of DEC-028 and DEC-029 grew by one AON cycle. |
+| Status | Closed |
+
+### BUG-011 The loopback check samples asynchronous pad values without a synchronizer
+
+| Field | Value |
+|---|---|
+| ID | BUG-011 |
+| Title | The loopback check samples asynchronous pad values without a synchronizer |
+| Level | module |
+| Found by | clock and reset crossing review, finding X-02 of `review/GPIO_v2_cdc_rdc_review_2026-12-26.md` |
+| Testcase | crossing trace of the netlist; regression for the function |
+| Seed | Not applicable |
+| Log | session folder of the review, not kept in the repository |
+| Reproduction | netlist trace of a configuration with `PARA_OCHK_EN` = 1 and `PARA_SAFE_EN` = 1 or `PARA_ALT_NUM` > 0 |
+| Symptom | `i_safe_req` and the alternate function inputs reach the CLK-APB flops of the loopback check without a synchronizer. No wrong report was reproduced. |
+| Expected | Spec says: 7.2 requires a synchronizer for every asynchronous input that a flop samples; it calls only the pad path "not a crossing" |
+| Root-cause analysis | the check sampled `o_pad_out` and `o_pad_oe`, which are combinational from these inputs (`m_gpio_pad.sv:294` of commit `3deec93`) |
+| Evidence | netlist trace |
+| Classification | RTL defect |
+| Confidence | FACT for the structure; INFERENCE for the effect |
+| Severity | Medium: possible metastability in a safety check |
+| Proposed action | Fix RTL: build the compared value from CLK-APB flops |
+| Conclusion | Fixed in the RTL. The effect was never reproduced in simulation. |
+| Spec says | synchronized inputs |
+| RTL does | samples the pads |
+| Test does | checks the function only |
+| Candidates | A RTL |
+| Impact | false or missed loopback report |
+| Options | Fix RTL / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-26 |
+| Resolution | `m_gpio_pad.sv`: the check uses `w_drv_out` and `w_drv_oe`, built with the synchronized safe request; the pads are unchanged (DEC-030). After, on the working tree of 2026-12-26: regression 270 of 270, formal 68 of 68 as expected, crossing trace of the seven configurations without this path. |
+| Status | Closed |
+
+### BUG-012 The levels to CLK-APB pass a multiplexer in front of the synchronizers
+
+| Field | Value |
+|---|---|
+| ID | BUG-012 |
+| Title | The levels to CLK-APB pass a multiplexer in front of the synchronizers |
+| Level | module |
+| Found by | clock and reset crossing review, finding X-03 of `review/GPIO_v2_cdc_rdc_review_2026-12-26.md` |
+| Testcase | crossing trace of the netlist; regression for the function |
+| Seed | Not applicable |
+| Log | session folder of the review, not kept in the repository |
+| Reproduction | netlist trace of a configuration with `PARA_DBNC_EN` = 1 |
+| Symptom | `o_lvl_aon` came from a multiplexer of the debounced and the filtered level. No wrong event was reproduced. |
+| Expected | Spec says: CDC-003: independent single-bit levels |
+| Root-cause analysis | the enable selected the source behind the flops (`m_gpio_aon.sv:235` of commit `3deec93`) |
+| Evidence | netlist trace |
+| Classification | RTL defect |
+| Confidence | FACT for the structure; INFERENCE for the effect |
+| Severity | Low: a glitch needs a change of the debounce enable or an unfavorable multiplexer |
+| Proposed action | Fix RTL: drive the output from a flop |
+| Conclusion | Fixed in the RTL. The effect was never reproduced in simulation. |
+| Spec says | single-bit levels |
+| RTL does | multiplexer in front of the synchronizer |
+| Test does | checks the function only |
+| Candidates | A RTL |
+| Impact | possible false pin edge |
+| Options | Fix RTL / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-26 |
+| Resolution | `m_gpio_aon.sv`: the accepted-level flop drives the output; with debounce off it loads the next filtered level, so the latency is unchanged (DEC-030). After, on the working tree of 2026-12-26: regression 270 of 270, formal 68 of 68 as expected, crossing trace of the seven configurations without this path. |
+| Status | Closed |
+
+### BUG-013 An AON reset alone gives a false rising event on a high pin with debounce on
+
+| Field | Value |
+|---|---|
+| ID | BUG-013 |
+| Title | An AON reset alone gives a false rising event on a high pin with debounce on |
+| Level | module |
+| Found by | analysis during the fix of BUG-012, 2026-12-26 |
+| Testcase | `t_reset_events` C10 (added with the fix) |
+| Seed | Not applicable |
+| Log | session folder of the review, not kept in the repository |
+| Reproduction | debounce on (presc 3, len 2), pad constant 1; assert and release `i_rst_n_aon` alone, both-edge detection on |
+| Symptom | One rising event although the pad never changed. The top-level run also showed a false wake status and `o_int_wake`. |
+| Expected | Spec says: 7.2 and 7.3 (REQ-RESET-002): an AON reset alone creates no event; pin events are detected only after the valid flag |
+| Root-cause analysis | the debounced level restarts at 0 and the valid flag `reg_vld` follows the filtered level only, so the flag is set before the debounce time is over; the later 0 to 1 change looks like a pin edge. The wake detector uses the same flag; C10 shows the false wake-up at the top level. (`m_gpio_aon.sv:134`, `m_gpio_aon.sv:209` of commit `3deec93`) |
+| Evidence | simulation with ideal timing |
+| Classification | RTL defect |
+| Confidence | FACT: also reproduced at the top level by C10 on the old RTL in the synthesis, metastable and netlist branches |
+| Severity | Medium: happens in every such reset, no special timing needed |
+| Proposed action | Fix RTL, for example load the debounced level from the filtered level until the valid flag is set |
+| Conclusion | Fixed in the RTL. The behavior was the same before and after the fixes of BUG-010 to BUG-012. |
+| Spec says | no event from an AON reset alone |
+| RTL does | sets the valid flag before the debounced level is valid |
+| Test does | C2 does not turn debounce on |
+| Candidates | A RTL |
+| Impact | false interrupt, event, count or DMA request after an AON reset alone |
+| Options | Fix RTL / Update document / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-27 |
+| Resolution | `m_gpio_aon.sv`: the debounced level tracks the filtered level until the level path is initialized, and the valid flag rises 2 AON cycles after the levels hold the pad values (DEC-031). Before: C10 fails on the old RTL (raw 0xff, false `gpio_wake_sts` and `o_int_wake`). After, on 2026-12-27: regression 270 of 270, formal 80 of 80 as expected. |
+| Status | Closed |
+
+### BUG-014 An AON reset alone can give a false event when the valid flag and the level arrive in different APB cycles
+
+| Field | Value |
+|---|---|
+| ID | BUG-014 |
+| Title | An AON reset alone can give a false event when the valid flag and the level arrive in different APB cycles |
+| Level | module |
+| Found by | analysis during the fix of BUG-012, 2026-12-26 |
+| Testcase | `t_reset_events` C11 (added with the fix; effective in the metastable branch); formal VLD-001 |
+| Seed | Not applicable |
+| Log | session folder of the review, not kept in the repository |
+| Reproduction | debounce off, pad constant 1; `i_rst_n_aon` asserted alone next to an APB edge, valid flag delayed by 100 ps against the level |
+| Symptom | One false falling event. The formal check with synchronizers that may be one cycle late also finds a false rising event at the release. |
+| Expected | Spec says: 7.2 and 7.3 (REQ-RESET-002): an AON reset alone creates no event; pin events are detected only after the valid flag |
+| Root-cause analysis | level and valid flag change at the same time and cross through separate synchronizers, so one can arrive a cycle before the other; the event detector then sees the reset level as valid (`m_gpio_aon.sv:130`, `m_gpio_ctrl.sv:1439` of commit `3deec93`) |
+| Evidence | simulation (falling event), formal counterexample (falling and rising event); 40 seeds of `t_reset_events` in the metastable branch did not show it |
+| Classification | RTL defect |
+| Confidence | FACT: also reproduced at the top level by C11 on the old RTL in the metastable branch |
+| Severity | Medium: random, needs a skew of one APB cycle |
+| Proposed action | Fix RTL: set the valid flag later than the level and ignore edges around its change |
+| Conclusion | Fixed in the RTL. The behavior was the same before and after the fixes of BUG-010 to BUG-012. |
+| Spec says | no event from an AON reset alone |
+| RTL does | lets the level change in the same cycle as its valid flag |
+| Test does | C2 did not hit the skew in 40 seeds |
+| Candidates | A RTL |
+| Impact | false interrupt, event, count or DMA request after an AON reset alone |
+| Options | Fix RTL / Update document / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-27 |
+| Resolution | `m_gpio_rst_lvl.sv` (new) delays the reset of the level path, so the valid flag falls before the levels and rises after them (DEC-031). Before: C11 fails on the old RTL in the metastable branch, and the old RTL fails the new properties. After, on 2026-12-27: regression 270 of 270, formal 80 of 80 as expected. |
 | Status | Closed |
 
 ---

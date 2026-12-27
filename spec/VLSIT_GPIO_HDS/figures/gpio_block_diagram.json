@@ -58,13 +58,26 @@
       "source": "Section 14.2"
     },
     {
+      "key": "RSTL",
+      "label": [
+        "u_rst_lvl",
+        "(m_gpio_rst_lvl)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 0,
+      "row_name": "u_rst_lvl (m_gpio_rst_lvl)",
+      "function": "Delays the synchronized always-on reset for the level path of u_aon, so that the valid flag falls before the levels are cleared; bypassed in scan mode.",
+      "source": "Section 14.2"
+    },
+    {
       "key": "PAR",
       "label": [
         "APB parity",
         "(function)"
       ],
       "width": 140,
-      "row": 0,
+      "row": 1,
       "col": 1,
       "row_name": "APB parity (function)",
       "function": "Checks the APB5 parity of the request, blocks a failing access with an error response and generates the response parity.",
@@ -78,7 +91,7 @@
         "(m_gpio_aon)"
       ],
       "width": 180,
-      "row": 1,
+      "row": 2,
       "col": 0,
       "row_name": "u_aon (m_gpio_aon)",
       "function": "Always-on input path: pad synchronizer, glitch filter, debounce, wake-up detection and sticky wake status.",
@@ -91,7 +104,7 @@
         "(m_vlsit_csr_gpio)"
       ],
       "width": 220,
-      "row": 1,
+      "row": 2,
       "col": 1,
       "row_name": "u_csr (m_vlsit_csr_gpio)",
       "function": "Generated APB slave: stores every register field, decodes reads and writes and reports write and read events.",
@@ -104,7 +117,7 @@
         "(m_vlsit_tie)"
       ],
       "width": 220,
-      "row": 1,
+      "row": 2,
       "col": 2,
       "row_name": "u_dont_touch_tie (m_vlsit_tie)",
       "function": "Library tie cells that drive the version number, the configuration report and the pin capability masks.",
@@ -117,7 +130,7 @@
         "(m_vlsit_rst_sync)"
       ],
       "width": 220,
-      "row": 2,
+      "row": 3,
       "col": 0,
       "row_name": "u_rst_sync_apb (m_vlsit_rst_sync)",
       "function": "Releases the register-clock reset synchronously to the register clock; bypassed in scan mode.",
@@ -130,7 +143,7 @@
         "(m_gpio_ctrl)"
       ],
       "width": 180,
-      "row": 2,
+      "row": 3,
       "col": 1,
       "row_name": "u_ctrl (m_gpio_ctrl)",
       "function": "Register-clock pin logic: readback, event detection, interrupts, GPIO pad values with boot load and lock, counters, pattern match, event output and two DMA requesters.",
@@ -143,7 +156,7 @@
         "(m_gpio_cap)"
       ],
       "width": 180,
-      "row": 2,
+      "row": 3,
       "col": 2,
       "row_name": "u_cap (m_gpio_cap)",
       "function": "Optional parallel capture: strobe synchronizer, strobe delay, capture buffer and capture DMA requester.",
@@ -156,7 +169,7 @@
         "(m_gpio_pad)"
       ],
       "width": 180,
-      "row": 3,
+      "row": 4,
       "col": 2,
       "row_name": "u_pad (m_gpio_pad)",
       "function": "Pad boundary: pad source selection, alternate inputs, safe state, output loopback check and configuration check.",
@@ -167,6 +180,13 @@
     {
       "id": "RAON",
       "src": "RSTN",
+      "src_side": "B",
+      "dst": "RSTL",
+      "dst_side": "T"
+    },
+    {
+      "id": "RLVL",
+      "src": "RSTL",
       "src_side": "B",
       "dst": "AON",
       "dst_side": "T"
@@ -488,8 +508,15 @@
       "id": "RAON",
       "name": "Synchronized always-on reset",
       "category": "custom",
-      "active": "u_rst_sync_aon, u_rst_sync_hs -> u_aon",
-      "signals": "w_rst_n_aon, w_rst_n_hs"
+      "active": "u_rst_sync_aon, u_rst_sync_hs -> u_rst_lvl, u_aon",
+      "signals": "w_rst_n_aon (to u_rst_lvl and u_aon), w_rst_n_hs (to u_aon)"
+    },
+    {
+      "id": "RLVL",
+      "name": "Delayed reset of the level path",
+      "category": "custom",
+      "active": "u_rst_lvl -> u_aon",
+      "signals": "w_rst_n_lvl"
     },
     {
       "id": "RAPB",

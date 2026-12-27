@@ -7,7 +7,7 @@
 // | Specification trace and setup | TEST-015, REQ-RESET-001, REQ-RESET-002, 7.3, 11.2.2, M02 event detect ("first valid cycle loads the previous level without an event"), REQ-FUNC-013 (wake status cleared only by gpio_wake_clr or AON reset), DEC-029. All configurations. |
 // | Software / transaction sequence | Pads high; both resets; read raw; program both-edge triggers, irq_en, evt_en and gpio_oe; AON-only reset with pads high; read; wake on pin 0 then APB-only reset; read wake status; APB-only reset during a clear, with a new clear directly after it and one after the wait time; manual APB reset with a gpio_version read 4 cycles after release. |
 // | Verification method | APB reads; monitor of o_int_gpio/o_int_pin/o_evt_pin over each reset window; INV-001. |
-// | Check inventory | C1 after both resets with pads high gpio_irq_raw = 0 and no o_int_pin/o_evt_pin activity (REQ-RESET-002, M02 event detect). C2 AON-only reset with pads high gives no event although both edges are enabled (REQ-RESET-002). C3 APB registers keep their values through an AON-only reset (REQ-RESET-001: domain reset). C4 gpio_wake_sts and o_int_wake survive an APB-only reset (REQ-FUNC-013). C5 APB-only reset returns the APB registers to their reset values (REQ-RESET-001). C6 the first APB access 4 cycles after APB reset release (4 + 2 in the metastable branch, whose reset synchronizer model adds 0 to 2 cycles) completes with OKAY and correct data (7.3). C7 o_int_gpio stays 0 through every reset window (REQ-RESET-002, INV-001). C8 a gpio_wake_clr write in the wait time after an APB-only reset that struck during a clear is ignored: the wake status stays (DEC-029, CDC-004; BUG-009). C9 the first gpio_wake_clr write after the wait time of DEC-029 is accepted. |
+// | Check inventory | C1 after both resets with pads high gpio_irq_raw = 0 and no o_int_pin/o_evt_pin activity (REQ-RESET-002, M02 event detect). C2 AON-only reset with pads high gives no event although both edges are enabled (REQ-RESET-002). C3 APB registers keep their values through an AON-only reset (REQ-RESET-001: domain reset). C4 gpio_wake_sts and o_int_wake survive an APB-only reset (REQ-FUNC-013). C5 APB-only reset returns the APB registers to their reset values (REQ-RESET-001). C6 the first APB access 4 cycles after APB reset release (4 + 2 in the metastable branch, whose reset synchronizer model adds 0 to 2 cycles) completes with OKAY and correct data (7.3). C7 o_int_gpio stays 0 through every reset window (REQ-RESET-002, INV-001). C8 a gpio_wake_clr write in the wait time after an APB-only reset that struck during a clear is ignored: the wake status stays (DEC-029, CDC-004; BUG-009). C9 the first gpio_wake_clr write after the wait time of DEC-029 is accepted. C10 AON-only reset with debounce and wake detection on and pads high gives no event and no wake status (REQ-RESET-002; BUG-013). C11 40 AON-only resets of different length that fall just before an APB edge give no event (REQ-RESET-002; BUG-014; effective in the metastable branch). |
 // | Replay and evidence | python scripts/run_tb.py run --test t_reset_events --cfg CFG-FULL --branch metastable --seed 1 |
 // ============================================================================
 integer rst_gpio_hi = 0;
@@ -18,8 +18,9 @@ task automatic t_reset_events;
   integer k;
   reg [31:0] v;
   reg e;
+  real t_apb0, t_aon0;
   begin
-    ck_decl("C1"); ck_decl("C2"); ck_decl("C3"); ck_decl("C4"); ck_decl("C5"); ck_decl("C6"); ck_decl("C7"); ck_decl("C8"); ck_decl("C9");
+    ck_decl("C1"); ck_decl("C2"); ck_decl("C3"); ck_decl("C4"); ck_decl("C5"); ck_decl("C6"); ck_decl("C7"); ck_decl("C8"); ck_decl("C9"); ck_decl("C10"); ck_decl("C11");
     for (k = 0; k < N; k = k + 1) pad_set(k, 1'b1);
     rst_mon = 1'b1; rst_gpio_hi = 0;
     test_begin("t_reset_events");
@@ -43,6 +44,34 @@ task automatic t_reset_events;
     rst_mon = 1'b0;
     rd_ck("C3", A_GPIO_OUT, 32'hFFFF_FFFF, 32'h0000_00A5 & PINMASK, "gpio_out after an AON-only reset");
     rd_ck("C3", A_GPIO_INT_BOTH, 32'hFFFF_FFFF, 32'hFFFF_FFFF, "gpio_int_both after an AON-only reset");
+    // AON-only reset with debounce and wake detection on: the pads stay high (BUG-013)
+    wr(A_GPIO_DBNC_CFG, 32'h0200_0003); wr(A_GPIO_DBNC_EN, 32'hFFFF_FFFF);
+    wr(A_GPIO_WAKE_BOTH, 32'hFFFF_FFFF); wr(A_GPIO_WAKE_EN, 32'hFFFF_FFFF);
+    #(20 * T_AON); wr(A_GPIO_IRQ_RAW, 32'hFFFF_FFFF); cyc_n(5);
+    rst_mon = 1'b1; rst_gpio_hi = 0;
+    reset_dut(1'b0, 1'b1);
+    #(30 * T_AON); @(posedge clk_apb);
+    rd(A_GPIO_IRQ_RAW, v);
+    ck("C10", v === 32'h0 && rst_gpio_hi == 0, $sformatf("AON-only reset, debounce on, pads high: raw 0x%08h, %0d active cycles", v, rst_gpio_hi));
+    rd(A_GPIO_WAKE_STS, v);
+    ck("C10", v === 32'h0 && int_wake === 1'b0, $sformatf("AON-only reset, debounce on, pads high: gpio_wake_sts 0x%08h, o_int_wake %b", v, int_wake));
+    rst_mon = 1'b0;
+    wr(A_GPIO_DBNC_EN, 32'h0); wr(A_GPIO_WAKE_EN, 32'h0); wr(A_GPIO_WAKE_BOTH, 32'h0);
+    #(20 * T_AON); wr(A_GPIO_IRQ_RAW, 32'hFFFF_FFFF);
+    // AON-only resets that fall just before an APB edge, with a drifting clock phase and short to long
+    // pulses: level and valid flag may arrive one APB cycle apart (BUG-014)
+    t_apb0 = T_APB; t_aon0 = T_AON;
+    set_clocks(t_apb0, 0.99 * t_aon0);
+    rst_mon = 1'b1; rst_gpio_hi = 0;
+    for (k = 0; k < 40; k = k + 1) begin
+      @(posedge clk_apb); #(0.95 * T_APB); rst_n_aon = 1'b0;
+      #((0.3 + rnd(0, 27) / 10.0) * T_AON); rst_n_aon = 1'b1;
+      #((3 * SYNC + 6 + 2 * msync_extra) * T_AON + (SYNC + 4) * T_APB);
+    end
+    rst_mon = 1'b0;
+    set_clocks(t_apb0, t_aon0);
+    rd(A_GPIO_IRQ_RAW, v);
+    ck("C11", v === 32'h0 && rst_gpio_hi == 0, $sformatf("40 AON-only resets next to an APB edge, pads high: raw 0x%08h, %0d active cycles", v, rst_gpio_hi));
     // wake status through an APB-only reset
     if (P_WAKE_EN != 0) begin
       pad_set(0, 1'b0); settle;
@@ -64,7 +93,7 @@ task automatic t_reset_events;
         tb_ready = 1'b1;
         // from the reset pin: SYNC cycles of each clock for the internal release, then the wait time
         if (k == 1) begin
-          #((2 * SYNC + 4 + 2 * msync_extra) * T_AON + (2 * SYNC + 2 + 2 * msync_extra) * T_APB); @(posedge clk_apb);
+          #((2 * SYNC + 5 + 2 * msync_extra) * T_AON + (2 * SYNC + 2 + 2 * msync_extra) * T_APB); @(posedge clk_apb);
         end
         apb_idle_max = 0;
         wr(A_GPIO_WAKE_CLR, 32'h1);

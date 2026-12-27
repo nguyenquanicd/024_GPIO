@@ -30,7 +30,8 @@ In scope:
 
 - The RTL of `rtl_v2/filelist.f`, top module `m_gpio_top`, in the six configurations of specification section 8: CFG-FULL, CFG-BASE, CFG-MCU32, CFG-MIN1, CFG-CAM16 and CFG-SAFE16, and in the verification-only configuration CFG-ALL32 (32 pins, every option; not in specification section 8); three build branches: synthesis (`VLSIT_SYNTHESIS`, library cells of `000_Common/rtl_cells`), metastable (behavioural synchronizer models with randomized resolution) and netlist (generic gates from Yosys, no delays; CFG-FULL and CFG-SAFE16).
 - The verification assets: one SystemVerilog module testbench (`tb/`), 24 test files (`tests/`), two passive checkers with 48 assertions, a register reference model, fault-injection overrides, the runner `scripts/run_tb.py`.
-- The results of the regression and the fault qualification run on 2026-12-26, after the fix of BUG-009.
+- The results of the regression and the fault qualification run on 2026-12-27, after the fixes of BUG-013 and BUG-014 (false event after an AON reset alone).
+- An AON reset alone still repeats the event pulse of a level trigger that stays active and of a pattern that still matches, because both go inactive with the valid flag and return with it. The specification does not state this case; no testcase checks it.
 
 Out of scope (each with the reason and where the gap is recorded):
 
@@ -63,7 +64,7 @@ Out of scope (each with the reason and where the gap is recorded):
 | Item | Value | Source |
 |---|---|---|
 | Top module and parameters | `m_gpio_top`; CFG-FULL uses the RTL defaults (PARA_PIN_NUM = 32 per HDS section 8); the other configurations override parameters as listed in `scripts/run_tb.py:25` | `rtl_v2/m_gpio_top.sv:16`, `scripts/run_tb.py:25` |
-| Inside the DUT | `m_gpio_aon`, `m_gpio_hs`, `m_gpio_cap`, `m_gpio_ctrl`, `m_gpio_pad`, `m_vlsit_csr_sync`, `m_vlsit_csr_gpio`, the common synchronizer, reset synchronizer and tie cells | `rtl_v2/filelist.f` |
+| Inside the DUT | `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`, `m_gpio_cap`, `m_gpio_ctrl`, `m_gpio_pad`, `m_vlsit_csr_sync`, `m_vlsit_csr_gpio`, the common synchronizer, reset synchronizer and tie cells | `rtl_v2/filelist.f` |
 | Modelled by the environment | APB requester, pads (open-drain with pull-up, stuck-at, glitch and bounce), capture strobe, output trigger, safe request, alternate-function inputs, four DMA responders | `tb/tb_apb_bfm.svh`, `tb/tb_drivers.svh`, `tb/tb_gpio_top.sv` |
 | Clocks and resets at the boundary | `i_clk_apb` 500 MHz (period 2000 ps), `i_clk_aon` 100 MHz (period 10000 ps, phase 1300 ps so the edges never align); `i_rst_n_apb`, `i_rst_n_aon` active low, asserted together, released together | `tb/tb_gpio_top.sv:69`, `tb/tb_drivers.svh:11` |
 
@@ -600,7 +601,7 @@ Prerequisites: OSS CAD Suite on PATH (`iverilog`, `vvp`), Python 3.11; TEMP and 
 - Stimulus layering: register access and pad tasks, combined in the test into the software sequences of HDS 10.
 - Directed, constrained-random and fault-injection mix: directed sequences with seeded random data values; 15 deliberate faults for qualification (R-096).
 - Reference model coupling: inline task calls on every OKAY access; no measurable cost.
-- Formal share: 22 assertions and 28 covers on the configuration lock, the wake clear and the DMA handshakes; 64 of 64 results as expected, 2026-12-26 (`verification_v2/formal/gpio_formal_report.md`).
+- Formal share: 26 assertions and 30 covers on the configuration lock, the wake clear, the DMA handshakes and the level crossing after a reset; 80 of 80 results as expected, 2026-12-27 (`verification_v2/formal/gpio_formal_report.md`).
 - Clocks, resets and reset in the middle of traffic: two asynchronous clocks; t_reset_events resets during pending events.
 - End of test: `tb_finish` after the last step, watchdog per test.
 - Error injection hooks: output override masks and stimulus corruption in `tb_faults.svh`; never a `force` that stays on the DUT. Counter start values and emulated flips of a flop are loaded once between two clock edges (`tb_deposit.svh`).
@@ -792,7 +793,7 @@ The runner prints one PASS or FAIL line per run with the first failure, writes `
 
 | Oracle part | Qualification (without the DUT where possible) | Result and date |
 |---|---|---|
-| test checks C1..Cn | 25 faults of `faults/fault_table.csv` on outputs and stimulus | 25 of 25 detected, 24 by the expected check, F09 by C2 (pin 0 is open-drain, outside SVA-003); 2026-12-26 |
+| test checks C1..Cn | 25 faults of `faults/fault_table.csv` on outputs and stimulus | 25 of 25 detected, 24 by the expected check, F09 by C2 (pin 0 is open-drain, outside SVA-003); 2026-12-27 |
 | gpio_apb_chk.sv | F01 (PSLVERR stuck 0) | detected by APB-19 and APB-22 |
 | gpio_spec_chk.sv | F02 (SVA-002), F09b (SVA-003), F10 (SVA-005), F12 (SVA-007), F14 (INV-001) | each detected by the expected assertion |
 | tb_model.svh | F13 (boot OE lost) | detected by C1 of t_boot_caps |
@@ -859,7 +860,7 @@ Hit count over the 270 regression runs (from the logs, `logs/t_*.log`; the netli
 | t_ochk_loopback (FULL, ALL32) | TEST-024 | output check, loopback | C1-C7 | REQ-FUNC-010, 025 | pad stuck-at | F11 | waveforms_tc | pass, 7 runs, 2026-12-26 |
 | t_apb_parity (FULL, SAFE16, ALL32) | TEST-025 | APB parity | C1-C7 | REQ-IF-006, 007 | BFM parity injection | F12 | waveforms_tc | pass, 10 runs, 2026-12-26 |
 | t_boot_caps (FULL, SAFE16, MCU32, ALL32) | TEST-021, TEST-022 | boot state, capability registers | C1-C8 | REQ-PARAM-004..006, REQ-REG-002 | model | F13 | waveforms_tc (SAFE16) | pass, 14 runs, 2026-12-26 |
-| t_reset_events (all cfgs) | TEST-015 | reset values and event ordering; wake clear in and after the wait time of an APB-only reset (DEC-029) | C1-C9 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 20 runs, 2026-12-26 |
+| t_reset_events (all cfgs) | TEST-015 | reset values and event ordering; wake clear in and after the wait time of an APB-only reset (DEC-029, DEC-030); AON-only reset with debounce and wake detection on (BUG-013) and next to an APB edge (BUG-014, effective in the metastable branch) | C1-C11 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 20 runs, 2026-12-27 |
 | t_pin_sweep_in (FULL, SAFE16, MCU32) | TEST-004, 006..009, 022 | interrupt, event, counter, wake-up and debounce, one pin at a time | C1-C9 | REQ-FUNC-006..009, 011..014, REQ-PARAM-004 | pads, monitors | F15 | waveforms_tc (testbench signals only) | pass, 11 runs, 2026-12-26 |
 | t_pin_sweep_out (FULL, SAFE16, MCU32, ALL32) | TEST-002, 014, 020, 023..025 | atomic writes, alternate, safe state, output check, lock, parity address, one pin or bit at a time | C1-C8 | REQ-FUNC-002, 020..025, REQ-IF-006 | model, pad stuck-at, BFM parity injection | F16 | waveforms_tc (testbench signals only) | pass, 13 runs, 2026-12-26 |
 | t_cnt_carry (FULL, SAFE16, MCU32, ALL32) | TEST-006 | carry into every bit of every event counter, stopped carry, wrap, clear per bit | C1-C6 | REQ-FUNC-011, REQ-PARAM-004 | deposits, pads | F17 | waveforms_tc (testbench signals only) | pass, 12 runs, 2026-12-26 |
@@ -881,7 +882,7 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-26:
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Regression, seven configurations: 85 synthesis, 163 metastable and 22 netlist runs | 2026-12-26 | 270 runs (88984 checks evaluated) | 270 | 0 | 0 |
+| Regression, seven configurations: 85 synthesis, 163 metastable and 22 netlist runs | 2026-12-27 | 270 runs (89044 checks evaluated) | 270 | 0 | 0 |
 | Parameter check (Icarus elaboration, Verilator lint) | 2026-12-24 | 19 legal and 32 illegal configurations | 51 as expected | 0 | 0 |
 | Fault qualification (synthesis, seed 1) | 2026-12-26 | 25 faults | 25 detected | 0 survived | 0 |
 
@@ -899,9 +900,9 @@ Goal (user, 2026-12-23): 95 percent for every total and every module. **Reached*
 
 | Kind | Status | Evidence |
 |---|---|---|
-| Line coverage | **1748 of 1748 lines and 621 of 621 points (100 percent)**, every module 100 percent; left out: 2 excluded points proven unreachable (1747 of 1749 lines and 621 of 623 points with them); 2026-12-26. The report was merged again from the raw data of the run of this date after EXC-009 was renewed, without a new simulation | `coverage_report.md`, `coverage_exclusions.csv` |
-| Toggle coverage | **55182 of 55182 counted points (100 percent)**, every module 100 percent; left out: 3846 constant points and 88 excluded points proven unreachable (55182 of 55270, 99.8 percent, with them); 2026-12-26 | `coverage_report.md`, `coverage_exclusions.csv` |
-| Functional coverage | **360 of 360 bins (100.0 percent)**: COV-001 20, COV-002 24, COV-003 8, COV-004 12 (specification 15.3, all hit); cross bins XCOV-001 128/128, XCOV-002 128/128, XCOV-003 24/24, XCOV-004 16/16; 2026-12-26 | `coverage_report.md`, `tb/tb_cov.svh` |
+| Line coverage | **1761 of 1761 lines and 627 of 627 points (100 percent)**, every module 100 percent; left out: 2 excluded points proven unreachable (627 of 629 points with them); 2026-12-27, new run after the fixes of BUG-013 and BUG-014 | `coverage_report.md`, `coverage_exclusions.csv` |
+| Toggle coverage | **55594 of 55594 counted points (100 percent)**, every module 100 percent; left out: 3846 constant points and 88 excluded points proven unreachable (55594 of 55682, 99.8 percent, with them); 2026-12-27, same run; 20 excluded points are in the changed `m_gpio_top.sv`; the change does not touch their signals, and the run found no wrong exclusion | `coverage_report.md`, `coverage_exclusions.csv` |
+| Functional coverage | **360 of 360 bins (100.0 percent)**: COV-001 20, COV-002 24, COV-003 8, COV-004 12 (specification 15.3, all hit); cross bins XCOV-001 128/128, XCOV-002 128/128, XCOV-003 24/24, XCOV-004 16/16; 2026-12-27 | `coverage_report.md`, `tb/tb_cov.svh` |
 | Assertions | 48 active in every run; all 48 hit over the regression; no assertion fails | `logs/t_*.log` checker tables |
 | Requirement coverage | counted by hand in 2.6: every in-scope requirement has at least one check; REQ-CLK-002 and REQ-PPA-001 out of scope, REQ-CLK-001 by simulation only, REQ-DFT-001 only the reset bypass | section 2.6 |
 
@@ -954,7 +955,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 | G5 | Closed 2026-12-24: t_upset_sweep | two flips at once and the two design properties named in 8.7 remain |
 | G6 | TEST-016 closed 2026-12-24: `scripts/check_params.py`. The check is in the verification wrapper, as REQ-PARAM-003 asks; the RTL alone accepts an illegal parameter without a message, so an SoC that instantiates `m_gpio_top` directly is not warned. The simulation part of TEST-017 is t_clk_ratio. CDC tool, STA and DFT (TEST-017..019) still open | REQ-CLK-002 and REQ-PPA-001 unverified; REQ-CLK-001 by simulation only, without the ratio 15259 (500 MHz with 32.768 kHz); REQ-DFT-001 only for the reset bypass |
 | G7 | Closed 2026-12-24: CFG-MCU32 runs three metastable seeds | CFG-SAFE16, CFG-ALL32, CFG-CAM16, CFG-BASE and CFG-MIN1 run one |
-| G8 | Netlist closed in part 2026-12-24: generic gates, zero delay, 22 runs. Formal property run 2026-12-26 on the lock, wake clear and DMA handshakes: 64 of 64 results as expected (BUG-009 fixed), other functions not covered; no X-propagation tool, no power-aware run | those defect classes undetected |
+| G8 | Netlist closed in part 2026-12-24: generic gates, zero delay, 22 runs. Formal property run 2026-12-27 on the lock, wake clear and DMA handshakes and the level crossing after a reset: 80 of 80 results as expected (BUG-009 to BUG-014 fixed), other functions not covered; no X-propagation tool, no power-aware run | those defect classes undetected |
 | G9 | Figures drawn by a script, not checked in the draw.io editor | layout overlaps possible |
 
 ---

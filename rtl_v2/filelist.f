@@ -2,6 +2,7 @@
 // Top module: m_gpio_top
 // Paths are relative to the folder of this file; run tools from that folder.
 ../../000_Common/rtl_lib/m_vlsit_afifo_cell_sync.sv
+m_gpio_rst_lvl.sv
 m_gpio_aon.sv
 m_gpio_hs.sv
 m_gpio_cap.sv

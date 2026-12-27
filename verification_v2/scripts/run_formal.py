@@ -27,6 +27,9 @@ RUNS = {
     "LTOP": ("gpio_lock_top_formal", "", False),
     "WAKE_S2": ("gpio_wake_formal", "-G P_S=2", True),
     "WAKE_S3": ("gpio_wake_formal", "-G P_S=3", True),
+    "VLD_S2": ("gpio_valid_formal", "-G P_S=2 -G P_D=1", True),
+    "VLD_S3": ("gpio_valid_formal", "-G P_S=3 -G P_D=1", True),
+    "VLD_S2N": ("gpio_valid_formal", "-G P_S=2 -G P_D=0", True),
 }
 RX = re.compile(r"^( *)(as_\w+|am_\w+|c_\w+): (assert|assume|cover) property \(@\(posedge (\w+)\)(.*?)\);[ \t]*$", re.M | re.S)
 

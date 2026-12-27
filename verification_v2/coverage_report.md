@@ -1,8 +1,8 @@
 # GPIO 2.0 coverage report
 
-Written by `scripts/run_cov.py` on 2026-12-26. Do not edit. Method: `dv_spec.md` 6.3; remaining holes and limits: `dv_spec.md` section 11.
+Written by `scripts/run_cov.py` on 2026-12-27. Do not edit. Method: `dv_spec.md` 6.3; remaining holes and limits: `dv_spec.md` section 11.
 
-Runs merged: 85 (synthesis branch, seed 1, 7 configurations). Output mismatches between the simulation and the coverage model: 0. Approved exclusions (`coverage_exclusions.csv`): 88 toggle points (55270 points without them) and 2 line points (623 points without them); bits that Yosys proves constant are not counted.
+Runs merged: 85 (synthesis branch, seed 1, 7 configurations). Output mismatches between the simulation and the coverage model: 0. Approved exclusions (`coverage_exclusions.csv`): 88 toggle points (55682 points without them) and 2 line points (629 points without them); bits that Yosys proves constant are not counted.
 
 Goal: 95 percent for every total and every module. Result: **REACHED**.
 
@@ -10,21 +10,22 @@ Goal: 95 percent for every total and every module. Result: **REACHED**.
 
 | Metric | Hit | % |
 |---|---|---|
-| Lines | 1748 / 1748 | 100.0 |
-| Line points (blocks and branches) | 621 / 621 | 100.0 |
-| Toggle | 55182 / 55182 | 100.0 |
+| Lines | 1761 / 1761 | 100.0 |
+| Line points (blocks and branches) | 627 / 627 | 100.0 |
+| Toggle | 55594 / 55594 | 100.0 |
 | Functional bins | 360 / 360 | 100.0 |
 
 ## Modules
 
 | File | Lines | % | Line points | % | Toggle | % |
 |---|---|---|---|---|---|---|
-| m_gpio_aon.sv | 65 / 65 | 100.0 | 25 / 25 | 100.0 | 2656 / 2656 | 100.0 |
+| m_gpio_aon.sv | 73 / 73 | 100.0 | 28 / 28 | 100.0 | 2858 / 2858 | 100.0 |
 | m_gpio_cap.sv | 70 / 70 | 100.0 | 29 / 29 | 100.0 | 492 / 492 | 100.0 |
 | m_gpio_ctrl.sv | 127 / 127 | 100.0 | 61 / 61 | 100.0 | 15548 / 15548 | 100.0 |
 | m_gpio_hs.sv | 29 / 29 | 100.0 | 18 / 18 | 100.0 | 22 / 22 | 100.0 |
-| m_gpio_pad.sv | 82 / 82 | 100.0 | 43 / 43 | 100.0 | 3486 / 3486 | 100.0 |
-| m_gpio_top.sv | 22 / 22 | 100.0 | 13 / 13 | 100.0 | 10066 / 10066 | 100.0 |
+| m_gpio_pad.sv | 82 / 82 | 100.0 | 43 / 43 | 100.0 | 3680 / 3680 | 100.0 |
+| m_gpio_rst_lvl.sv | 5 / 5 | 100.0 | 3 / 3 | 100.0 | 14 / 14 | 100.0 |
+| m_gpio_top.sv | 22 / 22 | 100.0 | 13 / 13 | 100.0 | 10068 / 10068 | 100.0 |
 | m_vlsit_afifo_cell_sync.sv | - | - | - | - | 16 / 16 | 100.0 |
 | m_vlsit_csr_gpio.sv | 1353 / 1353 | 100.0 | 432 / 432 | 100.0 | 22880 / 22880 | 100.0 |
 | m_vlsit_rst_sync.sv | - | - | - | - | 6 / 6 | 100.0 |

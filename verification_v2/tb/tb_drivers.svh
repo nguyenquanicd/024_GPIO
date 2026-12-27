@@ -16,9 +16,9 @@ task automatic reset_dut(input do_apb, input do_aon);
     #(6.0 * T_AON + 6.0 * T_APB);
     if (do_aon) begin #(0.37 * T_AON); rst_n_aon = 1'b1; end
     if (do_apb) begin #(0.41 * T_APB); rst_n_apb = 1'b1; chg_cyc = cyc; end
-    // first access 4 cycles after release (7.3); AON valid flag about
-    // 4 AON + 3 APB cycles (11.2.2): wait generously, then align to an APB edge
-    #((SYNC + 6) * T_AON + (SYNC + 8) * T_APB);
+    // first access 4 cycles after release (7.3); AON valid flag 3 * SYNC + 5 AON cycles after
+    // the release of the reset pin (DEC-031): wait generously, then align to an APB edge
+    #((3 * SYNC + 7 + msync_extra) * T_AON + (SYNC + 8) * T_APB);
     @(posedge clk_apb);
     tb_ready = 1'b1;
   end

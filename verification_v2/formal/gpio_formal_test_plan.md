@@ -1,8 +1,8 @@
-# Formal test plan: GPIO 2.0, lock, wake clear and DMA handshakes
+# Formal test plan: GPIO 2.0, lock, wake clear, DMA handshakes and level crossing
 
 ## 1. Summary
 
-Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_hs`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-029). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 22 assertions, 28 covers, 2 assumptions, in 5 wrappers and 6 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
+Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-031). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 26 assertions, 30 covers, 4 assumptions, in 6 wrappers and 9 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
 
 Terms: SystemVerilog Assertions (SVA); Register-Transfer Level (RTL); Clock-Domain Crossing (CDC); Always-On domain (AON); Advanced Peripheral Bus (APB); Direct Memory Access (DMA).
 
@@ -22,6 +22,7 @@ CLK-APB and CLK-AON are asynchronous (7.2). Both resets are active low, assert a
 | REQ-IF-002 | 4-phase DMA handshake | 4, 10.1 FSM hs, M04 |
 | REQ-IF-005 | Pin DMA acknowledge belongs to its channel | 4 |
 | REQ-FUNC-019 | One pin edge gives one DMA request | 4, M02 MFN-10 |
+| REQ-RESET-002 | No pin event before the AON input pipeline is valid | 4, 7.2, 7.3, CDC-003, DEC-031 |
 
 ### 2.4 Stated limitations
 Wake settings change only while the wake enable of the pin is 0 (11.2.9): the exact status rule of WCL-006 applies after the settings were stable for 8 AON cycles; the rule that a status bit falls only by a clear applies always.
@@ -45,8 +46,9 @@ Wake settings change only while the wake enable of the pin is 0 (11.2.9): the ex
 | LOCK | 2 pins, lock, safe state, 2 alternate functions, others default | same | one locked and one unlocked pin show the interaction | pins 2 to 31 (same generated logic per pin) |
 | LTOP | 2 pins, lock, safe state, 2 alternate functions, other options off | same | complete path from APB pins to `o_pad_oe` | other options, parity check |
 | WAKE_S2, WAKE_S3 | 2 pins, debounce off, `PARA_SYNC_STAGES` 2 and 3 | both resets asserted in the first step | both legal stage counts | debounce path, pins 2 to 31 |
+| VLD_S2, VLD_S3, VLD_S2N | 1 pin, pad constant 1, `PARA_SYNC_STAGES` 2, 3 and 2; debounce on (presc 0, len 2), VLD_S2N without debounce logic | same as WAKE | with a constant pad every reported edge comes from a reset | other pins (same logic per pin), other debounce settings, a moving pad |
 
-Reset: in HS, DMA, LOCK and LTOP the reset is sampled at the clock edge, so a reset pulse between two edges is not covered; in WAKE every reset and clock edge is a separate step, so it is covered.
+Reset: in HS, DMA, LOCK and LTOP the reset is sampled at the clock edge, so a reset pulse between two edges is not covered; in WAKE and VLD every reset and clock edge is a separate step, so it is covered.
 
 Reference models (all start in the reset state, all driven from ports and other models):
 
@@ -72,7 +74,7 @@ Loaded project (R-048): `run_formal.py load` on 2026-12-25, 6 of 6 runs loaded, 
 | Difference | Reason | Why the behavior is unchanged |
 |---|---|---|
 | define `VLSIT_SYNTHESIS` | synthesizable branch of the synchronizer wrapper | the branch that synthesis uses |
-| WAKE: cells `VLSIT_CELL_SYNC_2FF_RN`, `_3FF_RN` replaced by `sva/fv_sync_cells.sv` | a changed bit may arrive one cycle late | includes the library cell behavior and adds the late sample |
+| WAKE, VLD: cells `VLSIT_CELL_SYNC_2FF_RN`, `_3FF_RN` replaced by `sva/fv_sync_cells.sv` | a changed bit may arrive one cycle late | includes the library cell behavior and adds the late sample |
 | Inputs that the wrappers do not connect | not part of the property | free in every cycle, so nothing is excluded |
 | LTOP: `i_clk_aon` connected to `i_clk_apb` | no AON logic in the property | the AON side cannot reach the lock or the pad enable |
 
@@ -83,6 +85,7 @@ Loaded project (R-048): `run_formal.py load` on 2026-12-25, 6 of 6 runs loaded, 
 | start state | 7.2 | every run begins with the reset | both resets, first step only | system power-on |
 | `am_apb_gap` | 6.3 | a transfer has a setup and an access cycle | `i_reg_wr_en` never in adjacent cycles (WAKE) | `m_vlsit_csr_gpio`, outside this plan |
 | `am_first_access` | 7.2 RST-APB | first access 4 cycles after release, minus the reset synchronizer | `i_reg_wr_en` (WAKE) | integration rule |
+| `am_ratio`, `am_ratio_w` | REQ-CLK-001 | f(CLK-APB) is at least f(CLK-AON) while both run | at most one CLK-AON edge between two CLK-APB edges (VLD); the second one keeps the edge count from wrapping | integration rule |
 
 HS, DMA, LOCK and LTOP have no assumption except the start state.
 
@@ -109,11 +112,15 @@ All: engine `pdr`, unbounded.
 | LTP-002 | REQ-FUNC-020 | none | A violating write is undone in the next cycle | `as_top_undo` | OP-014 | LTOP |
 | WCL-001 | REQ-FUNC-013 | none | Request toggles only for a write, with its mask; mask otherwise stable | `as_wcl_req` | CDC-004 | WAKE_S2, WAKE_S3 |
 | WCL-002 | REQ-FUNC-013 | none | No new clear before the acknowledge returned, once the bound has passed after an AON reset; checked directly after an APB reset | `as_wcl_busy` | DEC-028, DEC-029 | WAKE_S2, WAKE_S3 |
-| WCL-003 | REQ-FUNC-013 | SR-001 | A write after the bound is accepted; after a reset of either domain the AON part is `PARA_SYNC_STAGES` + 4 cycles | `as_wcl_accept` | DEC-028, DEC-029 | WAKE_S2, WAKE_S3 |
+| WCL-003 | REQ-FUNC-013 | SR-001 | A write after the bound is accepted; after a reset of either domain the AON part is `PARA_SYNC_STAGES` + 5 cycles | `as_wcl_accept` | DEC-028, DEC-029 | WAKE_S2, WAKE_S3 |
 | WCL-004 | REQ-FUNC-013 | none | A write after the poll read 0 is accepted | `as_wcl_poll` | 11.2.9 | WAKE_S2, WAKE_S3 |
 | WCL-005 | REQ-FUNC-013 | SR-003 | A clear written after the bound has passed once since the last AON reset is applied within the AON bound | `as_wcl_done` | DEC-028, DEC-029 | WAKE_S2, WAKE_S3 |
-| WCL-006 | REQ-FUNC-013 | none | Status falls only by a clear; a new edge wins; `o_int_wake` is its OR | `as_wcl_sts` | WF-020 | WAKE_S2, WAKE_S3 |
+| WCL-006 | REQ-FUNC-013 | none | Status falls only by a clear and only for pins of a mask of the last 7 AON cycles; with a mask held during the handshake the value is exact and a new edge wins; `o_int_wake` is its OR | `as_wcl_sts` | WF-020 | WAKE_S2, WAKE_S3 |
 | WCL-007 | REQ-FUNC-013 | none | The mask is stable when the AON side uses it | `as_wcl_mask` | CDC-004 | WAKE_S2, WAKE_S3 |
+| WCL-008 | REQ-FUNC-013 | none | The mask of a clear accepted after the bound is the same at the last `PARA_SYNC_STAGES` + 2 AON edges before the acknowledge; it shows that the exact part of WCL-006 applies to every such clear | `as_wcl_held` | CDC-004, DEC-030 | WAKE_S2, WAKE_S3 |
+| VLD-001 | REQ-RESET-002 | none | With a constant pad, no reset of either domain gives a rising or falling pin edge | `as_vld_edge` | CDC-003, DEC-031 | VLD_S2, VLD_S3, VLD_S2N |
+| VLD-001 | REQ-RESET-002 | none | Whenever CLK-APB sees the valid flag, it sees the real pad level | `as_vld_lvl` | CDC-003, DEC-031 | VLD_S2, VLD_S3, VLD_S2N |
+| VLD-001 | REQ-RESET-002 | none | With a constant pad, no reset gives a wake status or a wake request | `as_vld_wake` | DEC-031 | VLD_S2, VLD_S3, VLD_S2N |
 
 Not in this plan, although the specification names a formal check: SVA-002, SVA-004, SVA-005, SVA-006, SVA-007 (REQ-FUNC-003, 016, 023, REQ-IF-006, 007). They keep their simulation evidence. The user asked for the lock, wake-clear and DMA handshakes.
 
@@ -138,6 +145,8 @@ Every assertion PROVEN and every cover COVERED in every run of its configuration
 | Q-001 | Approve this plan, the property code and the Yosys profile | approve, approve with changes, do not approve | "Approve the plan" (user, 2026-12-25) | approved without changes |
 | Q-002 | Approve the property changes of revision 2 (section 12) | approve, approve with changes, do not approve | "Approve the changes" (user, 2026-12-25) | approved without changes |
 | Q-003 | Apply the RTL fix of BUG-009, the property changes of revision 3 (section 12) and the specification update | apply, do not apply | "Approve and apply" (user, 2026-12-26) | approved without changes |
+| Q-004 | Apply the RTL fixes of BUG-010 to BUG-012, the two longer bounds and the property changes of revision 4 (section 12) | approve, do not approve | "yes" (user, 2026-12-26) | approved without changes |
+| Q-005 | Apply the RTL fixes of BUG-013 and BUG-014 with their tests and proofs (revision 5, section 12) | approve, do not approve | "Apply the fixes" (user, 2026-12-27) | approved without changes |
 
 ## 12. Approval record
 
@@ -165,3 +174,20 @@ Revision 3 (2026-12-26): approved by the user (engineer of this repository) on 2
 | WCL-003: after a reset of either domain the AON part of the bound is `PARA_SYNC_STAGES` + 4 cycles | DEC-029 |
 | WCL-004: a poll counts only after `m_settled` | an AON reset that cleared the status was taken as a finished poll |
 | DMA-003 `as_dma_once`, `c_dma_once` added | the fault check of revision 2 showed that no property detects a request that repeats |
+
+Revision 4 (2026-12-26): approved by the user (engineer of this repository) on 2026-12-26 with "yes" to the question whether to apply the three RTL fixes, the two longer timing limits and the formal property change. The user approved the description shown in the chat; this text was written afterwards. SHA-256 of `gpio_wake_formal.sv` (LF line ends): c44b0ed33b6eab1be78af58d7f40b9d4733b374ba031e863ad016976d07cf762. The other property files are unchanged.
+
+| Change | Reason |
+|---|---|
+| WCL-003, WCL-005: AON part of the bound `PARA_SYNC_STAGES` + 3, after a reset `PARA_SYNC_STAGES` + 5 cycles | DEC-030 |
+| WCL-006: a pin may fall only if a mask of the last 7 AON cycles contains it (before: the mask of the last cycle) | the clear uses the synchronized mask, which is older than the mask of the last cycle |
+| WCL-006: the exact value is not checked for a clear that an APB reset interrupted, nor for a mask that changed during the handshake | an interrupted clear may lose pins (7.2). A mask can change during the handshake only for clears without a guarantee, written before the bound after an AON reset; the old form compared such a clear with the mask of the next one |
+| WCL-008 `as_wcl_held`, `c_wcl_held` added | proves that the exact part of WCL-006 covers every clear with a guarantee |
+
+Revision 5 (2026-12-27): approved by the user (engineer of this repository) on 2026-12-27 with "Apply the fixes" to the question whether to apply the fixes of BUG-013 and BUG-014. The new proofs had already run on a separate copy of the design to prepare that question. The user approved the description shown in the chat; this text was written afterwards. SHA-256 (LF line ends): `gpio_valid_formal.sv` 364f570f73cc1803eaa8734062fba39072dccfdead0188f7b149c46ff4a07aff, `gpio_wake_formal.sv` 4a5204aff609bed23dc42b2d6054d67536021b0fe08ab1aafce73df8d6e4d5bb. The other property files are unchanged.
+
+| Change | Reason |
+|---|---|
+| VLD-001, wrapper `gpio_valid_formal`, runs VLD_S2, VLD_S3, VLD_S2N added | no property covered the level crossing after a reset (BUG-013, BUG-014) |
+| `am_ratio`, `am_ratio_w` added for VLD only | REQ-CLK-001: the fix relies on one APB cycle per AON cycle |
+| WAKE wrapper: `m_gpio_rst_lvl` and `i_rst_n_lvl` connected | new module and port of DEC-031; no WAKE property changed |

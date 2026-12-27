@@ -15,7 +15,7 @@ Scope: configuration lock, wake-clear handshake, Direct Memory Access (DMA) requ
 - Owner: spec
 - Suggested specification text: "After a reset of one domain the same bound applies before the first `gpio_wake_clr` write."
 - Interim handling: the bound of WCL-003 restarts at every reset; a write inside it is allowed to be ignored, and WCL-002 and WCL-005 apply only after it.
-- Resolution: RESOLVED 2026-12-26 by DEC-029 (user, "Approve and apply"): after a reset of either domain a write is ignored until `PARA_SYNC_STAGES` + 4 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after the release of the internal resets. The RTL enforces it with the clear ready flag (BUG-009).
+- Resolution: RESOLVED 2026-12-26 by DEC-029 (user, "Approve and apply"): after a reset of either domain a write is ignored until `PARA_SYNC_STAGES` + 4 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after the release of the internal resets. The RTL enforces it with the clear ready flag (BUG-009). DEC-030 (2026-12-26) made the AON part one cycle longer: `PARA_SYNC_STAGES` + 5 AON cycles.
 
 ### SR-002 [Minor] Cycle of the violation flag
 

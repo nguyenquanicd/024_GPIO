@@ -16,7 +16,7 @@ csr_spec: "VLSIT_GPIO_CSR.xlsx"
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional. Every mandatory requirement has a REQ-<AREA>-<NNN> identifier and a verification method.
 >
-> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress); WF-008 redrawn to the RTL timing of the clear handshake. Update 2026-12-26: DEC-029 (clear ready flag of the wake clear handshake after a reset of either domain, BUG-009).
+> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress); WF-008 redrawn to the RTL timing of the clear handshake. Update 2026-12-26: DEC-029 (clear ready flag of the wake clear handshake after a reset of either domain, BUG-009); DEC-030 (own synchronizers for the clear mask, one AON cycle more for a clear and for the clear ready flag, loopback check on the synchronized safe request, levels to CLK-APB directly from a flop; BUG-010 to BUG-012), WF-008 redrawn. Update 2026-12-27: DEC-031 (own delayed reset for the level path of `m_gpio_aon`, so an AON reset alone gives no false pin edge or wake-up; new module `m_gpio_rst_lvl`; pin events start later after an AON reset; BUG-013, BUG-014), WF-018 redrawn.
 
 ## Document map
 
@@ -202,7 +202,7 @@ The applications were proposed with the feature options and selected by the user
 | REQ-CLK-002 | Every crossing between the two clock domains shall use one of the structures of section 7.2. | REF-003 CLK-01 | All | CDC analysis |
 | REQ-CLK-003 | The AON domain shall need no APB clock edge to detect, filter, debounce and report a wake edge. | User 2026-12-22 | PARA_WAKE_EN = 1 | Simulation, CDC analysis |
 | REQ-RESET-001 | Each reset input shall assert asynchronously and release synchronously to its own clock through `m_vlsit_rst_sync`; every register shall take the reset value of the workbook or of section 10. | REF-003 RST-02 | All | Reset test, RDC analysis |
-| REQ-RESET-002 | After reset release, no pin event shall be reported before the AON input pipeline is valid. | Release 1.x | All | Simulation |
+| REQ-RESET-002 | After reset release, no pin event shall be reported before the AON input pipeline is valid. | Release 1.x | All | Simulation, formal |
 | REQ-REG-001 | The register map shall be generated from REF-005 by REF-006 with `gpio_version` at offset 0x0 reading 0x00020000. | R-067 | All | Register test |
 | REQ-REG-002 | `gpio_hwcfg` shall report the elaboration parameters of section 8. | User 2026-12-22 | All | Register test for each configuration |
 | REQ-PPA-001 | The IP shall meet FREQ-001 and FREQ-002 of section 13.1 with the depth targets listed there. | User 2026-12-22 | All | STA |
@@ -231,6 +231,7 @@ The APB domain holds the register block, the pin output logic, interrupt and eve
 |---|---|---|---|---|
 | u_csr (`m_vlsit_csr_gpio`) | APB slave, register storage and decode, write and read events | APB, register fields, sideband events | CLK-APB / RST-APB | All workbook registers |
 | u_aon (`m_gpio_aon`) | Pad synchronizer, glitch filter, debounce, wake-up detector, AON side of the clear handshake | `i_pad_in`, AON settings; filtered levels, `o_int_wake`, wake status | CLK-AON / RST-AON | 4 to 9 flops per pin, prescaler |
+| u_rst_lvl (`m_gpio_rst_lvl`) | Delayed AON reset for the level path of u_aon (DEC-031) | `w_rst_n_aon`, reset pin, scan mode; `w_rst_n_lvl` | CLK-AON / RST-AON | `PARA_SYNC_STAGES` + 1 flops |
 | u_ctrl (`m_gpio_ctrl`) | Readback, event detection, pin and system interrupts, output data and drive, lock, counters, pattern match, event outputs, output DMA and pin DMA | Filtered levels, register fields; pads out, interrupts, events, DMA | CLK-APB / RST-APB | Output, interrupt, counter and lock state |
 | u_cap (`m_gpio_cap`) | Strobe synchronizer, strobe delay, capture FIFO, capture DMA handshake | `i_cap_strb`, capture data, `i_dma_cap_ack`; `o_dma_cap_req`, FIFO status | CLK-APB / RST-APB | FIFO of `PARA_CAP_DEPTH` x `PARA_CAP_W` |
 | `m_gpio_hs` (4 instances) | 4-phase DMA request handshake requester | pending, acknowledge; request, done | CLK-APB / RST-APB | FSM hs |
@@ -242,7 +243,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
 
 ### 5.2 Block diagram
 
-![GPIO top block diagram (m_gpio_top)](figures/gpio_block_diagram.svg)
+![Block diagram of the top module](figures/gpio_block_diagram.svg)
 
 ```json
 {
@@ -305,13 +306,26 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
       "source": "Section 14.2"
     },
     {
+      "key": "RSTL",
+      "label": [
+        "u_rst_lvl",
+        "(m_gpio_rst_lvl)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 0,
+      "row_name": "u_rst_lvl (m_gpio_rst_lvl)",
+      "function": "Delays the synchronized always-on reset for the level path of u_aon, so that the valid flag falls before the levels are cleared; bypassed in scan mode.",
+      "source": "Section 14.2"
+    },
+    {
       "key": "PAR",
       "label": [
         "APB parity",
         "(function)"
       ],
       "width": 140,
-      "row": 0,
+      "row": 1,
       "col": 1,
       "row_name": "APB parity (function)",
       "function": "Checks the APB5 parity of the request, blocks a failing access with an error response and generates the response parity.",
@@ -325,7 +339,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_gpio_aon)"
       ],
       "width": 180,
-      "row": 1,
+      "row": 2,
       "col": 0,
       "row_name": "u_aon (m_gpio_aon)",
       "function": "Always-on input path: pad synchronizer, glitch filter, debounce, wake-up detection and sticky wake status.",
@@ -338,7 +352,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_vlsit_csr_gpio)"
       ],
       "width": 220,
-      "row": 1,
+      "row": 2,
       "col": 1,
       "row_name": "u_csr (m_vlsit_csr_gpio)",
       "function": "Generated APB slave: stores every register field, decodes reads and writes and reports write and read events.",
@@ -351,7 +365,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_vlsit_tie)"
       ],
       "width": 220,
-      "row": 1,
+      "row": 2,
       "col": 2,
       "row_name": "u_dont_touch_tie (m_vlsit_tie)",
       "function": "Library tie cells that drive the version number, the configuration report and the pin capability masks.",
@@ -364,7 +378,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_vlsit_rst_sync)"
       ],
       "width": 220,
-      "row": 2,
+      "row": 3,
       "col": 0,
       "row_name": "u_rst_sync_apb (m_vlsit_rst_sync)",
       "function": "Releases the register-clock reset synchronously to the register clock; bypassed in scan mode.",
@@ -377,7 +391,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_gpio_ctrl)"
       ],
       "width": 180,
-      "row": 2,
+      "row": 3,
       "col": 1,
       "row_name": "u_ctrl (m_gpio_ctrl)",
       "function": "Register-clock pin logic: readback, event detection, interrupts, GPIO pad values with boot load and lock, counters, pattern match, event output and two DMA requesters.",
@@ -390,7 +404,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_gpio_cap)"
       ],
       "width": 180,
-      "row": 2,
+      "row": 3,
       "col": 2,
       "row_name": "u_cap (m_gpio_cap)",
       "function": "Optional parallel capture: strobe synchronizer, strobe delay, capture buffer and capture DMA requester.",
@@ -403,7 +417,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
         "(m_gpio_pad)"
       ],
       "width": 180,
-      "row": 3,
+      "row": 4,
       "col": 2,
       "row_name": "u_pad (m_gpio_pad)",
       "function": "Pad boundary: pad source selection, alternate inputs, safe state, output loopback check and configuration check.",
@@ -414,6 +428,13 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
     {
       "id": "RAON",
       "src": "RSTN",
+      "src_side": "B",
+      "dst": "RSTL",
+      "dst_side": "T"
+    },
+    {
+      "id": "RLVL",
+      "src": "RSTL",
       "src_side": "B",
       "dst": "AON",
       "dst_side": "T"
@@ -735,8 +756,15 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
       "id": "RAON",
       "name": "Synchronized always-on reset",
       "category": "custom",
-      "active": "u_rst_sync_aon, u_rst_sync_hs -> u_aon",
-      "signals": "w_rst_n_aon, w_rst_n_hs"
+      "active": "u_rst_sync_aon, u_rst_sync_hs -> u_rst_lvl, u_aon",
+      "signals": "w_rst_n_aon (to u_rst_lvl and u_aon), w_rst_n_hs (to u_aon)"
+    },
+    {
+      "id": "RLVL",
+      "name": "Delayed reset of the level path",
+      "category": "custom",
+      "active": "u_rst_lvl -> u_aon",
+      "signals": "w_rst_n_lvl"
     },
     {
       "id": "RAPB",
@@ -927,16 +955,16 @@ APB transfers are handled entirely by the generated CSR (REF-006); the cases are
 |---|---|---|---|---|---|
 | CDC-001 | pad → CLK-APB | `i_pad_in` readback | `m_vlsit_afifo_cell_sync` per pin (2 flops) | RST-APB | Single-bit levels; CDC tool |
 | CDC-002 | pad → CLK-AON | `i_pad_in` event path | `m_vlsit_afifo_cell_sync` per pin | RST-AON | Single-bit levels |
-| CDC-003 | CLK-AON → CLK-APB | filtered levels and a valid flag | `m_vlsit_afifo_cell_sync` per bit; event detection waits for the synchronized valid flag | RST-APB | Independent single-bit levels, each held at least 2 AON cycles (REQ-CLK-001) |
-| CDC-004 | CLK-APB → CLK-AON | wake clear mask with toggle request; toggle acknowledge and clear ready flag back | Bundled data held stable until the synchronized acknowledge toggle returns; a clear write before that is ignored (DEC-028); no clear is accepted until the synchronized clear ready flag is 1 (DEC-029) | RST-APB clears the request, RST-AON the acknowledge; either one clears the clear ready flag | Data stable 3 AON cycles before use; CDC tool |
+| CDC-003 | CLK-AON → CLK-APB | filtered levels and a valid flag | `m_vlsit_afifo_cell_sync` per bit; event detection waits for the synchronized valid flag | RST-APB | Independent single-bit levels, each held at least 2 AON cycles (REQ-CLK-001); each one comes directly from a flop (DEC-030). The valid flag and the levels never change in the same AON cycle around a reset: the flag falls at least one AON cycle before the levels and rises 2 AON cycles after them, so one synchronizer that is a cycle late does no harm (DEC-031) |
+| CDC-004 | CLK-APB → CLK-AON | wake clear mask with toggle request; toggle acknowledge and clear ready flag back | Every mask bit and the toggle have their own `m_vlsit_afifo_cell_sync`; the mask is held stable until the synchronized acknowledge toggle returns and is used one AON cycle after the synchronized toggle changes, so a mask bit that arrives one cycle late is still in time (DEC-030); a clear write before that is ignored (DEC-028); no clear is accepted until the synchronized clear ready flag is 1 (DEC-029) | RST-APB clears the request, RST-AON the acknowledge; either one clears the clear ready flag | Mask held at `PARA_SYNC_STAGES` + 2 AON edges up to its use, formal WCL-008; CDC tool |
 | CDC-005 | CLK-APB → CLK-AON | debounce and wake settings (`gpio_dbnc_*`, `gpio_wake_en`, `_fall`, `_both`) | `m_vlsit_afifo_cell_sync` per bit; quasi-static | RST-AON | Software changes them only while the feature is disabled (11.2); waived as static in CDC |
 | CDC-006 | CLK-AON → CLK-APB | wake status bits | `m_vlsit_afifo_cell_sync` per bit | RST-APB | Sticky single-bit levels |
 | CDC-007 | async → CLK-APB | `i_cap_strb` | `m_vlsit_afifo_cell_sync` | RST-APB | Single bit |
-| CDC-008 | async → CLK-APB | `i_safe_req` status | `m_vlsit_afifo_cell_sync` (PARA_SYNC_STAGES flops) | RST-APB | Single-bit level; the override path itself is combinational and not a crossing |
+| CDC-008 | async → CLK-APB | `i_safe_req` status | `m_vlsit_afifo_cell_sync` (PARA_SYNC_STAGES flops) | RST-APB | Single-bit level; the override path itself is combinational and not a crossing. The loopback check uses this synchronized copy, not the pads (DEC-030) |
 | CDC-009 | pad → CLK-APB | `i_pad_in` loopback compare | Shares the CDC-001 synchronizer output | RST-APB | Single-bit levels |
 | FT-001 | peripheral → pad (feedthrough) | `i_altK_out`, `i_altK_oe` to `o_pad_*`; `i_pad_in` to `o_altK_in` | Combinational mux, selection from a CLK-APB register (static while the peripheral runs) | none | Constrained by the SoC as a feedthrough (EXC-005); the selection is a quasi-static crossing |
 
-RDC: `i_safe_req` comes from the SoC fault logic, which may be in another reset domain; it acts on the pads only through `gpio_safe_en`, which is 0 while RST-APB is asserted, and its synchronized copy is reset by RST-APB. The two resets are independent. An AON reset alone clears the AON valid flag; CDC-003 then holds the APB-side levels, so no event is created (REQ-RESET-002). An APB reset alone restarts the APB side, which waits for the synchronized valid flag before detecting events. A reset of one domain alone during a wake clear returns only one of the two handshake toggles to 0, so their comparison does not show whether a request is still on its way. The clear ready flag in CLK-AON covers this time: `u_rst_sync_hs` clears it asynchronously on a reset of either domain and releases it synchronously to CLK-AON, the flag returns 3 AON cycles after that release, and the APB side accepts no clear until it sees the flag through a synchronizer (DEC-029). An APB reset during a clear may start one more pass of the handshake with the mask 0, which clears nothing.
+RDC: `i_safe_req` comes from the SoC fault logic, which may be in another reset domain; it acts on the pads only through `gpio_safe_en`, which is 0 while RST-APB is asserted, and its synchronized copy is reset by RST-APB. The two resets are independent. An AON reset alone clears the AON valid flag at once. The levels are cleared `PARA_SYNC_STAGES` AON edges later by their own reset (`u_rst_lvl`), when CLK-APB has at least one more cycle to see the flag at 0, so the cleared levels create no pin edge and no wake edge (REQ-RESET-002, DEC-031). This path from the reset to the levels is synchronous to CLK-AON at both edges. An APB reset alone restarts the APB side, which waits for the synchronized valid flag before detecting events. A reset of one domain alone during a wake clear returns only one of the two handshake toggles to 0, so their comparison does not show whether a request is still on its way. The clear ready flag in CLK-AON covers this time: `u_rst_sync_hs` clears it asynchronously on a reset of either domain and releases it synchronously to CLK-AON, the flag returns 4 AON cycles after that release, and the APB side accepts no clear until it sees the flag through a synchronizer (DEC-029). An APB reset during a clear may start one more pass of the handshake with the mask 0, which clears nothing. The reset may change the mask at any time, also next to an edge of CLK-AON; the synchronizers of the mask bits take this change (DEC-030). A clear that an APB reset interrupts may then act on some of its pins only, but never on another pin.
 
 ### 7.3 Reset domains and sequencing
 
@@ -945,11 +973,11 @@ RDC: `i_safe_req` comes from the SoC fault logic, which may be in another reset 
 | RST-APB | i_rst_n_apb | Active low | Async assertion, release synchronized by `m_vlsit_rst_sync` | CSR, u_ctrl, u_cap, handshakes | Any time; first APB access 4 cycles after release | Workbook values; section 10 for design state |
 | RST-AON | i_rst_n_aon | Active low | Async assertion, release synchronized by `m_vlsit_rst_sync` | u_aon | Any time | Filter and debounce state 0, valid flag 0, wake status 0 |
 
-`i_dft_scan_mode` = 1 routes the reset inputs around the synchronizers (REF-003 RST-04). After reset release the AON valid flag sets after three AON cycles and one stable sample; pin events are detected only afterwards (REQ-RESET-002).
+`i_dft_scan_mode` = 1 routes the reset inputs around the synchronizers (REF-003 RST-04). After the release of `i_rst_n_aon` the levels hold the pad values after 3 x `PARA_SYNC_STAGES` + 3 AON cycles and the AON valid flag rises 2 cycles later (11 AON cycles with 2 stages, 14 with 3); pin events are detected `PARA_SYNC_STAGES` + 2 APB cycles after that (REQ-RESET-002, DEC-031, WF-018). Until the levels are initialized, a pin with debounce on follows the filtered level without the debounce time.
 
 ### 7.4 Power intent (if applicable)
 
-The IP has no internal power switch. The SoC may place `m_gpio_aon` in an always-on power domain and the rest in a switchable domain; the boundary signals are then `w_lvl_aon` and the wake status (AON to APB, need isolation to 0) and the CDC-004/CDC-005 signals (APB to AON, need isolation to their reset value). UPF ownership: SoC (DEP-004).
+The IP has no internal power switch. The SoC may place `m_gpio_aon` and `m_gpio_rst_lvl` in an always-on power domain and the rest in a switchable domain; the boundary signals are then `w_lvl_aon` and the wake status (AON to APB, need isolation to 0) and the CDC-004/CDC-005 signals (APB to AON, need isolation to their reset value). UPF ownership: SoC (DEP-004).
 
 ## 8. Parameters and elaboration configurations
 
@@ -1360,7 +1388,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-008 Wake-up with i_clk_apb stopped, then status clear](figures/gpio_wf08_wake.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_aon","wave":"p..................."},{"name":"i_clk_apb","wave":"l.......p..........."},{"name":"i_pad_in[0]","wave":"0.1................."},{"name":"w_lvl_aon[0]","wave":"0....1.............."},["AON",{"name":"reg_wake_sts[0]","wave":"0.....1..........0.."},{"name":"o_int_wake","wave":"0.....1..........0.."},{"name":"reg_ack_tgl","wave":"0................1.."}],["APB",{"name":"gpio_wake_sts.pin[0]","wave":"0........1.........0"},{"name":"i_apb_psel (wake_clr)","wave":"0..........1..0....."},{"name":"o_apb_pready","wave":"0............10....."},{"name":"reg_req_tgl","wave":"0.............1....."}]],"head":{"text":"WF-008 Wake-up with i_clk_apb stopped, then status clear"},"foot":{"text":"Drawn with equal, aligned clock periods; status and acknowledge toggle change at the same AON edge"},"config":{"hscale":1}}
+{"signal":[{"name":"i_clk_aon","wave":"p...................."},{"name":"i_clk_apb","wave":"l.......p............"},{"name":"i_pad_in[0]","wave":"0.1.................."},{"name":"w_lvl_aon[0]","wave":"0....1..............."},["AON",{"name":"reg_wake_sts[0]","wave":"0.....1...........0.."},{"name":"o_int_wake","wave":"0.....1...........0.."},{"name":"reg_ack_tgl","wave":"0.................1.."}],["APB",{"name":"gpio_wake_sts.pin[0]","wave":"0........1..........0"},{"name":"i_apb_psel (wake_clr)","wave":"0..........1..0......"},{"name":"o_apb_pready","wave":"0............10......"},{"name":"reg_req_tgl","wave":"0.............1......"}]],"head":{"text":"WF-008 Wake-up with i_clk_apb stopped, then status clear"},"foot":{"text":"Drawn with equal, aligned clock periods; status and acknowledge toggle change at the same AON edge"},"config":{"hscale":1}}
 ```
 
 *Figure 10-10. WF-008 Wake-up with i_clk_apb stopped, then status clear (source: `figures/gpio_wf08_wake.json`).*
@@ -1440,7 +1468,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 ![WF-018 Reset release with a pad already high](figures/gpio_wf18_reset.svg)
 
 ```wavedrom
-{"signal":[{"name":"i_clk_apb","wave":"p..........."},{"name":"i_rst_n_aon","wave":"0.1........."},{"name":"i_rst_n_apb","wave":"0.1........."},{"name":"i_pad_in[0]","wave":"1..........."},{"name":"w_lvl_aon[0]","wave":"0......1...."},{"name":"reg_aon_vld","wave":"0......1...."},{"name":"w_lvl_apb[0]","wave":"0........1.."},{"name":"w_vld_apb","wave":"0........1.."},{"name":"gpio_irq_raw.p0","wave":"0..........."}],"head":{"text":"WF-018 Reset release with a pad already high"},"foot":{"text":"The first valid level loads the delayed copy without an event; clocks drawn at the same rate"},"config":{"hscale":2}}
+{"signal":[{"name":"i_clk_aon","wave":"p................."},{"name":"i_clk_apb","wave":"p................."},{"name":"i_rst_n_aon","wave":"01................"},{"name":"i_rst_n_apb","wave":"01................"},{"name":"w_rst_n_aon","wave":"0..1.............."},{"name":"w_rst_n_lvl","wave":"0.....1..........."},{"name":"i_pad_in[0]","wave":"1................."},{"name":"w_lvl_aon[0]","wave":"0.........1......."},{"name":"w_vld_aon","wave":"0...........1....."},{"name":"w_lvl_apb[0]","wave":"0...........1....."},{"name":"w_vld_apb","wave":"0.............1..."},{"name":"gpio_irq_raw.p0","wave":"0................."}],"head":{"text":"WF-018 Reset release with a pad already high"},"foot":{"text":"The levels are valid 2 AON cycles before the valid flag; 2-stage synchronizers, clocks drawn at the same rate"},"config":{"hscale":2}}
 ```
 
 *Figure 10-20. WF-018 Reset release with a pad already high (source: `figures/gpio_wf18_reset.json`).*
@@ -1801,7 +1829,7 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 
 **Scope and prerequisites:** all configurations; both clocks running; resets released.
 
-**Limitations:** the first 4 APB cycles after reset release are not accessed; pin events are reported only after the AON valid flag (about 4 AON + 3 APB cycles).
+**Limitations:** the first 4 APB cycles after reset release are not accessed; pin events are reported only after the AON valid flag: 3 x `PARA_SYNC_STAGES` + 5 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after the release of `i_rst_n_aon` (11 AON + 4 APB with 2 stages). A pad change before that gives no event (DEC-031).
 
 | No. | Step | Option (M/O) | Interface | CSR | Description |
 |---|---|---|---|---|---|
@@ -1903,7 +1931,7 @@ Software writes full 32-bit words only (11.4). Register and field names are thos
 
 **Scope and prerequisites:** `gpio_hwcfg.wake_en` = 1; AON clock running in sleep.
 
-**Limitations:** wake settings are changed only while `gpio_wake_en` of the pin is 0; write all pins to clear in one `gpio_wake_clr` write and wait for `gpio_wake_sts` to clear before the next one. A clear write while the previous one is in progress is ignored: its pins keep their status, `o_int_wake` stays high, and no error or status bit reports it (DEC-028). A clear is in progress for at most `PARA_SYNC_STAGES` + 2 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after its write; use this time instead of the poll when the pins may already read 0, because the poll then ends at once. After a reset of either domain, also of one alone, a clear write is ignored in the same way until `PARA_SYNC_STAGES` + 4 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles have passed after the release of the internal resets, which follows the release of the reset pin by up to `PARA_SYNC_STAGES` cycles of its clock (DEC-029). A pin that gets a new wake edge during the clear keeps its status (WF-020); repeat the clear for it after the same time.
+**Limitations:** wake settings are changed only while `gpio_wake_en` of the pin is 0; write all pins to clear in one `gpio_wake_clr` write and wait for `gpio_wake_sts` to clear before the next one. A clear write while the previous one is in progress is ignored: its pins keep their status, `o_int_wake` stays high, and no error or status bit reports it (DEC-028). A clear is in progress for at most `PARA_SYNC_STAGES` + 3 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after its write; use this time instead of the poll when the pins may already read 0, because the poll then ends at once. After a reset of either domain, also of one alone, a clear write is ignored in the same way until `PARA_SYNC_STAGES` + 5 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles have passed after the release of the internal resets, which follows the release of the reset pin by up to `PARA_SYNC_STAGES` cycles of its clock (DEC-029). A pin that gets a new wake edge during the clear keeps its status (WF-020); repeat the clear for it after the same time.
 
 | No. | Step | Option (M/O) | Interface | CSR | Description |
 |---|---|---|---|---|---|
@@ -2163,11 +2191,12 @@ The VLSIT RTL Design Rules v2 (REF-003) are the mandatory RTL coding authority; 
 | m_gpio_cap | Capture strobe, delay, FIFO | m_gpio_top / u_cap (generated when PARA_CAP_EN = 1) | CLK-APB | strobe, capture CSR fields, DMA | new | [M03](modules/M03_m_gpio_cap.md) |
 | m_gpio_hs | 4-phase DMA requester (FSM hs) | u_cap / u_hs; u_ctrl / u_hs_out, u_hs_pin_0, u_hs_pin_1 | CLK-APB | pending, request, acknowledge | new | [M04](modules/M04_m_gpio_hs.md) |
 | m_gpio_pad | Pad source selection, alternate inputs, safe state, loopback check, configuration check | m_gpio_top / u_pad | CLK-APB, clockless safe path | GPIO pad values, alternate pins, safe request, fields, pads | new | [M05](modules/M05_m_gpio_pad.md) |
+| m_gpio_rst_lvl | Delayed AON reset of the level path (DEC-031) | m_gpio_top / u_rst_lvl | CLK-AON | AON reset, reset pin, scan mode; level path reset | new | [M06](modules/M06_m_gpio_rst_lvl.md) |
 | m_vlsit_afifo_cell_sync | 1-bit synchronizer cell of the 000_Common library (types DFF2, SYNC2, SYNC3; `VLSIT_SYNTHESIS` branch and metastability model), one instance per bit in a generate loop; PARA_SYNC_STAGES 2 or 3 selects SYNC2 or SYNC3 | several | destination clock | 1 bit | reused | 000_Common `rtl_lib` (DEP-002, DEC-014) |
 | m_vlsit_rst_sync | Reset synchronizer | m_gpio_top / u_rst_sync_apb, u_rst_sync_aon, u_rst_sync_hs (clear ready flag, asserted by either reset) | per domain | reset | reused | SoC library documentation (DEP-002) |
 | m_vlsit_tie | Tie cells | m_gpio_top / u_dont_touch_tie_* | none | constants | reused | SoC library documentation (DEP-002) |
 
-Why each separate module: `m_vlsit_csr_gpio` is generated; `m_gpio_aon` is the only AON-domain logic and may sit in an always-on power domain; `m_gpio_ctrl` holds all APB-domain pin logic (estimated above 200 lines, ten function blocks); `m_gpio_cap` is optional and parameterized by three parameters (estimated about 180 lines, kept separate because it is absent in most configurations and owns its own FIFO); `m_gpio_hs` is shared by four instances in two modules; `m_gpio_pad` holds the pad-boundary logic added with FEAT-017 to FEAT-023 (estimated about 300 lines, six function blocks) because `m_gpio_ctrl` already has ten function blocks and the pad boundary carries the combinational feedthrough paths that the SoC constrains separately (DEC-009). The APB parity check (about 120 lines) is a function block of `m_gpio_top`, where the APB ports are. The library wrappers are technology boundaries.
+Why each separate module: `m_vlsit_csr_gpio` is generated; `m_gpio_aon` holds the AON-domain function and, with its reset delay `m_gpio_rst_lvl`, may sit in an always-on power domain; `m_gpio_ctrl` holds all APB-domain pin logic (estimated above 200 lines, ten function blocks); `m_gpio_cap` is optional and parameterized by three parameters (estimated about 180 lines, kept separate because it is absent in most configurations and owns its own FIFO); `m_gpio_hs` is shared by four instances in two modules; `m_gpio_rst_lvl` holds the reset delay and its scan bypass, because the top holds connections and instances only and `m_gpio_aon` uses its resets without producing them (DEC-031); `m_gpio_pad` holds the pad-boundary logic added with FEAT-017 to FEAT-023 (estimated about 300 lines, six function blocks) because `m_gpio_ctrl` already has ten function blocks and the pad boundary carries the combinational feedthrough paths that the SoC constrains separately (DEC-009). The APB parity check (about 120 lines) is a function block of `m_gpio_top`, where the APB ports are. The library wrappers are technology boundaries.
 
 ### 14.3 Synthesis assumptions
 
@@ -2204,7 +2233,7 @@ Block-level simulation of `m_gpio_top` in the five configurations with an APB bu
 | TEST-012 | REQ-FUNC-018, REQ-IF-004 | Free and triggered output DMA; missed trigger | masked updates; flag | Directed | CFG-FULL |
 | TEST-013 | REQ-FUNC-019, REQ-IF-005 | Pin DMA edges with slow acknowledge | requests; miss flags | Directed | CFG-FULL, CFG-CAM16 |
 | TEST-014 | REQ-FUNC-020 | Lock sequence, violation, wrong order | lock state; restore; flag | Directed | CFG-FULL |
-| TEST-015 | REQ-RESET-001, REQ-RESET-002 | Reset with pads high; AON-only and APB-only resets | no event before valid; reset values | Directed | all |
+| TEST-015 | REQ-RESET-001, REQ-RESET-002 | Reset with pads high; AON-only and APB-only resets | no event and no wake status before valid, also with debounce on and with AON-only resets next to an APB clock edge; reset values | Directed | all |
 | TEST-016 | REQ-PARAM-001, REQ-PARAM-002, REQ-PARAM-003 | Elaborate all configurations and illegal ones | ports, tie-offs, elaboration stop | Elaboration and smoke | all |
 | TEST-017 | REQ-CLK-001, REQ-CLK-002 | Clock ratio sweep; CDC tool run | no lost level; clean CDC | Simulation, CDC | CFG-FULL |
 | TEST-018 | REQ-PPA-001 | Synthesis and STA at 500 MHz / 100 MHz | timing met | STA | CFG-FULL, CFG-MCU32 |
@@ -2283,7 +2312,7 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 |---|---|---|---|---|---|---|---|
 | EXC-001 | set_clock_groups -asynchronous | CLK-APB | - | CLK-AON | no timing between the groups | all | Crossings use CDC-001 to CDC-007 |
 | EXC-002 | set_max_delay -datapath_only | `i_pad_in`, `i_cap_strb` | - | first synchronizer flops | one destination period | all | Bounds skew between bits of asynchronous inputs |
-| EXC-003 | set_max_delay -datapath_only | CDC-004 bundled data flops | - | AON capture flops | one CLK-AON period | all | Data must arrive before the synchronized toggle |
+| EXC-003 | set_max_delay -datapath_only | CDC-004 mask flops | - | first flops of the mask synchronizers | one CLK-AON period | all | A mask bit must arrive at most one cycle after the request toggle |
 | EXC-004 | set_max_delay (combinational) | `i_safe_req` | u_pad override | `o_pad_out`, `o_pad_oe` | SoC budget, for example 2 ns | all | Clockless safe path (REQ-FUNC-023) |
 | EXC-005 | set_max_delay (feedthrough) | `i_altK_out`, `i_altK_oe`, `i_pad_in` | u_pad mux | `o_pad_*`, `o_altK_in` | budget of the peripheral clock domain, set by the SoC | all | Alternate-function feedthrough (FT-001) |
 
@@ -2292,7 +2321,7 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | Topic | Requirement / assumption |
 |---|---|
 | Hard/memory macros and views | none |
-| Floorplan, placement region, pin placement | Place `m_gpio_aon` in the always-on region when the SoC uses one |
+| Floorplan, placement region, pin placement | Place `m_gpio_aon` and `m_gpio_rst_lvl` in the always-on region when the SoC uses one |
 | Utilization/congestion target | SoC default |
 | Power intent, clock/reset trees | 2 clock trees, 2 reset trees |
 | High-fanout controls, physical-only cells | `i_dft_scan_mode` |
@@ -2359,7 +2388,7 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | REQ-CLK-002 | all | TEST-017 | CDC analysis | CFG-FULL |
 | REQ-CLK-003 | m_gpio_aon | TEST-008 | Simulation | CFG-FULL |
 | REQ-RESET-001 | m_gpio_top | TEST-015 | Simulation, RDC | all |
-| REQ-RESET-002 | m_gpio_aon, m_gpio_ctrl | TEST-015 | Simulation | all |
+| REQ-RESET-002 | m_gpio_aon, m_gpio_ctrl, m_gpio_rst_lvl | TEST-015 | Simulation, formal | all |
 | REQ-REG-001 | m_vlsit_csr_gpio | TEST-001 | Simulation | all |
 | REQ-REG-002 | m_gpio_top | TEST-001 | Simulation | all |
 | REQ-PPA-001 | all | TEST-018 | STA | CFG-FULL |
@@ -2406,8 +2435,10 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | DEC-025 | Decision | `o_evt_pin` gives one pulse when a level trigger becomes active, while the raw bit is still set in every cycle of the active level | REQ-FUNC-014, 11.2.14, WF-005 | Confirmed by the designer (user) 2026-12-23: BUG-003, answer fix RTL |
 | DEC-026 | Decision | An injection through `gpio_sinj` sets only the `gpio_sraw` bits of present options; `m_gpio_ctrl` gets the parameters `PARA_OCHK_EN`, `PARA_APB_PAR_EN` and `PARA_CFG_CHK_EN` for this mask | REQ-PARAM-002, REQ-FUNC-010, M02 | Confirmed by the designer (user) 2026-12-23: BUG-005, answer fix RTL |
 | DEC-027 | Decision | A valid key write to `gpio_lock_key` while FSM lock is armed keeps it armed, so a `gpio_lock_set` write directly after any valid key write locks its pins | REQ-FUNC-020, 10.1 FSM lock, M02 | Confirmed by the designer (user) 2026-12-23: BUG-007, answer keep the RTL and update the specification |
-| DEC-028 | Decision | A `gpio_wake_clr` write while the previous clear is in progress is ignored, without an error or a status bit; software writes all pins at once and waits for the clear, at most `PARA_SYNC_STAGES` + 2 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles | REQ-FUNC-013, CDC-004, 11.2.9, M02 Wake clear | Confirmed by the designer (user) 2026-12-25: BUG-008, answer update the specification; RTL unchanged |
-| DEC-029 | Decision | After a reset of either domain the APB side accepts no `gpio_wake_clr` write until the clear ready flag of `m_gpio_aon` is 1. A reset of either domain clears the flag through `u_rst_sync_hs`; it returns 3 AON cycles after the synchronous release, when no old request is left in the synchronizers. The first write is accepted at most `PARA_SYNC_STAGES` + 4 AON cycles plus `PARA_SYNC_STAGES` + 2 APB cycles after the release of the internal resets; an earlier write is ignored, without an error or a status bit | REQ-FUNC-013, CDC-004, 7.2, 11.2.9, M01 Clear handshake, M02 Wake clear | Confirmed by the designer (user) 2026-12-26: BUG-009, answer fix RTL |
+| DEC-028 | Decision | A `gpio_wake_clr` write while the previous clear is in progress is ignored, without an error or a status bit; software writes all pins at once and waits for the clear, at most `PARA_SYNC_STAGES` + 3 AON cycles (2 before DEC-030) plus `PARA_SYNC_STAGES` + 2 APB cycles | REQ-FUNC-013, CDC-004, 11.2.9, M02 Wake clear | Confirmed by the designer (user) 2026-12-25: BUG-008, answer update the specification; RTL unchanged |
+| DEC-029 | Decision | After a reset of either domain the APB side accepts no `gpio_wake_clr` write until the clear ready flag of `m_gpio_aon` is 1. A reset of either domain clears the flag through `u_rst_sync_hs`; it returns 4 AON cycles (3 before DEC-030) after the synchronous release, when no old request is left in the synchronizers. The first write is accepted at most `PARA_SYNC_STAGES` + 5 AON cycles (4 before DEC-030) plus `PARA_SYNC_STAGES` + 2 APB cycles after the release of the internal resets; an earlier write is ignored, without an error or a status bit | REQ-FUNC-013, CDC-004, 7.2, 11.2.9, M01 Clear handshake, M02 Wake clear | Confirmed by the designer (user) 2026-12-26: BUG-009, answer fix RTL |
+| DEC-030 | Decision | (1) Each bit of the wake clear mask has its own synchronizer in CLK-AON and the clear acts one AON cycle later, because an APB reset can change the mask next to an AON clock edge; the bounds of DEC-028 and DEC-029 grow by one AON cycle. (2) The loopback check compares the pad with a driven value built from CLK-APB flops only, with the synchronized safe request; the clockless pad path is unchanged. (3) The levels to CLK-APB come directly from a flop: the accepted-level flop equals the filtered level while debounce is off, without extra latency. Cost: `PARA_SYNC_STAGES` flops per pin plus 2 | CDC-003, CDC-004, CDC-008, 7.2, 11.2.9, EXC-003, M01, M05 | Confirmed by the designer (user) 2026-12-26: BUG-010 to BUG-012, answer fix RTL |
+| DEC-031 | Decision | The level path of `m_gpio_aon` (pad synchronizers, debounce-setting synchronizers, glitch filter, prescaler, debounce) has its own reset: the AON reset delayed in CLK-AON by one flop and a synchronizer (`m_gpio_rst_lvl`). The valid flag keeps the AON reset, so it falls before the levels are cleared and rises 2 AON cycles after they hold the pad values; until then the debounced level tracks the filtered level. Pin events start 3 x `PARA_SYNC_STAGES` + 5 AON cycles after the release of `i_rst_n_aon` (about 4 before); the pin event latency of PERF-001 is unchanged. The flop `reg_rst_seen` is cleared only by the reset, as intended (rule R-100). Not chosen: one more flop per pin in CLK-APB, which breaks PERF-001 | REQ-RESET-002, CDC-003, 7.2, 7.3, 11.2.2, WF-018, M01, M06 | Confirmed by the designer (user) 2026-12-27: BUG-013 and BUG-014, answer apply the fixes |
 | OPEN-004 | Open item | The logic-depth estimate of `vlsit_logic_depth.py` for CLK-APB was 40 generic gate levels (target 30): the generic area-oriented gate mapping turned the 32-bit `+ 1` of the edge counter into a ripple chain | 13.2 DP-002 | Closed 2026-12-23 by DEC-021: 25 levels on CLK-APB and CLK-AON |
 | OPEN-001 | Open item | APB statements are not checked against the converted IHI 0024 (file not present; R-006) | Section 6.3, 11.4 | Supply the standard Markdown or accept the generator reference |
 | OPEN-002 | Open item | Waveform plan (10.3), module list for module specifications (14.2), block diagram, FSM figures and 11.2 flowchart wait for the user's confirmation (R-024, R-082) | Figures and module files | Closed 2026-12-23: plan WF-001 to WF-022 and the 4-module hierarchy confirmed by the user; all figures and module files written |

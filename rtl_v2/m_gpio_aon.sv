@@ -8,7 +8,11 @@
  *                filter with a valid flag, optional debounce (pins of PARA_DBNC_PINS) and
  *                optional wake-up detector with sticky status and a toggle-handshake clear.
  *                Runs on CLK-AON; the settings from CLK-APB are quasi-static (CDC-005) and the
- *                clear mask is bundled data qualified by the synchronized toggle (CDC-004).
+ *                clear mask has one synchronizer per bit and is used one cycle after the
+ *                synchronized request toggle changes (CDC-004). The level path (pad and debounce
+ *                setting synchronizers, filter, debounce) has its own reset i_rst_n_lvl, which
+ *                falls at least one AON cycle after i_rst_n_aon, so the valid flag always falls
+ *                before the levels and rises after them (DEC-031).
  */
 `timescale 1ns/1ps
 
@@ -36,7 +40,8 @@ module m_gpio_aon #(
   localparam logic [31:0] LPARA_SYNC_TYPE = (PARA_SYNC_STAGES == 32'd3) ? 32'd3 : 32'd2,
   localparam logic [31:0] LPARA_PRESC_W = 20,
   localparam logic [31:0] LPARA_LEN_W = 4,
-  localparam logic [31:0] LPARA_CFG_W = 4 * PARA_PIN_NUM + LPARA_PRESC_W + LPARA_LEN_W + 1,
+  localparam logic [31:0] LPARA_DB_W = PARA_PIN_NUM + LPARA_PRESC_W + LPARA_LEN_W,
+  localparam logic [31:0] LPARA_CFG_W = LPARA_DB_W + 3 * PARA_PIN_NUM + 1,
   localparam logic [31:0] LPARA_PIN_MASK = (PARA_PIN_NUM >= 32'd32) ? 32'hFFFF_FFFF
                                          : ((32'd1 << PARA_PIN_NUM) - 32'd1),
   localparam logic [31:0] LPARA_DBNC_PINS = PARA_DBNC_PINS & LPARA_PIN_MASK,
@@ -45,6 +50,9 @@ module m_gpio_aon #(
   // Clock and reset
   input  wire                     i_clk_aon,
   input  wire                     i_rst_n_aon,
+
+  // Level path reset: i_rst_n_aon delayed in CLK-AON, both edges synchronous to i_clk_aon
+  input  wire                     i_rst_n_lvl,
 
   // Pad inputs
   input  wire  [PARA_PIN_NUM-1:0] i_pad_in,
@@ -85,9 +93,12 @@ module m_gpio_aon #(
   logic [PARA_PIN_NUM-1:0] w_wake_both_s;
   logic                    w_clr_req_s;
   logic [PARA_PIN_NUM-1:0] reg_pad_d;
+  logic [PARA_PIN_NUM-1:0] w_lvl_flt_nxt;
   logic [PARA_PIN_NUM-1:0] reg_lvl_flt;
-  logic                    reg_vld;
+  logic                    reg_lvl_init;
   logic [2:0]              reg_vld_cnt;
+  logic                    reg_init_d;
+  logic                    reg_vld;
   logic [PARA_PIN_NUM-1:0] w_lvl_out;
 
   // Setting bundle: all CLK-APB settings and the clear request toggle cross with one
@@ -109,33 +120,51 @@ module m_gpio_aon #(
 
   // Glitch filter: loads a new level only when two consecutive synchronized samples agree, so a
   // pulse shorter than two AON cycles is ignored (MFN-02).
-  always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_glitch
-    if (!i_rst_n_aon) begin
+  assign w_lvl_flt_nxt = ((w_pad_sync ~^ reg_pad_d) & w_pad_sync)
+                       | ((w_pad_sync ^ reg_pad_d) & reg_lvl_flt);
+
+  // Previous synchronized sample and the filtered level.
+  always_ff @(posedge i_clk_aon, negedge i_rst_n_lvl) begin : p_ff_glitch
+    if (!i_rst_n_lvl) begin
       reg_pad_d   <= '0;
       reg_lvl_flt <= '0;
     end
     else begin
       reg_pad_d   <= w_pad_sync;
-      reg_lvl_flt <= ((w_pad_sync ~^ reg_pad_d) & w_pad_sync)
-                   | ((w_pad_sync ^ reg_pad_d) & reg_lvl_flt);
+      reg_lvl_flt <= w_lvl_flt_nxt;
     end
   end
 
-  // Valid flag: counts PARA_SYNC_STAGES + 1 cycles after reset so that the synchronizers hold the
-  // real pad level, then rises with the first filtered load and stays set (MFN-06,
-  // REQ-RESET-002): about 4 AON cycles with 2 stages and 5 with 3.
-  always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_vld
-    if (!i_rst_n_aon) begin
-      reg_vld_cnt <= '0;
-      reg_vld     <= 1'b0;
+  // Level path initialized: counts PARA_SYNC_STAGES + 1 cycles after the level path reset so that
+  // the synchronizers hold the real pad level, then rises with the first filtered load.
+  always_ff @(posedge i_clk_aon, negedge i_rst_n_lvl) begin : p_ff_lvl_init
+    if (!i_rst_n_lvl) begin
+      reg_vld_cnt  <= '0;
+      reg_lvl_init <= 1'b0;
     end
     else if (reg_vld_cnt == LPARA_VLD_DLY[2:0]) begin
-      reg_vld_cnt <= reg_vld_cnt;
-      reg_vld     <= 1'b1;
+      reg_vld_cnt  <= reg_vld_cnt;
+      reg_lvl_init <= 1'b1;
     end
     else begin
-      reg_vld_cnt <= reg_vld_cnt + 3'd1;
-      reg_vld     <= 1'b0;
+      reg_vld_cnt  <= reg_vld_cnt + 3'd1;
+      reg_lvl_init <= 1'b0;
+    end
+  end
+
+  // Valid flag (MFN-06, REQ-RESET-002): falls at once with the AON reset, before the levels are
+  // cleared, and rises two cycles after they hold the real pad values. One AON cycle is at least
+  // one APB cycle (REQ-CLK-001), so CLK-APB never sees a reset level as valid (DEC-031). It
+  // needs two initialized cycles in a row, because in the first cycle after a short AON reset
+  // reg_lvl_init may still hold the value from before the reset.
+  always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_vld
+    if (!i_rst_n_aon) begin
+      reg_init_d <= 1'b0;
+      reg_vld    <= 1'b0;
+    end
+    else begin
+      reg_init_d <= reg_lvl_init;
+      reg_vld    <= reg_init_d & reg_lvl_init;
     end
   end
 
@@ -146,14 +175,28 @@ module m_gpio_aon #(
       .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
     ) u_sync_pad (
       .i_clk_dst   (i_clk_aon),
-      .i_rst_n_dst (i_rst_n_aon),
+      .i_rst_n_dst (i_rst_n_lvl),
       .i_d         (i_pad_in[gen_idx]),
       .o_q         (w_pad_sync[gen_idx])
     );
   end
 
-  // Setting synchronizers u_sync_cfg: one library synchronizer cell per setting bit.
-  for (genvar gen_idx = 0; gen_idx < LPARA_CFG_W; gen_idx++) begin : gen_sync_cfg
+  // Setting synchronizers u_sync_cfg: one library synchronizer cell per setting bit. The debounce
+  // settings (the low LPARA_DB_W bits) belong to the level path and use its reset; the wake
+  // settings and the clear request toggle use the reset of the wake detector.
+  for (genvar gen_idx = 0; gen_idx < LPARA_DB_W; gen_idx++) begin : gen_sync_db
+    m_vlsit_afifo_cell_sync #(
+      .PARA_AFIFO_CELL_RST_VAL (32'd0),
+      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
+    ) u_sync_cfg (
+      .i_clk_dst   (i_clk_aon),
+      .i_rst_n_dst (i_rst_n_lvl),
+      .i_d         (w_cfg_async[gen_idx]),
+      .o_q         (w_cfg_sync[gen_idx])
+    );
+  end
+
+  for (genvar gen_idx = LPARA_DB_W; gen_idx < LPARA_CFG_W; gen_idx++) begin : gen_sync_cfg
     m_vlsit_afifo_cell_sync #(
       .PARA_AFIFO_CELL_RST_VAL (32'd0),
       .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
@@ -168,7 +211,10 @@ module m_gpio_aon #(
   // Debounce: a shared down-counting tick prescaler (tick every presc + 1 AON cycles) and, per
   // pin of PARA_DBNC_PINS, a stable counter that restarts whenever the filtered level equals the
   // accepted level and accepts the new level after len ticks (len 0 is treated as 1, MFN-03).
-  // A pin with its enable at 0 passes the filtered level; the accepted level then tracks it.
+  // With the enable of a pin at 0, and after a reset until the level path is initialized, the
+  // accepted level loads the next filtered level (DEC-031), so it equals
+  // the filtered level in every cycle. The output level is always the accepted level flop, so no
+  // logic is between a flop and the synchronizers of CLK-APB (CDC-003).
   if (PARA_DBNC_EN == 32'd1) begin : gen_dbnc
     logic [19:0]             reg_presc_cnt;
     logic                    w_tick;
@@ -180,8 +226,8 @@ module m_gpio_aon #(
     assign w_len_eff = (w_len_s == 4'd0) ? 4'd1 : w_len_s;
 
     // Tick prescaler: reloads the prescale value at zero, otherwise counts down.
-    always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_presc
-      if (!i_rst_n_aon)
+    always_ff @(posedge i_clk_aon, negedge i_rst_n_lvl) begin : p_ff_presc
+      if (!i_rst_n_lvl)
         reg_presc_cnt <= '0;
       else if (w_tick)
         reg_presc_cnt <= w_presc_s;
@@ -194,22 +240,25 @@ module m_gpio_aon #(
         logic [3:0] reg_dbnc_cnt;
         logic       reg_lvl_dbnc;
         logic       w_cnt_done;
+        logic       w_dbnc_on;
 
+        // Debounce acts once the level path is initialized; before that the level is tracked.
+        assign w_dbnc_on  = w_dbnc_en_s[gen_idx] & reg_lvl_init;
         // The next tick completes the stable length.
         assign w_cnt_done = ((reg_dbnc_cnt + 4'd1) >= w_len_eff);
 
         // Stable counter and accepted level of one pin, highest priority first: disabled
         // (track), level equal (restart), tick at the length (accept), tick (count), hold.
-        always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_dbnc
-          if (!i_rst_n_aon) begin
+        always_ff @(posedge i_clk_aon, negedge i_rst_n_lvl) begin : p_ff_dbnc
+          if (!i_rst_n_lvl) begin
             reg_dbnc_cnt <= '0;
             reg_lvl_dbnc <= 1'b0;
           end
           else begin
-            casez ({w_dbnc_en_s[gen_idx], reg_lvl_flt[gen_idx] == reg_lvl_dbnc, w_tick, w_cnt_done})
+            casez ({w_dbnc_on, reg_lvl_flt[gen_idx] == reg_lvl_dbnc, w_tick, w_cnt_done})
               4'b0???: begin
                 reg_dbnc_cnt <= '0;
-                reg_lvl_dbnc <= reg_lvl_flt[gen_idx];
+                reg_lvl_dbnc <= w_lvl_flt_nxt[gen_idx];
               end
               4'b11??: begin
                 reg_dbnc_cnt <= '0;
@@ -231,8 +280,8 @@ module m_gpio_aon #(
           end
         end
 
-        // Debounced level when enabled, otherwise the glitch-filtered level.
-        assign w_lvl_dbnc[gen_idx] = w_dbnc_en_s[gen_idx] ? reg_lvl_dbnc : reg_lvl_flt[gen_idx];
+        // Accepted level: debounced when enabled, otherwise equal to the glitch-filtered level.
+        assign w_lvl_dbnc[gen_idx] = reg_lvl_dbnc;
       end
       else begin : gen_no_cnt
         // Pin without a debounce counter: glitch-filtered level only.
@@ -250,24 +299,41 @@ module m_gpio_aon #(
 
   // Wake detector and clear handshake: the previous level is loaded in the first valid cycle
   // without an event; afterwards the selected edge of an enabled pin sets the sticky status.
-  // A change of the synchronized request toggle clears the masked bits and toggles the
-  // acknowledge in the same cycle; a set wins over a clear of the same bit (WF-020).
+  // One cycle after a change of the synchronized request toggle the masked bits are cleared and
+  // the acknowledge toggles; a set wins over a clear of the same bit (WF-020). The mask has its
+  // own synchronizers, because an APB reset may change it at any time; the extra cycle covers a
+  // mask bit that arrives one cycle after the toggle.
   if (PARA_WAKE_EN == 32'd1) begin : gen_wake
     logic [PARA_PIN_NUM-1:0] reg_lvl_wd;
     logic                    reg_wd_vld;
     logic [PARA_PIN_NUM-1:0] reg_wake_sts;
     logic                    reg_int_wake;
     logic                    reg_req_d;
+    logic                    reg_req_d2;
     logic                    reg_ack_tgl;
-    logic [2:0]              reg_rdy_dly;
+    logic [3:0]              reg_rdy_dly;
+    logic [PARA_PIN_NUM-1:0] w_mask_s;
     logic                    w_clr;
     logic [PARA_PIN_NUM-1:0] w_rise;
     logic [PARA_PIN_NUM-1:0] w_fall;
     logic [PARA_PIN_NUM-1:0] w_set;
     logic [PARA_PIN_NUM-1:0] w_sts_nxt;
 
-    // Clear pulse on a toggle change, edges of the output level and the selected wake set.
-    assign w_clr     = w_clr_req_s ^ reg_req_d;
+    // Mask synchronizers u_sync_mask: one library synchronizer cell per pin (CDC-004).
+    for (genvar gen_idx = 0; gen_idx < PARA_PIN_NUM; gen_idx++) begin : gen_sync_mask
+      m_vlsit_afifo_cell_sync #(
+        .PARA_AFIFO_CELL_RST_VAL (32'd0),
+        .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
+      ) u_sync_mask (
+        .i_clk_dst   (i_clk_aon),
+        .i_rst_n_dst (i_rst_n_aon),
+        .i_d         (i_clr_mask[gen_idx]),
+        .o_q         (w_mask_s[gen_idx])
+      );
+    end
+
+    // Clear pulse one cycle after a toggle change, edges of the output level and the wake set.
+    assign w_clr     = reg_req_d ^ reg_req_d2;
     assign w_rise    = w_lvl_out & ~reg_lvl_wd;
     assign w_fall    = ~w_lvl_out & reg_lvl_wd;
     assign w_set     = {PARA_PIN_NUM{reg_wd_vld}} & w_wake_en_s
@@ -275,7 +341,7 @@ module m_gpio_aon #(
                      | (~w_wake_both_s & w_wake_fall_s & w_fall)
                      | (~w_wake_both_s & ~w_wake_fall_s & w_rise));
     // Sticky status: the masked clear first, then the set, so a set wins (WF-020).
-    assign w_sts_nxt = (reg_wake_sts & ~({PARA_PIN_NUM{w_clr}} & i_clr_mask)) | w_set;
+    assign w_sts_nxt = (reg_wake_sts & ~({PARA_PIN_NUM{w_clr}} & w_mask_s)) | w_set;
 
     // Edge reference, sticky status, wake request and the clear handshake flops.
     always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_wake
@@ -285,6 +351,7 @@ module m_gpio_aon #(
         reg_wake_sts <= '0;
         reg_int_wake <= 1'b0;
         reg_req_d    <= 1'b0;
+        reg_req_d2   <= 1'b0;
         reg_ack_tgl  <= 1'b0;
       end
       else begin
@@ -293,22 +360,23 @@ module m_gpio_aon #(
         reg_wake_sts <= w_sts_nxt;
         reg_int_wake <= |w_sts_nxt;
         reg_req_d    <= w_clr_req_s;
+        reg_req_d2   <= reg_req_d;
         reg_ack_tgl  <= reg_ack_tgl ^ w_clr;
       end
     end
 
-    // Clear ready (DEC-029): falls with a reset of either domain and returns 3 cycles after the
+    // Clear ready (DEC-029): falls with a reset of either domain and returns 4 cycles after the
     // synchronous release of i_rst_n_hs, when no old request toggle is left in the
     // synchronizer and the acknowledge has settled.
     always_ff @(posedge i_clk_aon, negedge i_rst_n_hs) begin : p_ff_clr_rdy
       if (!i_rst_n_hs)
         reg_rdy_dly <= '0;
       else
-        reg_rdy_dly <= {reg_rdy_dly[1:0], 1'b1};
+        reg_rdy_dly <= {reg_rdy_dly[2:0], 1'b1};
     end
 
     // The clear ready output is the last stage of the shift register.
-    assign o_clr_rdy = reg_rdy_dly[2];
+    assign o_clr_rdy = reg_rdy_dly[3];
 
     // Wake outputs and the clear acknowledge follow their flops.
     assign o_wake_sts    = reg_wake_sts;

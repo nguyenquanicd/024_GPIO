@@ -225,6 +225,7 @@ module m_gpio_top #(
   // Internal signal declarations: resets, APB to the CSR and parity
   logic                          w_rst_n_apb;
   logic                          w_rst_n_aon;
+  logic                          w_rst_n_lvl;
   logic                          w_csr_psel;
   logic                          w_csr_pready;
   logic                          w_csr_pslverr;
@@ -864,6 +865,17 @@ module m_gpio_top #(
     .i_rst_n_src (i_rst_n_aon),
     .i_scan_mode (i_dft_scan_mode),
     .o_rst_n_dst (w_rst_n_aon)
+  );
+
+  // Level path reset of u_aon (DEC-031): the delayed AON reset, so that w_vld_aon falls first.
+  m_gpio_rst_lvl #(
+    .PARA_SYNC_STAGES (PARA_SYNC_STAGES)
+  ) u_rst_lvl (
+    .i_clk_aon       (i_clk_aon),
+    .i_rst_n_aon     (w_rst_n_aon),
+    .i_rst_n_pin     (i_rst_n_aon),
+    .i_dft_scan_mode (i_dft_scan_mode),
+    .o_rst_n_lvl     (w_rst_n_lvl)
   );
 
   // Reset of the clear ready flag of u_aon (DEC-029): a reset of either domain asserts it,
@@ -1739,6 +1751,7 @@ module m_gpio_top #(
   ) u_aon (
     .i_clk_aon     (i_clk_aon),
     .i_rst_n_aon   (w_rst_n_aon),
+    .i_rst_n_lvl   (w_rst_n_lvl),
     .i_pad_in      (i_pad_in),
     .i_dbnc_en     (w_gpio_dbnc_en_en[PARA_PIN_NUM-1:0]),
     .i_dbnc_presc  (w_gpio_dbnc_cfg_presc),

@@ -101,7 +101,7 @@
    "row": 1,
    "col": 1,
    "row_name": "Clear handshake (function)",
-   "function": "Turns a request toggle change into one clear pulse with the mask, returns the acknowledge toggle, and reports clear ready 3 cycles after a reset is released.",
+   "function": "Turns a request toggle change into one clear pulse with the mask, returns the acknowledge toggle, and reports clear ready 4 cycles after a reset is released.",
    "source": "Section 4.1",
    "block_type": "function"
   },
