@@ -3,8 +3,8 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-23
- * Description  : GPIO 2.0 parallel capture (spec M03): strobe synchronizer, strobe edge with a
+ * Date         : 2026-12-28
+ * Description  : GPIO 2.0 parallel capture (spec M03): synchronized strobe, strobe edge with a
  *                delay of 1 + dly cycles, a flip-flop capture buffer with overflow and busy
  *                errors, and the four-phase capture DMA requester. The software pop is a write
  *                of 1 to gpio_cap_pop: the write event of u_csr is delayed one cycle, when the
@@ -29,11 +29,6 @@ module m_gpio_cap #(
   // Parameter values: 0 to PARA_PIN_NUM - PARA_CAP_W; default is 0.
   // Parameter unit: count
   parameter logic [31:0] PARA_CAP_LSB = 0,
-  // Parameter Description: flops per synchronizer (FEAT-024).
-  // Parameter values: 2 or 3; default is 2.
-  // Parameter unit: count
-  parameter logic [31:0] PARA_SYNC_STAGES = 2,
-  localparam logic [31:0] LPARA_SYNC_TYPE = (PARA_SYNC_STAGES == 32'd3) ? 32'd3 : 32'd2,
   localparam logic [31:0] LPARA_CAP_PTR_W = (PARA_CAP_DEPTH <= 32'd2) ? 32'd1
                                           : (PARA_CAP_DEPTH <= 32'd4) ? 32'd2
                                           : (PARA_CAP_DEPTH <= 32'd8) ? 32'd3 : 32'd4,
@@ -44,8 +39,8 @@ module m_gpio_cap #(
   input  wire                     i_clk_apb,
   input  wire                     i_rst_n_apb,
 
-  // Capture strobe and data
-  input  wire                     i_cap_strb,
+  // Synchronized capture strobe and data
+  input  wire                     i_strb_sync,
   input  wire  [PARA_PIN_NUM-1:0] i_cap_in,
 
   // Capture settings and software pop
@@ -73,7 +68,6 @@ module m_gpio_cap #(
 );
 
   // Internal signal declarations
-  logic                       w_strb_s;
   logic                       reg_strb_d;
   logic                       w_edge;
   logic [1:0]                 reg_dly_cnt;
@@ -96,7 +90,7 @@ module m_gpio_cap #(
 
   // Edge and buffer state: the selected strobe edge while enabled; push on a delayed write when
   // the buffer is not full; pop on the DMA completion or a software pop when not empty.
-  assign w_edge  = i_cap_en & (i_cap_rise ? (w_strb_s & ~reg_strb_d) : (~w_strb_s & reg_strb_d));
+  assign w_edge  = i_cap_en & (i_cap_rise ? (i_strb_sync & ~reg_strb_d) : (~i_strb_sync & reg_strb_d));
   assign w_full  = (reg_fifo_cnt == LPARA_CAP_CNT_W'(PARA_CAP_DEPTH));
   assign w_empty = (reg_fifo_cnt == '0);
   assign w_push  = w_cap_we & ~w_full;
@@ -123,7 +117,7 @@ module m_gpio_cap #(
       reg_dly_busy <= 1'b0;
     end
     else begin
-      reg_strb_d <= w_strb_s;
+      reg_strb_d <= i_strb_sync;
       casez ({i_cap_en, reg_dly_busy, w_edge, reg_dly_cnt == 2'd0})
         4'b0???: begin
           reg_dly_cnt  <= '0;
@@ -224,17 +218,6 @@ module m_gpio_cap #(
     else
       reg_cap_data <= 16'(reg_fifo_mem[reg_rd_ptr]);
   end
-
-  // Strobe synchronizer u_sync_strb (CDC-007).
-  m_vlsit_afifo_cell_sync #(
-    .PARA_AFIFO_CELL_RST_VAL (32'd0),
-    .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-  ) u_sync_strb (
-    .i_clk_dst   (i_clk_apb),
-    .i_rst_n_dst (i_rst_n_apb),
-    .i_d         (i_cap_strb),
-    .o_q         (w_strb_s)
-  );
 
   // Capture DMA requester u_hs_cap: requests while the buffer holds a word.
   m_gpio_hs u_hs_cap (

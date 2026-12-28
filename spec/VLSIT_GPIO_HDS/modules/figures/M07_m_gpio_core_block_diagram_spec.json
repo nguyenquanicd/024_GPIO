@@ -1,0 +1,242 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M07_core_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 110,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "CORE",
+      "(m_gpio_core)"
+    ],
+    "block_label": [
+      "CORE",
+      "(m_gpio_core)"
+    ],
+    "block_row": [
+      "m_gpio_core",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_core frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "SYNC",
+    "APB",
+    "OUT",
+    "CDMA"
+  ],
+  "blocks": [
+    {
+      "key": "AGR",
+      "label": [
+        "Agreement",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 0,
+      "row_name": "Agreement (function)",
+      "function": "Takes a new synchronized level only when both synchronizers show it.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "TIE",
+      "label": [
+        "u_dont_touch_tie_*",
+        "(m_vlsit_tie)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 0,
+      "row_name": "u_dont_touch_tie_* (m_vlsit_tie)",
+      "function": "Constants of the version and configuration registers.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "CSR",
+      "label": [
+        "u_csr",
+        "(m_vlsit_csr_gpio)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 1,
+      "row_name": "u_csr (m_vlsit_csr_gpio)",
+      "function": "Generated register block.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "CTRL",
+      "label": [
+        "u_ctrl",
+        "(m_gpio_ctrl)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 1,
+      "row_name": "u_ctrl (m_gpio_ctrl)",
+      "function": "Pin logic of the register clock.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "CAP",
+      "label": [
+        "u_cap",
+        "(m_gpio_cap)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 2,
+      "row_name": "u_cap (m_gpio_cap)",
+      "function": "Optional parallel capture.",
+      "source": "Section 4.1"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "VER",
+      "src": "TIE",
+      "src_side": "R",
+      "dst": "CSR",
+      "dst_side": "L"
+    },
+    {
+      "id": "FLD",
+      "src": "CSR",
+      "src_side": "B",
+      "dst": "CTRL",
+      "dst_side": "T"
+    },
+    {
+      "id": "LVL",
+      "src": "AGR",
+      "src_side": "R",
+      "dst": "CTRL",
+      "dst_side": "L"
+    },
+    {
+      "id": "CDAT",
+      "src": "CTRL",
+      "src_side": "R",
+      "dst": "CAP",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "SYNC",
+      "block": "AGR",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SYNC",
+        "Synchronizer results"
+      ]
+    },
+    {
+      "id": "APB",
+      "block": "CSR",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "APB",
+        "APB access behind the bus logic"
+      ]
+    },
+    {
+      "id": "OUT",
+      "block": "CTRL",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "OUT",
+        "Pads, interrupts, events and DMA"
+      ]
+    },
+    {
+      "id": "CDMA",
+      "block": "CAP",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "CDMA",
+        "Capture DMA"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "VER",
+      "name": "Constants",
+      "category": "custom",
+      "active": "u_dont_touch_tie_* -> u_csr",
+      "signals": "version, configuration"
+    },
+    {
+      "id": "FLD",
+      "name": "Register fields and status",
+      "category": "custom",
+      "active": "u_csr -> u_ctrl",
+      "signals": "fields, events"
+    },
+    {
+      "id": "LVL",
+      "name": "Agreed levels",
+      "category": "custom",
+      "active": "Agreement -> u_ctrl",
+      "signals": "w_sync_s"
+    },
+    {
+      "id": "CDAT",
+      "name": "Capture data",
+      "category": "custom",
+      "active": "u_ctrl -> u_cap",
+      "signals": "w_in_apb"
+    },
+    {
+      "id": "SYNC",
+      "name": "Synchronizer results",
+      "category": "custom",
+      "active": "u_sync_apb -> u_core",
+      "signals": "i_sync, i_sync_r"
+    },
+    {
+      "id": "APB",
+      "name": "APB access behind the bus logic",
+      "category": "custom",
+      "active": "u_bus -> u_core",
+      "signals": "i_csr_psel"
+    },
+    {
+      "id": "OUT",
+      "name": "Pads, interrupts, events and DMA",
+      "category": "custom",
+      "active": "u_core -> top, u_pad",
+      "signals": "o_gpio_out, o_gpio_oe, o_int_gpio, o_int_pin, o_int_sys, o_dma_cap_req, o_dma_out_req, o_dma_pin_req"
+    },
+    {
+      "id": "CDMA",
+      "name": "Capture DMA",
+      "category": "custom",
+      "active": "u_core -> DMA",
+      "signals": "o_dma_cap_req"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

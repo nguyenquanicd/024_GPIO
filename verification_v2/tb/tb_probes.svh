@@ -10,12 +10,14 @@
 wire       probe_csr_psel;
 wire [7:0] probe_fifo_cnt;
 wire       probe_safe_hold;
+wire       probe_force;              // safe level request of the alarm block (0 without a safety level)
+wire [11:0] probe_alarm_sts;         // latched alarms, bit order of gpio_sfty_sts
 `ifndef TB_NO_PROBES
   `ifndef TB_PATH_CSR_PSEL
     `define TB_PATH_CSR_PSEL dut.w_csr_psel
   `endif
   `ifndef TB_PATH_FIFO_CNT
-    `define TB_PATH_FIFO_CNT dut.gen_cap.u_cap.reg_fifo_cnt
+    `define TB_PATH_FIFO_CNT dut.u_core.gen_cap.u_cap.reg_fifo_cnt
   `endif
   `ifndef TB_PATH_SAFE_HOLD
     `define TB_PATH_SAFE_HOLD dut.u_pad.gen_safe.reg_safe_hold
@@ -32,13 +34,17 @@ wire       probe_safe_hold;
       assign probe_fifo_cnt = 8'h0;
     end
     if (P_SAFE_EN != 0) begin : g_pr_hold
-      assign probe_safe_hold = `TB_PATH_SAFE_HOLD;
+      assign probe_safe_hold = `TB_PATH_SAFE_HOLD | probe_force;
     end else begin : g_pr_hold0
       assign probe_safe_hold = 1'b0;
     end
   endgenerate
+  assign probe_force     = dut.w_force_p;
+  assign probe_alarm_sts = dut.w_alarm_sts;
 `else
   assign probe_csr_psel = 1'b0;
   assign probe_fifo_cnt = 8'h0;
   assign probe_safe_hold = 1'b0;
+  assign probe_force     = 1'b0;
+  assign probe_alarm_sts = 12'h0;
 `endif

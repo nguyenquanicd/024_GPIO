@@ -131,6 +131,7 @@ module gpio_apb_chk #(
         if (a >= 16'h0140 && a <= 16'h0154) is_reg = 1'b1;
         if (a >= 16'h0160 && a <= 16'h0168) is_reg = 1'b1;
         if (a == 16'h0170 || a == 16'h0174 || a == 16'h0180) is_reg = 1'b1;
+        if (a >= 16'h0190 && a <= 16'h01A0) is_reg = 1'b1;          // safety registers
         if (a >= 16'h0200 && a < 16'h0200 + 4*PIN_NUM) is_reg = 1'b1;
       end
     end

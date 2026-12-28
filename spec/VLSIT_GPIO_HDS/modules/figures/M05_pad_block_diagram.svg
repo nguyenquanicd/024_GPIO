@@ -1,82 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="740" viewBox="320 220 1560 740" font-family="Arial, Helvetica, sans-serif" font-size="18">
-<rect x="320" y="220" width="1560" height="740" fill="#FFFFFF"/>
-<rect x="520" y="410" width="1180" height="420" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="320 220 1600 960" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="320" y="220" width="1600" height="960" fill="#FFFFFF"/>
+<rect x="520" y="410" width="1220" height="640" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
 <rect x="560" y="510" width="280" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
 <text x="700" y="536" text-anchor="middle">u_sync_safe</text>
 <text x="700" y="558" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
-<rect x="960" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
-<text x="1030" y="536" text-anchor="middle">Safe control</text>
-<text x="1030" y="558" text-anchor="middle">(function)</text>
-<rect x="1240" y="510" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
-<text x="1300" y="536" text-anchor="middle">Pad mux</text>
-<text x="1300" y="558" text-anchor="middle">(function)</text>
-<rect x="1500" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
-<text x="1580" y="536" text-anchor="middle">Alt input gate</text>
-<text x="1580" y="558" text-anchor="middle">(function)</text>
+<rect x="960" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1050" y="536" text-anchor="middle">Safe control</text>
+<text x="1050" y="558" text-anchor="middle">(function)</text>
+<rect x="1280" y="510" width="120" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1340" y="536" text-anchor="middle">Pad mux</text>
+<text x="1340" y="558" text-anchor="middle">(function)</text>
+<rect x="1540" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1620" y="536" text-anchor="middle">Alt input gate</text>
+<text x="1620" y="558" text-anchor="middle">(function)</text>
 <rect x="630" y="730" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
 <text x="700" y="756" text-anchor="middle">Config check</text>
 <text x="700" y="778" text-anchor="middle">(function)</text>
-<rect x="1220" y="730" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
-<text x="1300" y="756" text-anchor="middle">Loopback check</text>
-<text x="1300" y="778" text-anchor="middle">(function)</text>
-<text x="1800" y="536" text-anchor="middle">PADI</text>
-<text x="1800" y="558" text-anchor="middle">i_pad_in</text>
-<text x="700" y="902" text-anchor="middle">o_cfg_err_evt</text>
+<rect x="1260" y="730" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1340" y="756" text-anchor="middle">Loopback check</text>
+<text x="1340" y="778" text-anchor="middle">(function)</text>
+<rect x="980" y="950" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1050" y="976" text-anchor="middle">Safe path 2</text>
+<text x="1050" y="998" text-anchor="middle">(function)</text>
+<text x="1840" y="536" text-anchor="middle">PADI</text>
+<text x="1840" y="558" text-anchor="middle">i_pad_in</text>
+<text x="700" y="1122" text-anchor="middle">o_cfg_err_evt</text>
 <text x="420" y="756" text-anchor="middle">CFG</text>
 <text x="420" y="778" text-anchor="middle">i_cchk_*</text>
-<text x="1160" y="356" text-anchor="middle">SRC</text>
-<text x="1160" y="378" text-anchor="middle">i_gpio_*, i_alt*</text>
-<text x="1395" y="356" text-anchor="middle">PADO</text>
-<text x="1395" y="378" text-anchor="middle">o_pad_*</text>
-<text x="1300" y="901" text-anchor="middle">OCK</text>
-<text x="1300" y="923" text-anchor="middle">o_ochk_*</text>
-<text x="1800" y="756" text-anchor="middle">OCF</text>
-<text x="1800" y="778" text-anchor="middle">i_ochk_*</text>
-<text x="1030" y="901" text-anchor="middle">SST</text>
-<text x="1030" y="923" text-anchor="middle">o_safe_*</text>
-<text x="1030" y="271" text-anchor="middle">SCF</text>
-<text x="1030" y="293" text-anchor="middle">i_safe_*</text>
+<text x="1200" y="356" text-anchor="middle">SRC</text>
+<text x="1200" y="378" text-anchor="middle">i_gpio_*, i_alt*</text>
+<text x="1435" y="356" text-anchor="middle">PADO</text>
+<text x="1435" y="378" text-anchor="middle">o_pad_*</text>
+<text x="1340" y="1121" text-anchor="middle">OCK</text>
+<text x="1340" y="1143" text-anchor="middle">o_ochk_*</text>
+<text x="1840" y="756" text-anchor="middle">OCF</text>
+<text x="1840" y="778" text-anchor="middle">i_ochk_*</text>
+<text x="1050" y="1122" text-anchor="middle">DUP</text>
+<text x="445" y="987" text-anchor="middle">CPY</text>
+<text x="950" y="356" text-anchor="middle">SCF</text>
+<text x="950" y="378" text-anchor="middle">i_safe_*</text>
+<text x="1100" y="271" text-anchor="middle">SST</text>
+<text x="1100" y="293" text-anchor="middle">o_safe_*</text>
 <text x="410" y="536" text-anchor="middle">SAFR</text>
 <text x="410" y="558" text-anchor="middle">i_safe_req</text>
-<text x="1678" y="451" text-anchor="end">PAD</text>
-<text x="1678" y="473" text-anchor="end">(m_gpio_pad)</text>
+<text x="1718" y="451" text-anchor="end">PAD</text>
+<text x="1718" y="473" text-anchor="end">(m_gpio_pad)</text>
 <text x="865" y="526" text-anchor="middle">SSY</text>
-<text x="1125" y="526" text-anchor="middle">ACT</text>
-<text x="1385" y="526" text-anchor="middle">SEL</text>
-<text x="1373" y="602" text-anchor="middle">DRV</text>
+<text x="1165" y="526" text-anchor="middle">ACT</text>
+<text x="1425" y="526" text-anchor="middle">SEL</text>
+<text x="1413" y="602" text-anchor="middle">DRV</text>
+<text x="1202" y="602" text-anchor="middle">ACT2</text>
 <text x="795" y="696" text-anchor="middle">SCP</text>
-<text x="1580" y="901" text-anchor="middle">ALTO</text>
-<text x="1580" y="923" text-anchor="middle">o_alt*_in</text>
-<path d="M 1580 570 L 1580 880" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1580,880 1574,868 1586,868" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1750 540 L 1660 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1660,540 1672,534 1672,546" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 700 790 L 700 880" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="700,880 694,868 706,868" fill="#000000" stroke="#000000" stroke-width="1"/>
+<text x="1620" y="1121" text-anchor="middle">ALTO</text>
+<text x="1620" y="1143" text-anchor="middle">o_alt*_in</text>
+<path d="M 1620 570 L 1620 1100" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1620,1100 1614,1088 1626,1088" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1790 540 L 1700 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1700,540 1712,534 1712,546" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 790 L 700 1100" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,1100 694,1088 706,1088" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 470 760 L 630 760" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="630,760 618,766 618,754" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1260 360 L 1260 510" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1260,510 1254,498 1266,498" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1340 510 L 1340 360" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1340,360 1346,372 1334,372" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1300 790 L 1300 880" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1300,880 1294,868 1306,868" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1750 760 L 1586 760 A 6 6 0 0 0 1574 760 L 1380 760" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1380,760 1392,754 1392,766" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1030 570 L 1030 880" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1030,880 1024,868 1036,868" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1030 300 L 1030 510" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1030,510 1024,498 1036,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1300 360 L 1300 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1300,510 1294,498 1306,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1380 510 L 1380 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1380,360 1386,372 1374,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1340 790 L 1340 1100" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1340,1100 1334,1088 1346,1088" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1790 760 L 1626 760 A 6 6 0 0 0 1614 760 L 1420 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1420,760 1432,754 1432,766" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 1010 L 1050 1100" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,1100 1044,1088 1056,1088" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 470 980 L 694 980 A 6 6 0 0 1 706 980 L 980 980" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,980 968,986 968,974" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1010 360 L 1010 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1010,510 1004,498 1016,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1100 510 L 1100 300" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1100,300 1106,312 1094,312" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 470 540 L 560 540" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="560,540 548,546 548,534" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 840 540 L 960 540" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="960,540 948,546 948,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1100 540 L 1240 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1240,540 1228,546 1228,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1360 540 L 1500 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1500,540 1488,546 1488,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1340 570 L 1340 730" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1340,730 1334,718 1346,718" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1260 570 L 1260 710 L 1036 710 A 6 6 0 0 0 1024 710 L 790 710 L 790 760 L 770 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<path d="M 1140 540 L 1280 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1280,540 1268,546 1268,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1400 540 L 1540 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1540,540 1528,546 1528,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1380 570 L 1380 730" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1380,730 1374,718 1386,718" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1120 980 L 1240 980 L 1240 590 L 1340 590 L 1340 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1340,570 1346,582 1334,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1300 570 L 1300 584 A 6 6 0 0 0 1300 596 L 1300 710 L 1246 710 A 6 6 0 0 0 1234 710 L 790 710 L 790 760 L 770 760" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="770,760 782,754 782,766" fill="#000000" stroke="#000000" stroke-width="1"/>
 </svg>

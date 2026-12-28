@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_aon"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft2"
+revision: "2.1"
 ---
 
 # M01. m_gpio_aon module specification
@@ -14,7 +14,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 |---|---|
 | Module | `m_gpio_aon` |
 | Parent and instance names | `m_gpio_top` / `u_aon` |
-| Purpose | Always-on input path of every pin: pad synchronizer, two-sample glitch filter, optional debounce and optional wake-up detector with sticky status, working while the register clock is stopped |
+| Purpose | Always-on input path of every pin: two-sample glitch filter, optional debounce and optional wake-up detector with sticky status, working while the register clock is stopped |
 | TOP requirements implemented | REQ-FUNC-005, REQ-FUNC-012, REQ-FUNC-013, REQ-CLK-002, REQ-CLK-003, REQ-RESET-002, REQ-PARAM-004 (debounce pins), REQ-PARAM-006 |
 | Clock and reset domains | CLK-AON (`i_clk_aon`) with RST-AON released by `u_rst_sync_aon`; the level path is reset by `i_rst_n_lvl`, the same reset delayed by `u_rst_lvl` (TOP DEC-031); the clear ready flag is reset by `i_rst_n_hs`, which a reset of either domain asserts (TOP DEC-029); inputs from CLK-APB are quasi-static settings and the clear toggle (TOP 7.2, CDC-004, CDC-005) |
 
@@ -22,7 +22,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Feature ID | Feature | Configuration or applicability | Requirement |
 |---|---|---|---|
-| MF-01 | Pad synchronizer of PARA_SYNC_STAGES flops per pin | Always | REQ-CLK-002, REQ-PARAM-006 |
+| MF-01 | Agreement of the two synchronizer results of each input bit | PARA_DUAL_EN = 1 (safety level) | REQ-FUNC-030 |
 | MF-02 | Two-sample glitch filter and valid flag after reset | Always | REQ-FUNC-005, REQ-RESET-002 |
 | MF-03 | Debounce with shared tick prescaler and per-pin stable counter | PARA_DBNC_EN = 1, pins of PARA_DBNC_PINS | REQ-FUNC-012 |
 | MF-04 | Wake-up edge detector with sticky status and wake request | PARA_WAKE_EN = 1 | REQ-FUNC-013, REQ-CLK-003 |
@@ -46,14 +46,13 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_pad | instance (`m_vlsit_afifo_cell_sync`) | Synchronizer of `i_pad_in` per pin, PARA_SYNC_STAGES flops | PARA_SYNC_STAGES x PARA_PIN_NUM flops | `i_pad_in` | Glitch filter |
+| Agreement | function | New level when both synchronizer results agree, else the old level; a pass-through with one synchronizer. The synchronizers are in the banks `u_sync_lvl` and `u_sync_wake` of the top ([M08](M08_m_gpio_sync.md)) | one flop per bit when PARA_DUAL_EN = 1 | `i_lvl_sync`, `i_lvl_sync_r`, `i_cfg_sync`, `i_cfg_sync_r` | Glitch filter, Debounce, Wake detector, Clear handshake |
 | Glitch filter | function | Keeps the previous synchronized sample; loads the filtered level when the current and previous samples are equal. After `i_rst_n_lvl` it counts until the synchronizers hold the pad level and marks the level path as initialized with the first load; the valid flag needs two initialized cycles in a row, because after a short reset the first one may still show the time before it (TOP DEC-031) | `reg_pad_d`, `reg_lvl_flt` (PARA_PIN_NUM each), `reg_vld_cnt` (3), `reg_lvl_init` (1), `reg_init_d` (1), `reg_vld` (1) | u_sync_pad, u_sync_cfg | Debounce |
 | Debounce | function | Down-counting tick prescaler shared by all pins; per pin a candidate level and a 4-bit stable counter that restarts on every change and accepts the candidate after len ticks; when the pin's debounce enable is 0, and after a reset until the level path is initialized, the accepted level loads the next filtered level, so it equals the filtered level in every cycle; the output is always the accepted-level flop, without logic behind it (TOP CDC-003, DEC-030); the counter exists only for pins of `LPARA_DBNC_PINS`, other pins pass the glitch-filtered level | `reg_presc_cnt` (20), `reg_dbnc_cnt` (4 x PARA_PIN_NUM), `reg_lvl_dbnc` (PARA_PIN_NUM) | Glitch filter, u_sync_cfg | Wake detector, `o_lvl_aon`, `o_vld_aon` |
-| u_sync_cfg | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the debounce and wake settings, the clear request toggle and, per pin, the clear mask (RTL instances `u_sync_mask`, TOP DEC-030); the debounce settings are reset by `i_rst_n_lvl`, the others by `i_rst_n_aon` | PARA_SYNC_STAGES flops per bit | `i_dbnc_*`, `i_wake_*`, `i_clr_req_tgl`, `i_clr_mask` | Glitch filter, Debounce, Wake detector, Clear handshake |
 | Clear handshake | function | Detects a change of the synchronized request toggle and one cycle later pulses the clear with the synchronized mask and toggles the acknowledge; the extra cycle covers a mask bit that arrives one cycle after the toggle (TOP DEC-030). After a reset of either domain the clear ready flag, a shift register that loads 1, stays 0 until 4 AON cycles after the synchronous release, when an old request toggle has left u_sync_cfg and the acknowledge has settled (TOP DEC-029) | `reg_req_d` (1), `reg_req_d2` (1), `reg_ack_tgl` (1), `reg_rdy_dly` (4) | u_sync_cfg, `i_rst_n_hs` | Wake detector, `o_clr_ack_tgl`, `o_clr_rdy` |
-| Wake detector | function | Keeps the previous debounced level, detects the selected edge of enabled pins once valid, sets the sticky status (a set wins over a clear in the same cycle) and drives the wake request | `reg_lvl_wd` (PARA_PIN_NUM), `reg_wake_sts` (PARA_PIN_NUM), `reg_int_wake` (1) | Debounce, Clear handshake, u_sync_cfg | `o_wake_sts`, `o_int_wake` |
+| Wake detector | function | Keeps the previous debounced level, detects the selected edge of enabled pins once valid, sets the sticky status (a set wins over a clear in the same cycle) and drives the wake request | `reg_lvl_wd` (PARA_PIN_NUM), `reg_wake_sts` (PARA_PIN_NUM), `reg_int_wake` (1) | Debounce, Clear handshake, Agreement | `o_wake_sts`, `o_int_wake` |
 
-Update, hold, reset and priority: every register resets to 0. `i_rst_n_lvl` resets the level path (`u_sync_pad`, the debounce settings of `u_sync_cfg`, `reg_pad_d`, `reg_lvl_flt`, `reg_vld_cnt`, `reg_lvl_init`, `reg_presc_cnt`, `reg_dbnc_cnt`, `reg_lvl_dbnc`), `i_rst_n_hs` resets `reg_rdy_dly`, and `i_rst_n_aon` resets the rest. The prescaler reloads `presc` when it reaches 0 and gives one tick. A wake set has priority over a clear of the same bit (WF-020).
+Update, hold, reset and priority: every register resets to 0. `i_rst_n_lvl` resets the level path (`reg_pad_d`, `reg_lvl_flt`, `reg_vld_cnt`, `reg_lvl_init`, `reg_presc_cnt`, `reg_dbnc_cnt`, `reg_lvl_dbnc`), `i_rst_n_hs` resets `reg_rdy_dly`, and `i_rst_n_aon` resets the rest. The prescaler reloads `presc` when it reaches 0 and gives one tick. A wake set has priority over a clear of the same bit (WF-020).
 
 ### 4.2 Block diagram
 
@@ -396,15 +395,10 @@ Update, hold, reset and priority: every register resets to 0. `i_rst_n_lvl` rese
 | i_rst_n_aon | input | 1 | reset | CLK-AON | 0 in reset | Synchronized always-on reset | u_rst_sync_aon |
 | i_rst_n_lvl | input | 1 | reset | CLK-AON | 0 in reset | Reset of the level path: `i_rst_n_aon` delayed in CLK-AON, both edges synchronous | u_rst_lvl |
 | i_rst_n_hs | input | 1 | reset | CLK-AON | 0 in reset | Reset of the clear ready flag: asserted by a reset of either domain, released in CLK-AON | u_rst_sync_hs |
-| i_pad_in | input | PARA_PIN_NUM | level | async | pad | Pad levels | top `i_pad_in` |
-| i_dbnc_en | input | PARA_PIN_NUM | static | CLK-APB (quasi-static) | 0 | Debounce enable per pin | u_csr `o_gpio_dbnc_en_en` |
-| i_dbnc_presc | input | 20 | static | CLK-APB (quasi-static) | 0 | Tick prescaler | u_csr `o_gpio_dbnc_cfg_presc` |
-| i_dbnc_len | input | 4 | static | CLK-APB (quasi-static) | 0 | Stable length | u_csr `o_gpio_dbnc_cfg_len` |
-| i_wake_en | input | PARA_PIN_NUM | static | CLK-APB (quasi-static) | 0 | Wake enable per pin | u_csr `o_gpio_wake_en_en` |
-| i_wake_fall | input | PARA_PIN_NUM | static | CLK-APB (quasi-static) | 0 | Wake falling-edge select | u_csr `o_gpio_wake_fall_fall` |
-| i_wake_both | input | PARA_PIN_NUM | static | CLK-APB (quasi-static) | 0 | Wake both-edge select | u_csr `o_gpio_wake_both_both` |
-| i_clr_req_tgl | input | 1 | level (toggle) | CLK-APB | 0 | Wake clear request toggle | u_ctrl `o_clr_req_tgl` |
-| i_clr_mask | input | PARA_PIN_NUM | data (valid while the request toggle differs from the acknowledge) | CLK-APB | 0 | Pins to clear | u_ctrl `o_clr_mask` |
+| i_lvl_sync | input | 2 x PARA_PIN_NUM + 24 | level | CLK-AON | 0 | Synchronized level bundle {debounce length, prescaler, debounce enable, pad level} | u_sync_lvl `o_q` |
+| i_lvl_sync_r | input | 2 x PARA_PIN_NUM + 24 | level | CLK-AON | 0 | Result of the second synchronizers; equal to `i_lvl_sync` with one synchronizer | u_sync_lvl `o_q_r` |
+| i_cfg_sync | input | 4 x PARA_PIN_NUM + 1 | level | CLK-AON | 0 | Synchronized wake bundle {clear mask, clear request, both, fall, enable} | u_sync_wake `o_q` |
+| i_cfg_sync_r | input | 4 x PARA_PIN_NUM + 1 | level | CLK-AON | 0 | Result of the second synchronizers | u_sync_wake `o_q_r` |
 | o_lvl_aon | output | PARA_PIN_NUM | level | CLK-AON | 0 | Filtered and debounced levels | u_ctrl `i_lvl_aon` |
 | o_vld_aon | output | 1 | level | CLK-AON | 0 | Levels valid after reset | u_ctrl `i_vld_aon` |
 | o_wake_sts | output | PARA_PIN_NUM | level | CLK-AON | 0 | Sticky wake status | u_ctrl `i_wake_sts` |
@@ -416,8 +410,8 @@ Update, hold, reset and priority: every register resets to 0. `i_rst_n_lvl` rese
 
 - Pad input: asynchronous; TOP 6.2.
 - Settings: quasi-static; software changes them only while the feature is disabled (TOP 11.2.8, 11.2.9, CDC-005).
-- Wake clear: toggle handshake with a synchronized mask (TOP CDC-004): u_ctrl holds `i_clr_mask` stable and toggles `i_clr_req_tgl`; this module clears the masked bits one cycle after the synchronized toggle changes and toggles `o_clr_ack_tgl` at the same clock edge. u_ctrl ignores clear writes until the acknowledge returns (TOP DEC-028) and, after a reset of either domain, until it sees `o_clr_rdy` = 1 (TOP DEC-029).
-- Levels and status to u_ctrl: independent single-bit levels, synchronized by u_ctrl (CDC-003, CDC-006).
+- Wake clear: toggle handshake with a synchronized mask (TOP CDC-004): u_ctrl holds the mask stable and toggles the request (both arrive in `i_cfg_sync`); this module clears the masked bits one cycle after the synchronized toggle changes and toggles `o_clr_ack_tgl` at the same clock edge. u_ctrl ignores clear writes until the acknowledge returns (TOP DEC-028) and, after a reset of either domain, until it sees `o_clr_rdy` = 1 (TOP DEC-029).
+- Levels and status to u_ctrl: independent single-bit levels, synchronized by u_sync_apb of the top (CDC-003, CDC-006).
 
 ## 6. Parameters
 
@@ -426,7 +420,8 @@ Update, hold, reset and priority: every register resets to 0. `i_rst_n_lvl` rese
 | PARA_PIN_NUM | 8 | 1 to 32 | Width of the per-pin ports and logic |
 | PARA_DBNC_EN | 1 | 0, 1 | 0 removes Debounce; `o_lvl_aon` is the glitch-filtered level |
 | PARA_DBNC_PINS | 0xFFFFFFFF | 32-bit vector | Pins with a debounce counter (`LPARA_DBNC_PINS` = mask AND the pin mask) |
-| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_pad`, `u_sync_cfg` and the mask synchronizers; filtered-level latency + 1 with 3 |
+| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of the banks in front of this module; sets the wait time until the levels are valid after a reset |
+| PARA_DUAL_EN | 0 | 0, 1 | 1: a new level is taken only when both synchronizers of the bank show it (TOP REQ-FUNC-030); one flop per bit |
 | PARA_WAKE_EN | 1 | 0, 1 | 0 removes Wake detector and Clear handshake; `o_wake_sts`, `o_int_wake`, `o_clr_ack_tgl` and `o_clr_rdy` tied to 0 |
 
 ## 7. FSMs
@@ -450,7 +445,7 @@ None: the module holds filters, counters and status flags only; the wake clear h
 | gpio_dbnc_en.en | rw | Debounce enable per pin |
 | gpio_dbnc_cfg.presc, gpio_dbnc_cfg.len | rw | Tick period and stable length |
 | gpio_wake_en.en, gpio_wake_fall.fall, gpio_wake_both.both | rw | Wake enable and edge |
-| gpio_wake_sts.pin | ro | Reports `o_wake_sts` after synchronization in u_ctrl |
+| gpio_wake_sts.pin | ro | Reports `o_wake_sts` after synchronization in u_sync_apb |
 | gpio_wake_clr.clr | wo | Source of the clear mask (through u_ctrl) |
 
 ## 10. PPA
@@ -459,7 +454,7 @@ None: the module holds filters, counters and status flags only; the wake clear h
 |---|---|---|---|---|
 | CLK-AON | 100 MHz | 60 FO4 | DP-007: 20-bit prescaler decrement and zero detect, about 14 FO4 (prefix decrement) | Within target; no pipeline |
 
-Area and power estimate: about 9 flops per pin plus 26 shared flops and the setting and mask synchronizers (PARA_SYNC_STAGES flops per bit); about 1.5 kGE at 8 pins. Activity is limited to the prescaler and pins that toggle, which keeps sleep power low (PPA-003).
+Area and power estimate: about 9 flops per pin plus shared flops, without the synchronizer banks of the top; 2.4 kGE at 8 pins with a safety level (yosys, generic gates). Activity is limited to the prescaler and pins that toggle, which keeps sleep power low (PPA-003).
 
 ## 11. Reset, errors and corner cases
 

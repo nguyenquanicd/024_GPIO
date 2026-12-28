@@ -1,0 +1,198 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M11_mon_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 110,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "MON",
+      "(m_gpio_mon)"
+    ],
+    "block_label": [
+      "MON",
+      "(m_gpio_mon)"
+    ],
+    "block_row": [
+      "m_gpio_mon",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_mon frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "SET",
+    "OBS",
+    "ERR"
+  ],
+  "blocks": [
+    {
+      "key": "EXP",
+      "label": [
+        "Expected level",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 0,
+      "row_name": "Expected level (function)",
+      "function": "Computes the expected level and enable of each pin.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "CMP",
+      "label": [
+        "Compare",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Compare (function)",
+      "function": "Difference of each watched pin.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "SYN",
+      "label": [
+        "Synchronizer",
+        "(m_vlsit_afifo_cell_sync)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 1,
+      "row_name": "Synchronizer (m_vlsit_afifo_cell_sync)",
+      "function": "Synchronizes the difference.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "FLT",
+      "label": [
+        "Filter",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 0,
+      "row_name": "Filter (function)",
+      "function": "Error after four cycles in a row.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "XP",
+      "src": "EXP",
+      "src_side": "R",
+      "dst": "CMP",
+      "dst_side": "L"
+    },
+    {
+      "id": "DF",
+      "src": "CMP",
+      "src_side": "B",
+      "dst": "SYN",
+      "dst_side": "T"
+    },
+    {
+      "id": "DS",
+      "src": "SYN",
+      "src_side": "L",
+      "dst": "FLT",
+      "dst_side": "R"
+    }
+  ],
+  "externals": [
+    {
+      "id": "SET",
+      "block": "EXP",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SET",
+        "Settings"
+      ]
+    },
+    {
+      "id": "OBS",
+      "block": "CMP",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "OBS",
+        "Observed pads"
+      ]
+    },
+    {
+      "id": "ERR",
+      "block": "FLT",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "ERR",
+        "Errors"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "XP",
+      "name": "Expected values",
+      "category": "custom",
+      "active": "Expected level -> Compare",
+      "signals": "w_exp_out, w_exp_oe"
+    },
+    {
+      "id": "DF",
+      "name": "Difference",
+      "category": "custom",
+      "active": "Compare -> Synchronizer",
+      "signals": "w_diff"
+    },
+    {
+      "id": "DS",
+      "name": "Synchronized difference",
+      "category": "custom",
+      "active": "Synchronizer -> Filter",
+      "signals": "w_diff_s"
+    },
+    {
+      "id": "SET",
+      "name": "Settings",
+      "category": "custom",
+      "active": "u_core, top -> Expected level",
+      "signals": "i_gpio_out, i_gpio_oe, i_alt_sel_nxt, i_alt_idle, i_alt?_out, i_alt?_oe, i_safe_en, i_safe_oe, i_safe_val, i_safe_req, i_safe_hold, i_safe_en_r, i_safe_oe_r, i_safe_val_r, i_safe_hold_r, i_force_n"
+    },
+    {
+      "id": "OBS",
+      "name": "Observed pads",
+      "category": "custom",
+      "active": "u_pad -> Compare",
+      "signals": "i_pad_in, i_pad_out, i_pad_oe, i_alt0_in, i_alt1_in"
+    },
+    {
+      "id": "ERR",
+      "name": "Errors",
+      "category": "custom",
+      "active": "Filter -> u_alarm",
+      "signals": "o_pad_err, o_alt_err"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

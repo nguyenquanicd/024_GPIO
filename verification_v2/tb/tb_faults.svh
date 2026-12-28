@@ -41,6 +41,10 @@ initial begin
       "F24_ratio_pulse_lost": ;                                                // read by t_clk_ratio (one pulse not applied)
       "F12_preadychk_flip":  begin f_rdychk_inv = 1'b1; end                     // response parity wrong
       "F13_boot_oe15_low":   ;
+      "F25_alarm_stuck_idle": begin f_alm_m = 1'b1; f_alm_v = 1'b0; end         // alarm lines never leave the idle state
+      "F26_real_fault_lost":  ;                                                // read by t_sfty_fault (first fault not applied)
+      "F27_false_alarm":      ;                                                // applied by t_sfty_quiet (compare of the core copy)
+      "F28_load_false_alarm": ;                                                // applied by t_sfty_load (compare of the core copy)
       "F14_int_gpio_glitch": ;                                                  // applied by t_reset_events after release
       default: $display("FAULT INJECTION: unknown fault id %0s (no fault applied)", fault_id);
     endcase

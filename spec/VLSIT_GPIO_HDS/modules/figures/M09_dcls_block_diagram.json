@@ -1,0 +1,200 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M09_dcls_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 110,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "DCLS",
+      "(m_gpio_dcls)"
+    ],
+    "block_label": [
+      "DCLS",
+      "(m_gpio_dcls)"
+    ],
+    "block_row": [
+      "m_gpio_dcls",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_dcls frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "IN",
+    "RST",
+    "COPY",
+    "OUTS",
+    "CINJ",
+    "ERR"
+  ],
+  "blocks": [
+    {
+      "key": "REL",
+      "label": [
+        "Copy interface",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 0,
+      "row_name": "Copy interface (function)",
+      "function": "Delays the inputs and releases the reset of the copy two cycles after the main logic.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "CMP",
+      "label": [
+        "Compare",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Compare (function)",
+      "function": "Compares the copy with the main outputs of two cycles before, and the two reset synchronizers.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "SEEN",
+      "src": "REL",
+      "src_side": "R",
+      "dst": "CMP",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "IN",
+      "block": "REL",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "IN",
+        "Main inputs"
+      ]
+    },
+    {
+      "id": "RST",
+      "block": "REL",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "RST",
+        "Two resets"
+      ]
+    },
+    {
+      "id": "COPY",
+      "block": "REL",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "COPY",
+        "Inputs and reset of the copy"
+      ]
+    },
+    {
+      "id": "OUTS",
+      "block": "CMP",
+      "side": "R",
+      "dir": "in",
+      "pos": 1,
+      "text": [
+        "OUTS",
+        "Outputs of both"
+      ]
+    },
+    {
+      "id": "CINJ",
+      "block": "CMP",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CINJ",
+        "Test injections"
+      ]
+    },
+    {
+      "id": "ERR",
+      "block": "CMP",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "ERR",
+        "Errors and state"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "SEEN",
+      "name": "Release state of both resets",
+      "category": "custom",
+      "active": "Copy interface -> Compare",
+      "signals": "reg_seen_m, reg_seen_c"
+    },
+    {
+      "id": "IN",
+      "name": "Main inputs",
+      "category": "custom",
+      "active": "top -> Copy interface",
+      "signals": "i_in"
+    },
+    {
+      "id": "RST",
+      "name": "Two resets",
+      "category": "custom",
+      "active": "reset synchronizers -> Copy interface",
+      "signals": "i_rst_n_m, i_rst_n_c"
+    },
+    {
+      "id": "COPY",
+      "name": "Inputs and reset of the copy",
+      "category": "custom",
+      "active": "Copy interface -> copy",
+      "signals": "o_in_d, o_rst_n_copy"
+    },
+    {
+      "id": "OUTS",
+      "name": "Outputs of both",
+      "category": "custom",
+      "active": "main logic, copy -> Compare",
+      "signals": "i_out_m, i_out_c"
+    },
+    {
+      "id": "CINJ",
+      "name": "Test injections",
+      "category": "custom",
+      "active": "u_alarm, u_core -> Compare",
+      "signals": "i_inj_cmp, i_inj_rst"
+    },
+    {
+      "id": "ERR",
+      "name": "Errors and state",
+      "category": "custom",
+      "active": "Compare -> u_alarm",
+      "signals": "o_cmp_err, o_rst_err, o_run"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

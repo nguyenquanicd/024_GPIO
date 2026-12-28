@@ -122,7 +122,7 @@ task automatic t_reset_events;
     apb_idle_min = 0; apb_idle_max = 0;
     apb_xfer(1'b0, A_GPIO_VERSION, 32'h0, 4'h0, 3'b000, 10'h0, v, e);
     apb_idle_max = 2;
-    ck("C6", e === 1'b0 && v === 32'h0002_0000, $sformatf("access starting 4 cycles after release: err %b data 0x%08h", e, v));
+    ck("C6", e === 1'b0 && v === 32'h0002_0001, $sformatf("access starting 4 cycles after release: err %b data 0x%08h", e, v));
     tb_ready = 1'b1;
     cyc_n(20);
     ck("C7", rst_gpio_hi == 0, $sformatf("interrupt/event outputs active for %0d cycles around the APB reset", rst_gpio_hi));

@@ -48,7 +48,7 @@
         "Safe control",
         "(function)"
       ],
-      "width": 140,
+      "width": 180,
       "row": 0,
       "col": 1,
       "row_name": "Safe control (function)",
@@ -111,6 +111,20 @@
       "function": "Counts check ticks with a pad level different from the driven level and reports the pin at the programmed length.",
       "source": "Section 4.1",
       "block_type": "function"
+    },
+    {
+      "key": "SAF2",
+      "label": [
+        "Safe path 2",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 2,
+      "col": 1,
+      "row_name": "Safe path 2 (function)",
+      "function": "Second safe path from the settings of the lockstep copy, compared with the first (level 2).",
+      "source": "Section 4.1",
+      "block_type": "function"
     }
   ],
   "connectors": [
@@ -141,6 +155,13 @@
       "src_side": "B",
       "dst": "OCHK",
       "dst_side": "T"
+    },
+    {
+      "id": "ACT2",
+      "src": "SAF2",
+      "src_side": "R",
+      "dst": "MUX",
+      "dst_side": "B"
     },
     {
       "id": "SCP",
@@ -176,9 +197,9 @@
     {
       "id": "SST",
       "block": "SAFE",
-      "side": "B",
+      "side": "T",
       "dir": "out",
-      "pos": 0,
+      "pos": 1,
       "text": [
         "SST",
         "o_safe_*"
@@ -270,6 +291,26 @@
         "OCK",
         "o_ochk_*"
       ]
+    },
+    {
+      "id": "CPY",
+      "block": "SAF2",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CPY"
+      ]
+    },
+    {
+      "id": "DUP",
+      "block": "SAF2",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "DUP"
+      ]
     }
   ],
   "nets": [],
@@ -286,7 +327,7 @@
       "name": "Safe settings and release",
       "category": "custom",
       "active": "u_ctrl, u_csr -> u_pad",
-      "signals": "i_safe_en, i_safe_oe, i_safe_val, i_safe_latch, i_safe_rel_we"
+      "signals": "i_safe_en, i_safe_oe, i_safe_val, i_safe_latch, i_safe_rel_we, i_force_p, i_force_s"
     },
     {
       "id": "SST",
@@ -307,7 +348,7 @@
       "name": "Pad outputs",
       "category": "custom",
       "active": "u_pad -> pad ring",
-      "signals": "o_pad_out, o_pad_oe"
+      "signals": "o_pad_out, o_pad_oe, o_pad_dir"
     },
     {
       "id": "PADI",
@@ -342,14 +383,14 @@
       "name": "Loopback settings and pad levels",
       "category": "custom",
       "active": "u_csr, u_ctrl -> u_pad",
-      "signals": "i_ochk_en, i_ochk_presc, i_ochk_len, i_pad_sync"
+      "signals": "i_ochk_en, i_ochk_presc, i_ochk_len, i_pad_sync, i_sfty_pin, i_inj_ochk"
     },
     {
       "id": "OCK",
       "name": "Loopback result",
       "category": "custom",
       "active": "u_pad -> u_csr, u_ctrl",
-      "signals": "o_ochk_set, o_ochk_evt"
+      "signals": "o_ochk_set, o_ochk_evt, o_ochk_alm"
     },
     {
       "id": "SSY",
@@ -385,6 +426,27 @@
       "category": "custom",
       "active": "Pad mux -> Config check",
       "signals": "reg_alt_sel"
+    },
+    {
+      "id": "CPY",
+      "name": "Settings of the lockstep copy",
+      "category": "custom",
+      "active": "u_dont_touch_core_r, u_alarm -> u_pad",
+      "signals": "i_rst_n_r, i_safe_en_r, i_safe_oe_r, i_safe_val_r, i_safe_latch_r, i_safe_rel_we_r, i_inj_dup, i_force_n"
+    },
+    {
+      "id": "DUP",
+      "name": "Compare result of the safe paths",
+      "category": "custom",
+      "active": "u_pad -> u_alarm, u_mon",
+      "signals": "o_dup_err, o_safe_hold_r"
+    },
+    {
+      "id": "ACT2",
+      "name": "Second safe active term",
+      "category": "custom",
+      "active": "Safe path 2 -> Pad mux",
+      "signals": "w_safe_pin2, w_safe_pin_s2"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
@@ -399,7 +461,9 @@
     "CFG",
     "CER",
     "OCF",
-    "OCK"
+    "OCK",
+    "CPY",
+    "DUP"
   ],
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }

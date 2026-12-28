@@ -29,26 +29,13 @@
     "Section 1"
   ],
   "frame_interfaces": [
-    "STRB",
     "CCFG",
     "CIN",
     "CSTS",
-    "CDMA"
+    "CDMA",
+    "STRB"
   ],
   "blocks": [
-    {
-      "key": "SSYN",
-      "label": [
-        "u_sync_strb",
-        "(m_vlsit_afifo_cell_sync)"
-      ],
-      "width": 280,
-      "row": 0,
-      "col": 0,
-      "row_name": "u_sync_strb (m_vlsit_afifo_cell_sync)",
-      "function": "Synchronizes the capture strobe to the register clock.",
-      "source": "Section 4.1"
-    },
     {
       "key": "EDG",
       "label": [
@@ -93,13 +80,6 @@
   ],
   "connectors": [
     {
-      "id": "SST",
-      "src": "SSYN",
-      "src_side": "R",
-      "dst": "EDG",
-      "dst_side": "L"
-    },
-    {
       "id": "WE",
       "src": "EDG",
       "src_side": "B",
@@ -115,16 +95,6 @@
     }
   ],
   "externals": [
-    {
-      "id": "STRB",
-      "block": "SSYN",
-      "side": "L",
-      "dir": "in",
-      "pos": 0,
-      "text": [
-        "i_cap_strb"
-      ]
-    },
     {
       "id": "CCFG",
       "block": "EDG",
@@ -168,17 +138,20 @@
         "CDMA",
         "*_dma_cap_*"
       ]
+    },
+    {
+      "id": "STRB",
+      "block": "EDG",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "i_strb_sync"
+      ]
     }
   ],
   "nets": [],
   "interfaces": [
-    {
-      "id": "STRB",
-      "name": "Capture strobe",
-      "category": "custom",
-      "active": "camera -> u_cap",
-      "signals": "i_cap_strb"
-    },
     {
       "id": "CCFG",
       "name": "Capture control",
@@ -208,13 +181,6 @@
       "signals": "o_dma_cap_req, i_dma_cap_ack"
     },
     {
-      "id": "SST",
-      "name": "Synchronized strobe",
-      "category": "custom",
-      "active": "u_sync_strb -> Strobe delay",
-      "signals": "w_strb_sync"
-    },
-    {
       "id": "WE",
       "name": "Capture write",
       "category": "custom",
@@ -227,6 +193,13 @@
       "category": "custom",
       "active": "Capture buffer -> u_hs_cap",
       "signals": "Capture buffer -> u_hs_cap: w_cap_pend; u_hs_cap -> Capture buffer: w_cap_done"
+    },
+    {
+      "id": "STRB",
+      "name": "Synchronized strobe",
+      "category": "custom",
+      "active": "u_core -> Strobe delay",
+      "signals": "i_strb_sync"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",

@@ -1,168 +1,245 @@
 {
- "page_name": "BLOCK_DIAGRAM",
- "out_name": "M06_rst_lvl_block_diagram.drawio",
- "table_suffix": "",
- "layout": {
-  "gap_h": 120,
-  "gap_v": 100,
-  "margin": 40,
-  "block_h": 60
- },
- "top": {
-  "frame_label": [
-   "RSTL",
-   "(m_gpio_rst_lvl)"
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M06_rst_lvl_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 120,
+    "gap_v": 100,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "RSTL",
+      "(m_gpio_rst_lvl)"
+    ],
+    "block_label": [
+      "RSTL",
+      "(m_gpio_rst_lvl)"
+    ],
+    "block_row": [
+      "m_gpio_rst_lvl",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_rst_lvl frame",
+    "Module drawn in this figure.",
+    "Section 1"
   ],
-  "block_label": [
-   "RSTL",
-   "(m_gpio_rst_lvl)"
-  ],
-  "block_row": [
-   "m_gpio_rst_lvl",
-   "Module drawn in this figure.",
-   "Section 1"
-  ]
- },
- "frame_row": [
-  "m_gpio_rst_lvl frame",
-  "Module drawn in this figure.",
-  "Section 1"
- ],
- "frame_interfaces": [
-  "CRA",
-  "SCAN",
-  "RLVL"
- ],
- "blocks": [
-  {
-   "key": "SEEN",
-   "label": [
-    "Reset copy",
-    "(function)"
-   ],
-   "width": 140,
-   "row": 0,
-   "col": 0,
-   "row_name": "Reset copy (function)",
-   "function": "One flop that is 0 while the synchronized always-on reset is asserted and 1 one cycle after its release.",
-   "source": "Section 4.1",
-   "block_type": "function"
-  },
-  {
-   "key": "SYN",
-   "label": [
-    "u_sync_rst",
-    "(m_vlsit_afifo_cell_sync)"
-   ],
-   "width": 280,
-   "row": 0,
-   "col": 1,
-   "row_name": "u_sync_rst (m_vlsit_afifo_cell_sync)",
-   "function": "Delays the reset copy by PARA_SYNC_STAGES cycles of the always-on clock; has no reset of its own.",
-   "source": "Section 4.1"
-  },
-  {
-   "key": "BYP",
-   "label": [
-    "Scan bypass",
-    "(function)"
-   ],
-   "width": 140,
-   "row": 1,
-   "col": 1,
-   "row_name": "Scan bypass (function)",
-   "function": "Passes the reset input pin in scan mode, otherwise the delayed reset.",
-   "source": "Section 4.1",
-   "block_type": "function"
-  }
- ],
- "connectors": [
-  {
-   "id": "CPY",
-   "src": "SEEN",
-   "src_side": "R",
-   "dst": "SYN",
-   "dst_side": "L"
-  },
-  {
-   "id": "DLY",
-   "src": "SYN",
-   "src_side": "B",
-   "dst": "BYP",
-   "dst_side": "T"
-  }
- ],
- "externals": [
-  {
-   "id": "CRA",
-   "block": "SEEN",
-   "side": "L",
-   "dir": "in",
-   "pos": 0,
-   "text": [
+  "frame_interfaces": [
     "CRA",
-    "i_clk_aon, i_rst_n_aon"
-   ]
-  },
-  {
-   "id": "SCAN",
-   "block": "BYP",
-   "side": "L",
-   "dir": "in",
-   "pos": 0,
-   "text": [
     "SCAN",
-    "i_rst_n_pin, i_dft_scan_mode"
-   ]
-  },
-  {
-   "id": "RLVL",
-   "block": "BYP",
-   "side": "R",
-   "dir": "out",
-   "pos": 0,
-   "text": [
-    "o_rst_n_lvl"
-   ]
-  }
- ],
- "nets": [],
- "interfaces": [
-  {
-   "id": "CRA",
-   "name": "Always-on clock and synchronized reset",
-   "category": "custom",
-   "active": "u_rst_sync_aon -> u_rst_lvl",
-   "signals": "i_clk_aon, i_rst_n_aon"
-  },
-  {
-   "id": "SCAN",
-   "name": "Reset pin and scan mode",
-   "category": "custom",
-   "active": "top ports -> u_rst_lvl",
-   "signals": "i_rst_n_pin, i_dft_scan_mode"
-  },
-  {
-   "id": "RLVL",
-   "name": "Delayed reset of the level path",
-   "category": "custom",
-   "active": "u_rst_lvl -> u_aon",
-   "signals": "o_rst_n_lvl"
-  },
-  {
-   "id": "CPY",
-   "name": "Reset copy",
-   "category": "custom",
-   "active": "Reset copy -> u_sync_rst",
-   "signals": "reg_rst_seen"
-  },
-  {
-   "id": "DLY",
-   "name": "Delayed reset",
-   "category": "custom",
-   "active": "u_sync_rst -> Scan bypass",
-   "signals": "w_rst_n_dly"
-  }
- ],
- "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances."
+    "RLVL",
+    "PINS",
+    "RHS"
+  ],
+  "blocks": [
+    {
+      "key": "SEEN",
+      "label": [
+        "Reset copy",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 0,
+      "row_name": "Reset copy (function)",
+      "function": "One flop that is 0 while the synchronized always-on reset is asserted and 1 one cycle after its release.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "SYN",
+      "label": [
+        "u_sync_rst",
+        "(m_vlsit_afifo_cell_sync)"
+      ],
+      "width": 280,
+      "row": 0,
+      "col": 1,
+      "row_name": "u_sync_rst (m_vlsit_afifo_cell_sync)",
+      "function": "Delays the reset copy by PARA_SYNC_STAGES cycles of the always-on clock; has no reset of its own.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "BYP",
+      "label": [
+        "Scan bypass",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 1,
+      "row_name": "Scan bypass (function)",
+      "function": "Passes the reset input pin in scan mode, otherwise the delayed reset.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "AND",
+      "label": [
+        "Reset combine",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 2,
+      "col": 0,
+      "row_name": "Reset combine (function)",
+      "function": "AND of the two reset pins: either pin asserts the handshake reset.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "HS",
+      "label": [
+        "u_rst_sync_hs",
+        "(m_vlsit_rst_sync_scan)"
+      ],
+      "width": 280,
+      "row": 2,
+      "col": 1,
+      "row_name": "u_rst_sync_hs (m_vlsit_rst_sync_scan)",
+      "function": "Releases the handshake reset synchronously to CLK-AON; bypassed in scan mode.",
+      "source": "Section 4.1"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "CPY",
+      "src": "SEEN",
+      "src_side": "R",
+      "dst": "SYN",
+      "dst_side": "L"
+    },
+    {
+      "id": "DLY",
+      "src": "SYN",
+      "src_side": "B",
+      "dst": "BYP",
+      "dst_side": "T"
+    },
+    {
+      "id": "HSR",
+      "src": "AND",
+      "src_side": "R",
+      "dst": "HS",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "CRA",
+      "block": "SEEN",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CRA",
+        "i_clk_aon, i_rst_n_aon"
+      ]
+    },
+    {
+      "id": "SCAN",
+      "block": "BYP",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SCAN",
+        "i_rst_n_pin, i_dft_scan_mode"
+      ]
+    },
+    {
+      "id": "RLVL",
+      "block": "BYP",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "o_rst_n_lvl"
+      ]
+    },
+    {
+      "id": "PINS",
+      "block": "AND",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "PINS"
+      ]
+    },
+    {
+      "id": "RHS",
+      "block": "HS",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "o_rst_n_hs"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "CRA",
+      "name": "Always-on clock and synchronized reset",
+      "category": "custom",
+      "active": "u_rst_sync_aon -> u_rst_lvl",
+      "signals": "i_clk_aon, i_rst_n_aon"
+    },
+    {
+      "id": "SCAN",
+      "name": "Reset pin and scan mode",
+      "category": "custom",
+      "active": "top ports -> u_rst_lvl",
+      "signals": "i_rst_n_pin, i_dft_scan_mode"
+    },
+    {
+      "id": "RLVL",
+      "name": "Delayed reset of the level path",
+      "category": "custom",
+      "active": "u_rst_lvl -> u_aon",
+      "signals": "o_rst_n_lvl"
+    },
+    {
+      "id": "CPY",
+      "name": "Reset copy",
+      "category": "custom",
+      "active": "Reset copy -> u_sync_rst",
+      "signals": "reg_rst_seen"
+    },
+    {
+      "id": "DLY",
+      "name": "Delayed reset",
+      "category": "custom",
+      "active": "u_sync_rst -> Scan bypass",
+      "signals": "w_rst_n_dly"
+    },
+    {
+      "id": "HSR",
+      "name": "Combined reset",
+      "category": "custom",
+      "active": "Reset combine -> u_rst_sync_hs",
+      "signals": "w_rst_n_hs_src"
+    },
+    {
+      "id": "PINS",
+      "name": "Reset pins",
+      "category": "custom",
+      "active": "top ports -> u_rst_lvl",
+      "signals": "i_rst_n_pin, i_rst_n_pin_apb"
+    },
+    {
+      "id": "RHS",
+      "name": "Handshake reset",
+      "category": "custom",
+      "active": "u_rst_lvl -> u_aon",
+      "signals": "o_rst_n_hs"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances."
 }

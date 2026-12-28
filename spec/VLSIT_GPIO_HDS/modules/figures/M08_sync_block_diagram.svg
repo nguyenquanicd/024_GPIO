@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="530" viewBox="120 380 1280 530" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="120" y="380" width="1280" height="530" fill="#FFFFFF"/>
+<rect x="540" y="410" width="650" height="370" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="580" y="510" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="536" text-anchor="middle">u_sync</text>
+<text x="700" y="558" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<rect x="580" y="680" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="706" text-anchor="middle">u_dont_touch_sync_r</text>
+<text x="700" y="728" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<rect x="990" y="680" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1070" y="706" text-anchor="middle">Difference check</text>
+<text x="1070" y="728" text-anchor="middle">(function)</text>
+<text x="320" y="706" text-anchor="middle">DB</text>
+<text x="320" y="728" text-anchor="middle">Asynchronous bits, second branch</text>
+<text x="1168" y="451" text-anchor="end">SYNC</text>
+<text x="1168" y="473" text-anchor="end">(m_gpio_sync)</text>
+<text x="840" y="526" text-anchor="middle">QA</text>
+<text x="840" y="696" text-anchor="middle">QB</text>
+<text x="1070" y="851" text-anchor="middle">WCH</text>
+<text x="1070" y="873" text-anchor="middle">Watched bits and test</text>
+<text x="1305" y="706" text-anchor="middle">ERR</text>
+<text x="1305" y="728" text-anchor="middle">Error pulse</text>
+<text x="395" y="536" text-anchor="middle">DA</text>
+<text x="395" y="558" text-anchor="middle">Asynchronous bits</text>
+<path d="M 1070 830 L 1070 740" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1070,740 1076,752 1064,752" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1150 710 L 1240 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1240,710 1228,716 1228,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 490 540 L 580 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="580,540 568,546 568,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 490 710 L 580 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="580,710 568,716 568,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 820 710 L 990 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="990,710 978,716 978,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 820 540 L 1070 540 L 1070 680" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1070,680 1064,668 1076,668" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

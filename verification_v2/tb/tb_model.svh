@@ -116,7 +116,7 @@ function automatic integer src_of(input integer i);
 endfunction
 function automatic safe_act(input integer i);
   begin
-    safe_act = (P_SAFE_EN != 0) && sh_safe_en[i] && (safe_req || sh_hold);
+    safe_act = (P_SAFE_EN != 0) && sh_safe_en[i] && (safe_req || sh_hold || probe_force);
   end
 endfunction
 // expected {o_pad_oe, o_pad_out} of pin i (10.4 priority: safe, alternate, GPIO)
@@ -217,6 +217,7 @@ function automatic [31:0] hwcfg_exp(input integer dummy);
     hwcfg_exp[25]    = P_APB_PAR_EN[0];
     hwcfg_exp[26]    = P_CFG_CHK_EN[0];
     hwcfg_exp[27]    = (P_SYNC_STAGES == 3);
+    hwcfg_exp[29:28] = P_ASIL_TARGET[1:0];
   end
 endfunction
 // reset value of a register in this configuration (REQ-RESET-001, REQ-PARAM-002/004/005)
@@ -236,6 +237,7 @@ function automatic [31:0] reset_exp(input [15:0] a, input [31:0] wb_rst);
       A_GPIO_ALT_SEL1:   reset_exp = P_ALT_BOOT_HI & lk2(PINMASK[31:16]);
       A_GPIO_CAP_STS:    reset_exp = (P_CAP_EN != 0) ? wb_rst : 32'h0;
       A_GPIO_IN:         reset_exp = pads_exp(0);
+      A_GPIO_SFTY_STS:   reset_exp = (P_ASIL_TARGET != 0) ? 32'h0003_0000 : 32'h0;   // both compares run
       default:           reset_exp = wb_rst;
     endcase
   end

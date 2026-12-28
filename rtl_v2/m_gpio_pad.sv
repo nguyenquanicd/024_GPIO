@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-23
+ * Date         : 2026-12-28
  * Description  : GPIO 2.0 pad-side logic (spec M05): alternate-function pad mux and input gate,
  *                safe-state override with hold and release, output loopback check and the
  *                configuration parity check. The safe override path from i_safe_req to the pads
@@ -43,6 +43,10 @@ module m_gpio_pad #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_CFG_CHK_EN = 1,
+  // Parameter Description: safety level: no added mechanism, ASIL B or ASIL D (second safe path).
+  // Parameter values: 0, 1 (ASIL B) or 2 (ASIL D); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ASIL_TARGET = 0,
   // Parameter Description: flops per synchronizer (FEAT-024).
   // Parameter values: 2 or 3; default is 2.
   // Parameter unit: count
@@ -52,7 +56,8 @@ module m_gpio_pad #(
   localparam logic [31:0] LPARA_SEL_ALT0 = 1,
   localparam logic [31:0] LPARA_SEL_ALT1 = 2,
   localparam logic [31:0] LPARA_CHK_NUM = 8,
-  localparam logic [31:0] LPARA_UPD_WIN = 2
+  localparam logic [31:0] LPARA_UPD_WIN = 2,
+  localparam logic [31:0] LPARA_LIMIT = 3
 ) (
   // Clock and reset
   input  wire                     i_clk_apb,
@@ -87,6 +92,28 @@ module m_gpio_pad #(
   output logic                    o_safe_hold,
   output logic                    o_safe_evt,
 
+  // Safe level request of the alarm block: both polarities, and synchronous to CLK-APB
+  input  wire                     i_force_p,
+  input  wire                     i_force_n,
+  input  wire                     i_force_s,
+
+  // Second safe path: reset and settings of the lockstep copy, its hold flag, error and injection
+  input  wire                     i_rst_n_r,
+  input  wire  [PARA_PIN_NUM-1:0] i_safe_en_r,
+  input  wire  [PARA_PIN_NUM-1:0] i_safe_oe_r,
+  input  wire  [PARA_PIN_NUM-1:0] i_safe_val_r,
+  input  wire                     i_safe_latch_r,
+  input  wire                     i_safe_rel_we_r,
+  input  wire                     i_inj_dup,
+  output logic                    o_safe_hold_r,
+  output logic                    o_dup_err,
+
+  // Watched pins, direct pad level for the readback, loopback alarm and its injection
+  input  wire  [PARA_PIN_NUM-1:0] i_sfty_pin,
+  output logic [PARA_PIN_NUM-1:0] o_pad_dir,
+  input  wire                     i_inj_ochk,
+  output logic                    o_ochk_alm,
+
   // Output loopback check
   input  wire  [PARA_PIN_NUM-1:0] i_ochk_en,
   input  wire  [7:0]              i_ochk_presc,
@@ -120,6 +147,12 @@ module m_gpio_pad #(
   logic [PARA_PIN_NUM-1:0] w_mux_oe;
   logic                    w_safe_act_s;
   logic [PARA_PIN_NUM-1:0] w_safe_pin_s;
+  logic [PARA_PIN_NUM-1:0] w_safe_pin_s2;
+  logic                    w_req2_s;
+  logic [PARA_PIN_NUM-1:0] w_st1_oe;
+  logic [PARA_PIN_NUM-1:0] w_st1_out;
+  logic [PARA_PIN_NUM-1:0] w_drv1_oe;
+  logic [PARA_PIN_NUM-1:0] w_drv1_out;
   logic [PARA_PIN_NUM-1:0] w_drv_oe;
   logic [PARA_PIN_NUM-1:0] w_drv_out;
   logic [PARA_PIN_NUM-1:0] w_chk_ok;
@@ -127,18 +160,18 @@ module m_gpio_pad #(
   // Safe override per pin: a safe pin drives its safe enable and value, gated by the enable so
   // that a disabled safe pin is released (high impedance) with data 0 (MFN-04).
   assign w_safe_pin = {PARA_PIN_NUM{w_safe_act}} & i_safe_en;
-  assign o_pad_oe   = (w_safe_pin & i_safe_oe) | (~w_safe_pin & w_mux_oe);
-  assign o_pad_out  = (w_safe_pin & i_safe_val & i_safe_oe) | (~w_safe_pin & w_mux_out);
+  assign w_st1_oe   = (w_safe_pin & i_safe_oe) | (~w_safe_pin & w_mux_oe);
+  assign w_st1_out  = (w_safe_pin & i_safe_val & i_safe_oe) | (~w_safe_pin & w_mux_out);
 
   // Driven value for the loopback check: the GPIO source, or the safe state with the synchronized
   // request. It uses CLK-APB flops only; the clockless request and the alternate functions, which
   // act on the pads directly, do not reach the flops of the check (CDC-008).
   assign w_safe_pin_s = {PARA_PIN_NUM{w_safe_act_s}} & i_safe_en;
-  assign w_drv_oe     = (w_safe_pin_s & i_safe_oe) | (~w_safe_pin_s & i_gpio_oe);
-  assign w_drv_out    = (w_safe_pin_s & i_safe_val & i_safe_oe) | (~w_safe_pin_s & i_gpio_out);
+  assign w_drv1_oe    = (w_safe_pin_s & i_safe_oe) | (~w_safe_pin_s & i_gpio_oe);
+  assign w_drv1_out   = (w_safe_pin_s & i_safe_val & i_safe_oe) | (~w_safe_pin_s & i_gpio_out);
 
   // Loopback check qualifier: the pad is driven from the GPIO source or the safe state.
-  assign w_chk_ok     = w_drv_oe & (~w_src_alt | w_safe_pin_s);
+  assign w_chk_ok     = w_drv_oe & (~w_src_alt | w_safe_pin_s | w_safe_pin_s2);
 
   // Safe control: synchronized request with edge detect, hold flag set on a latched rising
   // edge and cleared by a release write while the synchronized request is 0 (set wins).
@@ -149,10 +182,11 @@ module m_gpio_pad #(
     logic reg_safe_evt;
     logic w_safe_rise;
 
-    // Rising edge of the synchronized request and the clockless active term.
+    // Rising edge of the synchronized request and the clockless active term: the request, the hold
+    // flag or an alarm.
     assign w_safe_rise  = w_safe_req_s & ~reg_safe_req_d;
-    assign w_safe_act   = i_safe_req | reg_safe_hold;
-    assign w_safe_act_s = w_safe_req_s | reg_safe_hold;
+    assign w_safe_act   = i_safe_req | reg_safe_hold | i_force_p;
+    assign w_safe_act_s = w_safe_req_s | reg_safe_hold | i_force_s;
     assign o_safe_req_s = w_safe_req_s;
     assign o_safe_hold  = reg_safe_hold;
     assign o_safe_evt   = reg_safe_evt;
@@ -176,7 +210,7 @@ module m_gpio_pad #(
         reg_safe_hold <= 1'b0;
       else if (w_safe_rise && i_safe_latch)
         reg_safe_hold <= 1'b1;
-      else if (i_safe_rel_we && !w_safe_req_s)
+      else if (i_safe_rel_we && !w_safe_req_s && !w_req2_s)
         reg_safe_hold <= 1'b0;
       else
         reg_safe_hold <= reg_safe_hold;
@@ -200,6 +234,109 @@ module m_gpio_pad #(
     assign o_safe_req_s = 1'b0;
     assign o_safe_hold  = 1'b0;
     assign o_safe_evt   = 1'b0;
+  end
+
+  // Second safe path (SM-13), after the first one: its own request synchronizer, hold flag and
+  // override with the settings of the lockstep copy. Either path alone sets the safe level
+  // without a clock; a release needs both synchronized requests at 0.
+  if (PARA_ASIL_TARGET >= 32'd2) begin : gen_safe2
+    logic                    reg_req2_d;
+    logic                    reg_hold2;
+    logic [PARA_PIN_NUM-1:0] w_safe_pin2;
+    logic                    w_dup_diff;
+    logic                    w_dup_hit;
+    logic [1:0]              reg_dup_cnt;
+    logic                    reg_dup_err;
+    logic                    reg_dup_inj;
+
+    // Second request synchronizer.
+    m_vlsit_afifo_cell_sync #(
+      .PARA_AFIFO_CELL_RST_VAL (32'd0),
+      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
+    ) u_dont_touch_sync_safe_r (
+      .i_clk_dst   (i_clk_apb),
+      .i_rst_n_dst (i_rst_n_r),
+      .i_d         (i_safe_req),
+      .o_q         (w_req2_s)
+    );
+
+    // Second hold flag, with the same rules as the first one.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_r) begin : p_ff_hold2
+      if (!i_rst_n_r) begin
+        reg_req2_d <= 1'b0;
+        reg_hold2  <= 1'b0;
+      end
+      else begin
+        reg_req2_d <= w_req2_s;
+        reg_hold2  <= (w_req2_s & ~reg_req2_d & i_safe_latch_r)
+                    | (reg_hold2 & ~(i_safe_rel_we_r & ~o_safe_req_s & ~w_req2_s));
+      end
+    end
+
+    // Second override on the pads and in the driven value of the loopback check.
+    assign w_safe_pin2   = {PARA_PIN_NUM{i_safe_req | reg_hold2 | ~i_force_n}} & i_safe_en_r;
+    assign w_safe_pin_s2 = {PARA_PIN_NUM{w_req2_s | reg_hold2 | i_force_s}} & i_safe_en_r;
+    assign o_pad_oe      = (w_safe_pin2 & i_safe_oe_r) | (~w_safe_pin2 & w_st1_oe);
+    assign o_pad_out     = (w_safe_pin2 & i_safe_val_r & i_safe_oe_r) | (~w_safe_pin2 & w_st1_out);
+    assign w_drv_oe      = (w_safe_pin_s2 & i_safe_oe_r) | (~w_safe_pin_s2 & w_drv1_oe);
+    assign w_drv_out     = (w_safe_pin_s2 & i_safe_val_r & i_safe_oe_r)
+                         | (~w_safe_pin_s2 & w_drv1_out);
+    // Hold flag of the second path for u_mon and the status.
+    assign o_safe_hold_r = reg_hold2;
+
+    // Compare of the two paths: 4 cycles of difference in a row. An injection inverts the compare
+    // until it is found, so it tests the filter too.
+    assign w_dup_diff = (o_safe_req_s ^ w_req2_s) | (o_safe_hold ^ reg_hold2) ^ reg_dup_inj;
+    assign w_dup_hit  = w_dup_diff & (reg_dup_cnt == LPARA_LIMIT[1:0]);
+    assign o_dup_err  = reg_dup_err;
+    // Filter counter, error and pending injection of the path compare.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_r) begin : p_ff_dup
+      if (!i_rst_n_r) begin
+        reg_dup_cnt <= '0;
+        reg_dup_err <= 1'b0;
+        reg_dup_inj <= 1'b0;
+      end
+      else begin
+        reg_dup_err <= w_dup_hit;
+        reg_dup_inj <= i_inj_dup | (reg_dup_inj & ~w_dup_hit);
+        casez ({w_dup_diff, w_dup_hit})
+          2'b0?:   reg_dup_cnt <= '0;
+          2'b10:   reg_dup_cnt <= reg_dup_cnt + 2'd1;
+          default: reg_dup_cnt <= reg_dup_cnt;
+        endcase
+      end
+    end
+  end
+  else begin : gen_no_safe2
+    // One safe path: the first override drives the pads and the loopback check.
+    assign w_req2_s      = 1'b0;
+    assign w_safe_pin_s2 = '0;
+    assign o_pad_oe      = w_st1_oe;
+    assign o_pad_out     = w_st1_out;
+    assign w_drv_oe      = w_drv1_oe;
+    assign w_drv_out     = w_drv1_out;
+    assign o_safe_hold_r = o_safe_hold;
+    assign o_dup_err     = 1'b0;
+  end
+
+  // Direct pad level for the readback: at a safety level the sampling flop is here, outside the
+  // lockstep copies; otherwise u_ctrl samples the pin.
+  if (PARA_ASIL_TARGET != 32'd0) begin : gen_dir
+    logic [PARA_PIN_NUM-1:0] reg_dir;
+
+    // One sample per pin.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_dir
+      if (!i_rst_n_apb)
+        reg_dir <= '0;
+      else
+        reg_dir <= i_pad_in;
+    end
+    // Sampled pad level.
+    assign o_pad_dir = reg_dir;
+  end
+  else begin : gen_no_dir
+    // The pin itself.
+    assign o_pad_dir = i_pad_in;
   end
 
   // Pad mux and alternate input gate: the selection copy reg_alt_sel loads the lock-filtered
@@ -279,12 +416,38 @@ module m_gpio_pad #(
     logic [PARA_PIN_NUM-1:0] reg_drv_oe_d;
     logic [PARA_PIN_NUM-1:0] w_hit;
     logic [PARA_PIN_NUM-1:0] reg_ochk_set;
+    logic [PARA_PIN_NUM-1:0] w_inj_pin;
 
     // Tick at a prescaler value of 0; the effective length is at least 1.
     assign w_tick     = (reg_ochk_presc_cnt == 8'd0);
     assign w_len_eff  = (i_ochk_len == 4'd0) ? 4'd1 : i_ochk_len;
     assign o_ochk_set = reg_ochk_set;
     assign o_ochk_evt = |reg_ochk_set;
+
+    // Loopback alarm of the watched pins, and the injection: the compared level of the lowest
+    // watched pin under check is inverted until the check reports it.
+    if (PARA_ASIL_TARGET != 32'd0) begin : gen_alm
+      logic                    reg_ochk_inj;
+      logic [PARA_PIN_NUM-1:0] w_cand;
+
+      // Watched pins under check and the lowest one of them.
+      assign w_cand     = i_sfty_pin & i_ochk_en & w_chk_ok;
+      assign w_inj_pin  = {PARA_PIN_NUM{reg_ochk_inj}} & w_cand & (~w_cand + PARA_PIN_NUM'(1'b1));
+      assign o_ochk_alm = |(reg_ochk_set & i_sfty_pin);
+
+      // Pending injection.
+      always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_ochk_inj
+        if (!i_rst_n_apb)
+          reg_ochk_inj <= 1'b0;
+        else
+          reg_ochk_inj <= i_inj_ochk | (reg_ochk_inj & ~o_ochk_alm);
+      end
+    end
+    else begin : gen_no_alm
+      // No alarm and no injection.
+      assign w_inj_pin  = '0;
+      assign o_ochk_alm = 1'b0;
+    end
 
     // Tick prescaler: reloads the prescale value at zero, otherwise counts down.
     always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_ochk_presc
@@ -320,7 +483,8 @@ module m_gpio_pad #(
       assign w_restart    = ~i_ochk_en[gen_idx] | ~w_chk_ok[gen_idx]
                           | (w_drv_out[gen_idx] ^ reg_drv_out_d[gen_idx])
                           | (w_drv_oe[gen_idx] ^ reg_drv_oe_d[gen_idx]);
-      assign w_mis        = i_pad_sync[gen_idx] ^ w_drv_out[gen_idx];
+      // Difference of the read-back level and the driven level of the pin.
+      assign w_mis        = i_pad_sync[gen_idx] ^ w_drv_out[gen_idx] ^ w_inj_pin[gen_idx];
       assign w_sat        = (reg_ochk_cnt >= w_len_eff);
       // Report pulse: the tick that brings the count to the length.
       assign w_hit[gen_idx] = ~w_restart & w_tick & w_mis & ~w_sat
@@ -346,6 +510,7 @@ module m_gpio_pad #(
     // Loopback check removed: no reports.
     assign o_ochk_set = '0;
     assign o_ochk_evt = 1'b0;
+    assign o_ochk_alm = 1'b0;
   end
 
   // Configuration check: the parity of each protected value is compared with its stored parity.

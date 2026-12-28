@@ -1,1 +1,1 @@
-SCORE gapH=140 gapV=110 seed=0 failed=0 unplaced=0 issues=0 bend_gt5=0 bend5=0 bends=7 cross_total=0 cross_max_per_connector=0 frame=1020x880
+SCORE gapH=200 gapV=120 seed=0 failed=0 unplaced=0 issues=0 bend_gt5=0 bend5=0 bends=4 cross_total=0 cross_max_per_connector=0 frame=1340x560

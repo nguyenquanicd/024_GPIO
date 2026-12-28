@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1430" height="630" viewBox="270 280 1430 630" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="270" y="280" width="1430" height="630" fill="#FFFFFF"/>
+<rect x="570" y="410" width="920" height="370" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="630" y="680" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="706" text-anchor="middle">Agreement</text>
+<text x="700" y="728" text-anchor="middle">(function)</text>
+<rect x="610" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="536" text-anchor="middle">u_dont_touch_tie_*</text>
+<text x="700" y="558" text-anchor="middle">(m_vlsit_tie)</text>
+<rect x="960" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1050" y="536" text-anchor="middle">u_csr</text>
+<text x="1050" y="558" text-anchor="middle">(m_vlsit_csr_gpio)</text>
+<rect x="980" y="680" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1050" y="706" text-anchor="middle">u_ctrl</text>
+<text x="1050" y="728" text-anchor="middle">(m_gpio_ctrl)</text>
+<rect x="1310" y="680" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1380" y="706" text-anchor="middle">u_cap</text>
+<text x="1380" y="728" text-anchor="middle">(m_gpio_cap)</text>
+<text x="1050" y="331" text-anchor="middle">APB</text>
+<text x="1050" y="353" text-anchor="middle">APB access behind the bus logic</text>
+<text x="1050" y="851" text-anchor="middle">OUT</text>
+<text x="1050" y="873" text-anchor="middle">Pads, interrupts, events and DMA</text>
+<text x="1468" y="451" text-anchor="end">CORE</text>
+<text x="1468" y="473" text-anchor="end">(m_gpio_core)</text>
+<text x="815" y="526" text-anchor="middle">VER</text>
+<text x="1083" y="602" text-anchor="middle">FLD</text>
+<text x="795" y="696" text-anchor="middle">LVL</text>
+<text x="1160" y="696" text-anchor="middle">CDAT</text>
+<text x="410" y="706" text-anchor="middle">SYNC</text>
+<text x="410" y="728" text-anchor="middle">Synchronizer results</text>
+<text x="1605" y="706" text-anchor="middle">CDMA</text>
+<text x="1605" y="728" text-anchor="middle">Capture DMA</text>
+<path d="M 520 710 L 630 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="630,710 618,716 618,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1450 710 L 1540 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1540,710 1528,716 1528,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 360 L 1050 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,510 1044,498 1056,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 740 L 1050 830" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,830 1044,818 1056,818" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 790 540 L 960 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="960,540 948,546 948,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 570 L 1050 680" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,680 1044,668 1056,668" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 770 710 L 980 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,710 968,716 968,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1120 710 L 1310 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1310,710 1298,716 1298,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

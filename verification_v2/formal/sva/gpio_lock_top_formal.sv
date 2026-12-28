@@ -23,21 +23,21 @@ module gpio_lock_top_formal (
   logic [3:0] w_alt;
   logic [1:0] w_sen;
 
-  assign w_rst_n = u_dut.u_ctrl.i_rst_n_apb;
-  assign w_lock  = u_dut.u_ctrl.o_gpio_lock_sts_pin[1:0];
-  assign w_alt   = u_dut.u_ctrl.o_alt_sel_nxt;
-  assign w_sen   = u_dut.u_ctrl.o_safe_en;
+  assign w_rst_n = u_dut.u_core.u_ctrl.i_rst_n_apb;
+  assign w_lock  = u_dut.u_core.u_ctrl.o_gpio_lock_sts_pin[1:0];
+  assign w_alt   = u_dut.u_core.u_ctrl.o_alt_sel_nxt;
+  assign w_sen   = u_dut.u_core.u_ctrl.o_safe_en;
   // A locked field bit that differs from its value at the moment of locking.
   // One flag per field: two violating writes to different fields may follow each other directly.
-  assign w_dif_oe = w_lock & (u_dut.u_ctrl.i_gpio_oe_oe[1:0] ^ m_oe);
-  assign w_dif_od = w_lock & (u_dut.u_ctrl.i_gpio_od_od[1:0] ^ m_od);
+  assign w_dif_oe = w_lock & (u_dut.u_core.u_ctrl.i_gpio_oe_oe[1:0] ^ m_oe);
+  assign w_dif_od = w_lock & (u_dut.u_core.u_ctrl.i_gpio_od_od[1:0] ^ m_od);
 
   always_ff @(posedge i_clk_apb, negedge w_rst_n)
     if (!w_rst_n) {m_lock1, m_lock2, m_lock3, m_oe, m_od, m_fix, m_pad, m_dif_oe, m_dif_od} <= '0;
     else begin
       m_lock1 <= w_lock; m_lock2 <= m_lock1; m_lock3 <= m_lock2;
-      m_oe    <= (m_oe & w_lock) | (u_dut.u_ctrl.i_gpio_oe_oe[1:0] & ~w_lock);
-      m_od    <= (m_od & w_lock) | (u_dut.u_ctrl.i_gpio_od_od[1:0] & ~w_lock);
+      m_oe    <= (m_oe & w_lock) | (u_dut.u_core.u_ctrl.i_gpio_oe_oe[1:0] & ~w_lock);
+      m_od    <= (m_od & w_lock) | (u_dut.u_core.u_ctrl.i_gpio_od_od[1:0] & ~w_lock);
       m_fix   <= {w_alt[3:2] == 2'b00 && !w_sen[1], w_alt[1:0] == 2'b00 && !w_sen[0]};
       m_pad   <= o_pad_oe;
       m_dif_oe <= w_dif_oe; m_dif_od <= w_dif_od;

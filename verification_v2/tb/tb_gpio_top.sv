@@ -32,7 +32,7 @@ module tb_gpio_top;
   parameter [31:0] P_CAP_LSB       = 0;
   parameter [31:0] P_DOUT_EN       = 1;
   parameter [31:0] P_PDMA_NUM      = 2;
-  parameter [31:0] P_LOCK_EN       = 1;
+  parameter [31:0] P_LOCK_EN_SET   = 1;
   parameter [31:0] P_ALT_NUM       = 2;
   parameter [31:0] P_OE_BOOT       = 32'h0;
   parameter [31:0] P_OUT_BOOT      = 32'h0;
@@ -42,12 +42,19 @@ module tb_gpio_top;
   parameter [31:0] P_IRQ_PINS      = 32'hFFFF_FFFF;
   parameter [31:0] P_DBNC_PINS     = 32'hFFFF_FFFF;
   parameter [31:0] P_CNT_PINS      = 32'hFFFF_FFFF;
-  parameter [31:0] P_SAFE_EN       = 1;
-  parameter [31:0] P_OCHK_EN       = 1;
-  parameter [31:0] P_APB_PAR_EN    = 1;
-  parameter [31:0] P_CFG_CHK_EN    = 1;
+  parameter [31:0] P_SAFE_EN_SET   = 1;
+  parameter [31:0] P_OCHK_EN_SET   = 1;
+  parameter [31:0] P_APB_PAR_EN_SET= 1;
+  parameter [31:0] P_CFG_CHK_EN_SET= 1;
   parameter [31:0] P_SYNC_STAGES   = 2;
+  parameter [31:0] P_ASIL_TARGET   = 0;
   parameter        P_CFG_NAME      = "CFG-FULL";
+  // A safety level builds these five options whatever their parameter says
+  localparam [31:0] P_LOCK_EN       = (P_ASIL_TARGET != 0) ? 32'd1 : P_LOCK_EN_SET;
+  localparam [31:0] P_SAFE_EN       = (P_ASIL_TARGET != 0) ? 32'd1 : P_SAFE_EN_SET;
+  localparam [31:0] P_OCHK_EN       = (P_ASIL_TARGET != 0) ? 32'd1 : P_OCHK_EN_SET;
+  localparam [31:0] P_APB_PAR_EN    = (P_ASIL_TARGET != 0) ? 32'd1 : P_APB_PAR_EN_SET;
+  localparam [31:0] P_CFG_CHK_EN    = (P_ASIL_TARGET != 0) ? 32'd1 : P_CFG_CHK_EN_SET;
 
   localparam integer N    = P_PIN_NUM;
   localparam integer SYNC = P_SYNC_STAGES;
@@ -105,9 +112,13 @@ module tb_gpio_top;
   wire [N-1:0] dut_pad_out, dut_pad_oe, dut_int_pin, dut_evt_pin, dut_alt0_in, dut_alt1_in;
   wire        dut_int_gpio, dut_int_sys, dut_int_wake, dut_cap_req, dut_out_req;
   wire [1:0]  dut_pin_req;
+  wire        dut_alarm_p, dut_alarm_n;
+  reg         exp_par_inj = 1'b0;   // the DUT inverts its own request check in this transfer
+  reg         sf_no_safe = 1'b0;    // a planted fault removes the safe settings of level 1
   // fault overrides: (value & mask) replaces the DUT output for the observers (R-096)
   reg [31:0] f_po_m = 0, f_po_v = 0, f_poe_m = 0, f_poe_v = 0, f_ip_m = 0, f_ip_v = 0;
   reg        f_sys_m = 0, f_sys_v = 0, f_wake_m = 0, f_wake_v = 0, f_gpio_m = 0, f_gpio_v = 0;
+  reg        f_alm_m = 0, f_alm_v = 0;
   reg        f_slv_m = 0, f_slv_v = 0, f_rdychk_inv = 0, f_outreq_m = 0, f_outreq_v = 0;
   wire [N-1:0] pad_out  = (dut_pad_out & ~f_po_m[N-1:0])  | (f_po_v[N-1:0]  & f_po_m[N-1:0]);
   wire [N-1:0] pad_oe   = (dut_pad_oe  & ~f_poe_m[N-1:0]) | (f_poe_v[N-1:0] & f_poe_m[N-1:0]);
@@ -118,6 +129,8 @@ module tb_gpio_top;
   wire        int_gpio  = f_gpio_m ? f_gpio_v : dut_int_gpio;
   wire        int_sys   = f_sys_m  ? f_sys_v  : dut_int_sys;
   wire        int_wake  = f_wake_m ? f_wake_v : dut_int_wake;
+  wire        alarm_p   = f_alm_m ? f_alm_v  : dut_alarm_p;
+  wire        alarm_n   = f_alm_m ? ~f_alm_v : dut_alarm_n;
   wire        pready    = dut_pready;
   wire        pslverr   = f_slv_m ? f_slv_v : dut_pslverr;
   wire [31:0] prdata    = dut_prdata;
@@ -156,11 +169,12 @@ module tb_gpio_top;
     .PARA_WAKE_EN(P_WAKE_EN), .PARA_EVT_EN(P_EVT_EN), .PARA_PM_NUM(P_PM_NUM),
     .PARA_CAP_EN(P_CAP_EN), .PARA_CAP_W(P_CAP_W), .PARA_CAP_DEPTH(P_CAP_DEPTH),
     .PARA_CAP_LSB(P_CAP_LSB), .PARA_DOUT_EN(P_DOUT_EN), .PARA_PDMA_NUM(P_PDMA_NUM),
-    .PARA_LOCK_EN(P_LOCK_EN), .PARA_ALT_NUM(P_ALT_NUM), .PARA_OE_BOOT(P_OE_BOOT),
+    .PARA_LOCK_EN(P_LOCK_EN_SET), .PARA_ALT_NUM(P_ALT_NUM), .PARA_OE_BOOT(P_OE_BOOT),
     .PARA_OUT_BOOT(P_OUT_BOOT), .PARA_OD_BOOT(P_OD_BOOT), .PARA_ALT_BOOT_LO(P_ALT_BOOT_LO),
     .PARA_ALT_BOOT_HI(P_ALT_BOOT_HI), .PARA_IRQ_PINS(P_IRQ_PINS), .PARA_DBNC_PINS(P_DBNC_PINS),
-    .PARA_CNT_PINS(P_CNT_PINS), .PARA_SAFE_EN(P_SAFE_EN), .PARA_OCHK_EN(P_OCHK_EN),
-    .PARA_APB_PAR_EN(P_APB_PAR_EN), .PARA_CFG_CHK_EN(P_CFG_CHK_EN), .PARA_SYNC_STAGES(P_SYNC_STAGES)
+    .PARA_CNT_PINS(P_CNT_PINS), .PARA_SAFE_EN(P_SAFE_EN_SET), .PARA_OCHK_EN(P_OCHK_EN_SET),
+    .PARA_APB_PAR_EN(P_APB_PAR_EN_SET), .PARA_CFG_CHK_EN(P_CFG_CHK_EN_SET), .PARA_SYNC_STAGES(P_SYNC_STAGES),
+    .PARA_ASIL_TARGET(P_ASIL_TARGET)
   ) dut (
 `endif
     .i_clk_apb(clk_apb), .i_rst_n_apb(rst_n_apb), .i_clk_aon(clk_aon), .i_rst_n_aon(rst_n_aon),
@@ -176,7 +190,7 @@ module tb_gpio_top;
     .o_dma_pin_req(dut_pin_req), .i_dma_pin_ack(ack_pin),
     .i_alt0_out(alt0_out[N-1:0]), .i_alt0_oe(alt0_oe[N-1:0]), .o_alt0_in(dut_alt0_in),
     .i_alt1_out(alt1_out[N-1:0]), .i_alt1_oe(alt1_oe[N-1:0]), .o_alt1_in(dut_alt1_in),
-    .i_safe_req(safe_req),
+    .i_safe_req(safe_req), .o_safety_alarm_p(dut_alarm_p), .o_safety_alarm_n(dut_alarm_n),
     .i_apb_paddrchk(paddrchk), .i_apb_pctrlchk(pctrlchk), .i_apb_pselchk(pselchk),
     .i_apb_penablechk(penablechk), .i_apb_pwdatachk(pwdatachk), .i_apb_pstrbchk(pstrbchk),
     .o_apb_preadychk(dut_preadychk), .o_apb_prdatachk(dut_prdatachk), .o_apb_pslverrchk(dut_pslverrchk)
@@ -196,6 +210,8 @@ module tb_gpio_top;
   `include "tb_apb_bfm.svh"
   // ---------------- pad, strobe, safe and alternate drivers; DMA responders ----------------
   `include "tb_drivers.svh"
+  // ---------------- safety: alarm monitor and real faults ----------------
+  `include "tb_sfty.svh"
   // ---------------- fault injection (R-096) ----------------
   `include "tb_faults.svh"
 
@@ -205,16 +221,17 @@ module tb_gpio_top;
   // ---------------- checkers ----------------
   gpio_param_chk #(.PIN_NUM(P_PIN_NUM), .CNT_EN(P_CNT_EN), .DBNC_EN(P_DBNC_EN), .WAKE_EN(P_WAKE_EN),
     .EVT_EN(P_EVT_EN), .PM_NUM(P_PM_NUM), .CAP_EN(P_CAP_EN), .CAP_W(P_CAP_W), .CAP_DEPTH(P_CAP_DEPTH),
-    .CAP_LSB(P_CAP_LSB), .DOUT_EN(P_DOUT_EN), .PDMA_NUM(P_PDMA_NUM), .LOCK_EN(P_LOCK_EN),
-    .ALT_NUM(P_ALT_NUM), .SAFE_EN(P_SAFE_EN), .OCHK_EN(P_OCHK_EN), .APB_PAR_EN(P_APB_PAR_EN),
-    .CFG_CHK_EN(P_CFG_CHK_EN), .SYNC_STAGES(P_SYNC_STAGES)) u_param_chk ();
+    .CAP_LSB(P_CAP_LSB), .DOUT_EN(P_DOUT_EN), .PDMA_NUM(P_PDMA_NUM), .LOCK_EN(P_LOCK_EN_SET),
+    .ALT_NUM(P_ALT_NUM), .SAFE_EN(P_SAFE_EN_SET), .OCHK_EN(P_OCHK_EN_SET), .APB_PAR_EN(P_APB_PAR_EN_SET),
+    .CFG_CHK_EN(P_CFG_CHK_EN_SET), .SYNC_STAGES(P_SYNC_STAGES),
+    .ASIL_TARGET(P_ASIL_TARGET)) u_param_chk ();
   gpio_apb_chk #(.PIN_NUM(N), .PAR_EN(P_APB_PAR_EN)) u_apb_chk (
     .clk(clk_apb), .rst_n(rst_n_apb), .protect_en(protect_en), .slverr_en(slverr_en),
     .psel(psel), .penable(penable), .pwrite(pwrite), .paddr(paddr), .pwdata(pwdata),
     .pstrb(pstrb), .pprot(pprot), .pready(pready), .prdata(prdata), .pslverr(pslverr),
     .paddrchk(paddrchk), .pctrlchk(pctrlchk), .pselchk(pselchk), .penablechk(penablechk),
     .pwdatachk(pwdatachk), .pstrbchk(pstrbchk), .preadychk(preadychk), .prdatachk(prdatachk),
-    .pslverrchk(pslverrchk), .i_skip_req_par(inj_any), .i_xfer_par_err(xfer_par_err),
+    .pslverrchk(pslverrchk), .i_skip_req_par(inj_any), .i_xfer_par_err(xfer_par_err | exp_par_inj),
     .i_rd_inj(sh_par_inj), .i_req_mask(apb_req_mask));
 
   gpio_spec_chk #(.PIN_NUM(N), .CAP_EN(P_CAP_EN), .CAP_DEPTH(P_CAP_DEPTH), .DOUT_EN(P_DOUT_EN),
@@ -229,7 +246,7 @@ module tb_gpio_top;
     .prdata(prdata), .preadychk(preadychk), .prdatachk(prdatachk), .pslverrchk(pslverrchk),
     .m_od_gpio(m_od_gpio), .m_lock_pp(m_lock_pp), .m_lock_oe(m_lock_oe_v), .m_safe_on(m_safe_wr ? 32'h0 : m_safe_on),
     .m_safe_oe(m_safe_oe_v), .m_safe_val(m_safe_val_v), .m_rd_inj(sh_par_inj),
-    .m_xfer_par_err(xfer_par_err), .m_safe_ignore(1'b0),
+    .m_xfer_par_err(xfer_par_err | exp_par_inj), .m_safe_ignore(sf_no_safe),
     .p_csr_psel(probe_csr_psel), .p_fifo_cnt(probe_fifo_cnt), .p_safe_hold(probe_safe_hold),
     .i_req_mask(spec_req_mask));
 
@@ -258,6 +275,10 @@ module tb_gpio_top;
   `include "t_cnt_long.svh"
   `include "t_upset_sweep.svh"
   `include "t_clk_ratio.svh"
+  `include "t_sfty_ctrl.svh"
+  `include "t_sfty_fault.svh"
+  `include "t_sfty_quiet.svh"
+  `include "t_sfty_load.svh"
 
   // ---------------- dispatcher ----------------
 
@@ -292,6 +313,10 @@ module tb_gpio_top;
       "t_cnt_long"            : t_cnt_long();
       "t_upset_sweep"         : t_upset_sweep();
       "t_clk_ratio"           : t_clk_ratio();
+      "t_sfty_ctrl"           : t_sfty_ctrl();
+      "t_sfty_fault"          : t_sfty_fault();
+      "t_sfty_quiet"          : t_sfty_quiet();
+      "t_sfty_load"           : t_sfty_load();
       default: begin
         $display("TB ERROR: unknown test %0s", tname);
         tb_error_count = tb_error_count + 1;

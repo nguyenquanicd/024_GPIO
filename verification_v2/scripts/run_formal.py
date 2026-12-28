@@ -30,7 +30,29 @@ RUNS = {
     "VLD_S2": ("gpio_valid_formal", "-G P_S=2 -G P_D=1", True),
     "VLD_S3": ("gpio_valid_formal", "-G P_S=3 -G P_D=1", True),
     "VLD_S2N": ("gpio_valid_formal", "-G P_S=2 -G P_D=0", True),
+    "WAKE_S2D": ("gpio_wake_formal", "-G P_S=2 -G P_DU=1", True),
+    "VLD_S2D": ("gpio_valid_formal", "-G P_S=2 -G P_D=1 -G P_DU=1", True),
+    "SFS_S2": ("gpio_sfty_sync_formal", "-G P_S=2", True),
+    "SFS_S3": ("gpio_sfty_sync_formal", "-G P_S=3", True),
+    "SFD_S2": ("gpio_sfty_dcls_formal", "-G P_S=2", True),
+    "SFD_S3": ("gpio_sfty_dcls_formal", "-G P_S=3", True),
+    "SFP": ("gpio_sfty_safe_formal", "", False),
 }
+# Lemmas: assertions of the same run that a proof may assume.  The result counts only when every lemma is
+# PROVEN in this run; a lemma may have lemmas itself, never in a circle (checked at the start).
+BASE = ["as_wcl_req", "as_wcl_busy", "as_wcl_accept", "as_wcl_poll", "as_wcl_sts", "as_wcl_mask"]
+LEMMAS = {("WAKE_S2D", "as_wcl_done"): BASE, ("WAKE_S2D", "as_wcl_held"): BASE + ["as_wcl_done"]}
+
+
+def all_lemmas(name, lab, path=()):
+    if lab in path:
+        raise SystemExit(f"{name}: {lab} is its own lemma")
+    out = set()
+    for x in LEMMAS.get((name, lab), []):
+        out |= {x} | all_lemmas(name, x, path + (lab,))
+    return out
+
+
 RX = re.compile(r"^( *)(as_\w+|am_\w+|c_\w+): (assert|assume|cover) property \(@\(posedge (\w+)\)(.*?)\);[ \t]*$", re.M | re.S)
 
 
@@ -50,9 +72,11 @@ def sources(rtl, models):
     design, _ = rt.read_filelist(rt.RTL / "filelist.f")
     base = rt.RTL.resolve()
     design = [rtl / p.resolve().relative_to(base) if p.resolve().is_relative_to(base) else p for p in design]
+    if models:                                       # fv_sync_cells.sv has its own reset synchronizer
+        design = [p for p in design if p.name != "m_vlsit_rst_sync.sv"]
     cells = [p for p in sorted(LIB.glob("VLSIT_CELL_*.sv"))
              if not (models and p.name in ("VLSIT_CELL_SYNC_2FF_RN.sv", "VLSIT_CELL_SYNC_3FF_RN.sv"))]
-    return cells + ([SVA / "fv_sync_cells.sv"] if models else []) + design
+    return cells + ([SVA / "fv_sync_cells.sv", SVA / "fv_sides.sv"] if models else []) + design
 
 
 def load(bd, name, rtl):
@@ -85,12 +109,19 @@ def split(bd, name, labs):
     lines = (d / "wrap.sv").read_text(encoding="utf-8").splitlines()
     # abc judges every AIGER output, so the design outputs must not be exported: only the property may stay
     ys = ["read_rtlil design.il", "delete -output o:*", "opt_clean", "techmap", "dffunmap", "opt_clean", "design -save all"]
-    for lab in labs:
-        (d / f"{lab}.aig").unlink(missing_ok=True)
+    def line(lab):
         n = [i for i, s in enumerate(lines, 1) if f"begin {lab}: assert " in s]
         if len(n) != 1:
             raise SystemExit(f"{name}: {lab} is on {len(n)} lines")
-        ys += ["design -load all", f"select -assert-count 1 t:$assert a:src=wrap.sv:{n[0]}.* %i",
+        return n
+    for lab in labs:
+        (d / f"{lab}.aig").unlink(missing_ok=True)
+        n = line(lab)
+        ys += ["design -load all"]
+        for x in LEMMAS.get((name, lab), []):
+            ys += [f"select -assert-count 1 t:$assert a:src=wrap.sv:{line(x)[0]}.* %i",
+                   f"chformal -assert2assume t:$assert a:src=wrap.sv:{line(x)[0]}.* %i"]
+        ys += [f"select -assert-count 1 t:$assert a:src=wrap.sv:{n[0]}.* %i",
                f"delete t:$assert a:src=wrap.sv:{n[0]}.* %d", "select -assert-count 1 t:$assert", "opt_clean", "aigmap",
                "opt_clean", f"write_aiger -zinit {lab}.aig"]
     (d / "split.ys").write_text("\n".join(ys) + "\n")
@@ -144,11 +175,20 @@ def main():
             return 0
         todo = [(n, lab, k) for n in names for lab, k in loaded[n][1] if k != "assume" and not (a.skip_covers and k == "cover")
                 and (a.only in n or a.only in lab)]
+        need = {(n, x) for n, lab, _ in todo for x in all_lemmas(n, lab)} - {(n, lab) for n, lab, _ in todo}
+        todo += [(n, x, "assert") for n, x in sorted(need)]
         list(ex.map(lambda n: split(bd, n, [lab for m, lab, _ in todo if m == n]), {n for n, _, _ in todo}))
         rows = []
         for f in cf.as_completed([ex.submit(check, bd, *x, a.timeout) for x in todo]):
             rows.append(f.result())
             print("%-8s %-16s %-6s %-11s frame %-4s %6s s %s" % rows[-1], flush=True)
+    done = {(r[0], r[1]): r[3] for r in rows}
+    for i, r in enumerate(rows):
+        lem = all_lemmas(r[0], r[1])
+        if lem and r[3] == "PROVEN":
+            bad = sorted(x for x in lem if done.get((r[0], x)) != "PROVEN")
+            rows[i] = r[:3] + (("UNDECIDED",) if bad else (r[3],)) + r[4:6] + (
+                ("lemma not proven: " + " ".join(bad)) if bad else "with lemmas " + " ".join(sorted(lem)),)
     rows.sort(key=lambda r: [(n, lab) for n, lab, _ in todo].index((r[0], r[1])))
     if a.out:
         with open(a.out, "w", newline="") as h:

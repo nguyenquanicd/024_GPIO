@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_ctrl"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft2"
+revision: "2.1"
 ---
 
 # M02. m_gpio_ctrl module specification
@@ -16,7 +16,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Parent and instance names | `m_gpio_top` / `u_ctrl` |
 | Purpose | All register-clock pin logic: readback, event detection, pin and system interrupts, output drive with open-drain and lock, edge counters, pattern match, event outputs, wake clear request, output DMA and pin DMA control |
 | TOP requirements implemented | REQ-FUNC-001 to REQ-FUNC-004, REQ-FUNC-006 to REQ-FUNC-011, REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-018 to REQ-FUNC-020, REQ-PARAM-004 (interrupt and counter pins), REQ-PARAM-005, REQ-PARAM-006, REQ-IF-004, REQ-IF-005, REQ-RESET-002 |
-| Clock and reset domains | CLK-APB with RST-APB; inputs from CLK-AON are synchronized by `u_sync_lvl` (CDC-003, CDC-006) and pads by `u_sync_rb` (CDC-001) |
+| Clock and reset domains | CLK-APB with RST-APB; inputs from CLK-AON and the pads arrive synchronized by the bank `u_sync_apb` of the top (CDC-001, CDC-003, CDC-006) |
 
 ## 2. Features
 
@@ -35,6 +35,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MF-11 | Boot load of the pad configuration fields | Always (values from the boot parameters) | REQ-PARAM-005 |
 | MF-12 | Lock-filtered pad selection and safe settings to `m_gpio_pad` | Always | REQ-FUNC-020, REQ-FUNC-021, REQ-FUNC-023 |
 | MF-13 | System events of the safety mechanisms | PARA_SAFE_EN, PARA_OCHK_EN, PARA_APB_PAR_EN, PARA_CFG_CHK_EN | REQ-FUNC-024 to REQ-FUNC-026, REQ-IF-006 |
+| MF-14 | Safety key, pin selection, clear and injection requests | PARA_ASIL_TARGET >= 1 | REQ-FUNC-033 |
 
 ## 3. Functions
 
@@ -54,6 +55,8 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-12 | Wake clear request | Write event of `gpio_wake_clr` | Request toggle with mask | 1 | REQ-FUNC-013 |
 | MFN-13 | Boot load | First cycle after RST-APB release (`reg_boot_pend` = 1) | `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1` loaded with the boot values; pads unchanged | 1 | REQ-PARAM-005 |
 | MFN-14 | Safety events | `i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt` | `gpio_sraw.safe`, `.ochk`, `.par_err`, `.cfg_err` | 1 | REQ-FUNC-024 to REQ-FUNC-026, REQ-IF-006 |
+| MFN-15 | Safety key | Write of 0x5AFEC0DE to `gpio_sfty_key` | The next access may write `gpio_sfty_pin`, `gpio_sfty_clr` or `gpio_sfty_inj`; any access disarms the key | 1 after the write event | REQ-FUNC-033 |
+| MFN-16 | Refuse a write without the key | Write event of `gpio_sfty_pin` while the key is not armed | Old selection loaded back, no request | 2 | REQ-FUNC-033 |
 
 ## 4. Architecture
 
@@ -61,16 +64,14 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_lvl | instance (`m_vlsit_afifo_cell_sync`) | Synchronizes the filtered levels, valid flag, wake status, clear acknowledge and clear ready flag from CLK-AON | PARA_SYNC_STAGES flops per bit | `i_lvl_aon`, `i_vld_aon`, `i_wake_sts`, `i_clr_ack_tgl`, `i_clr_rdy` | Event detect, Wake clear |
 | Event detect | function | Keeps the previous synchronized level; while valid, forms rising, falling, both-edge and level events per the trigger type; the first valid cycle loads the previous level without an event; drives `o_evt_pin` (registered) for enabled pins, with one pulse per edge or level activation (DEC-025); pins outside `LPARA_IRQ_PINS` give no interrupt event | `reg_lvl_d` (PARA_PIN_NUM), `reg_lvl_evt_d` (PARA_PIN_NUM), `reg_evt_pin` (PARA_PIN_NUM) | u_sync_lvl, trigger fields | Interrupts, Count and match, DMA control, `o_evt_pin` |
 | Interrupts | function | Pin raw set from detected events (detect enable) and injection rising edges; status = raw AND enable; registered `o_int_pin` and OR into `o_int_gpio`; system raw set from capture, match, lock, missed-trigger and safety events (`i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt`) and injection, limited to the bits of present options by `LPARA_SYS_PRES` (DEC-026), `o_int_sys`; raw, injection and `o_int_pin` logic exist only for pins of `LPARA_IRQ_PINS` | `reg_inj_d` (32 + 12), `reg_int_pin` (PARA_PIN_NUM), `reg_int_sys` (1) | Event detect, Count and match, DMA control, Output and lock, `i_cap_ovf`, `i_cap_err` | u_csr hardware loads, `o_int_*` |
-| Wake clear | function | On a write event of `gpio_wake_clr` with no request in flight, stores the mask and toggles the request; a write event before the synchronized acknowledge toggle returns is ignored and not kept (TOP DEC-028), and so is a write event while the synchronized clear ready flag is 0 after a reset of either domain (TOP DEC-029) | `reg_clr_mask` (PARA_PIN_NUM), `reg_req_tgl` (1) | u_sync_lvl, write events | `o_clr_req_tgl`, `o_clr_mask` |
+| Wake clear | function | On a write event of `gpio_wake_clr` with no request in flight, stores the mask and toggles the request; a write event before the synchronized acknowledge toggle returns is ignored and not kept (TOP DEC-028), and so is a write event while the synchronized clear ready flag is 0 after a reset of either domain (TOP DEC-029) | `reg_clr_mask` (PARA_PIN_NUM), `reg_req_tgl` (1) | synchronized acknowledge and ready, write events | `o_clr_req_tgl`, `o_clr_mask` |
 | Count and match | function | Per-pin 32-bit increment loaded into `gpio_ecnt_i` for pins of `LPARA_CNT_PINS` only (other counters get no load enable); per unit, masked compare with AND or OR and a registered match with rising-edge event | `reg_pm_match` (PARA_PM_NUM) | Event detect, count and pattern fields | u_csr hardware loads and status, Interrupts |
 | DMA control | function | Output DMA pending flag (free running or per trigger) and pin DMA pending flags from the selected pin edge; flags a trigger or edge that finds the flag set | `reg_dout_pend` (1), `reg_pd_pend` (PARA_PDMA_NUM) | Event detect, `i_dout_trig`, DMA fields, u_hs_dma | u_hs_dma, Interrupts |
 | u_hs_dma | instance (`m_gpio_hs`) | Four-phase requesters: output DMA and pin DMA channels (generate loop) | FSM hs per instance | DMA control, acknowledges | requests, DMA control |
-| u_sync_rb | instance (`m_vlsit_afifo_cell_sync`) | Synchronizer of `i_pad_in` for readback and the loopback check, PARA_SYNC_STAGES flops | PARA_SYNC_STAGES x PARA_PIN_NUM flops | `i_pad_in` | Readback, `o_pad_sync` |
-| Readback | function | Per pin `reg_in` takes the synchronized sample (`gpio_sync_en` = 1) or the pad level directly (`gpio_sync_en` = 0, one flop, lowest latency, DEC-019) | `reg_in` (PARA_PIN_NUM) | u_sync_rb, `i_pad_in`, `gpio_sync_en` | u_csr `gpio_in`, `o_in_apb` |
-| Output and lock | function | Merges set, clear, toggle and masked data write events into a `gpio_out` hardware load; one-shot `reg_boot_pend` (reset 1) loads the boot values into `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0` and `gpio_alt_sel1` in the first cycle after reset (MFN-13); FSM lock with locked-pin and locked-value registers for `gpio_oe`, `gpio_od`, the pad selection and the three safe settings; reloads a locked field one cycle after a write changes it and drives the lock-filtered values (`o_alt_sel_nxt`, `o_safe_en`, `o_safe_oe`, `o_safe_val`) so the pads never see the undone value; GPIO pad flops `reg_pad_out` = out AND NOT od, `reg_pad_oe` = oe_eff AND NOT (od_eff AND out), reset to the boot values; `o_cfg_upd` per protected register = its write event OR hardware load | `reg_boot_pend` (1), `reg_lock_st` (1), `reg_lock_pin`, `reg_lock_oe`, `reg_lock_od`, `reg_lock_safe_en`, `reg_lock_safe_oe`, `reg_lock_safe_val` (PARA_PIN_NUM each), `reg_lock_alt` (2 x PARA_PIN_NUM), `reg_pad_out`, `reg_pad_oe` (PARA_PIN_NUM each) | write events, output, selection and safe fields | u_csr hardware loads, `o_gpio_*`, `o_alt_sel_nxt`, `o_safe_*`, `o_cfg_upd`, Interrupts |
+| Output and lock | function | Readback: per pin `reg_in` takes the synchronized level (`gpio_sync_en` = 1) or the direct pad level (`gpio_sync_en` = 0, one flop, lowest latency, DEC-019); at a safety level the flop of the direct level is in `u_pad`, outside the lockstep. Output: Merges set, clear, toggle and masked data write events into a `gpio_out` hardware load; one-shot `reg_boot_pend` (reset 1) loads the boot values into `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0` and `gpio_alt_sel1` in the first cycle after reset (MFN-13); FSM lock with locked-pin and locked-value registers for `gpio_oe`, `gpio_od`, the pad selection and the three safe settings; reloads a locked field one cycle after a write changes it and drives the lock-filtered values (`o_alt_sel_nxt`, `o_safe_en`, `o_safe_oe`, `o_safe_val`) so the pads never see the undone value; GPIO pad flops `reg_pad_out` = out AND NOT od, `reg_pad_oe` = oe_eff AND NOT (od_eff AND out), reset to the boot values; `o_cfg_upd` per protected register = its write event OR hardware load | `reg_boot_pend` (1), `reg_lock_st` (1), `reg_lock_pin`, `reg_lock_oe`, `reg_lock_od`, `reg_lock_safe_en`, `reg_lock_safe_oe`, `reg_lock_safe_val` (PARA_PIN_NUM each), `reg_lock_alt` (2 x PARA_PIN_NUM), `reg_pad_out`, `reg_pad_oe` (PARA_PIN_NUM each) | write events, output, selection and safe fields | u_csr hardware loads, `o_gpio_*`, `o_alt_sel_nxt`, `o_safe_*`, `o_cfg_upd`, Interrupts |
+| Safety control | function | Key flag, armed by a valid key write and cleared by the next access; copy of the pin selection with the load of the old value after a write without the key; one-cycle clear and injection requests, one bit per detector | `reg_key_ok`, pin selection copy, requests | write events, `i_gpio_sfty_*` | `o_sfty_pin`, `o_sfty_clr`, `o_sfty_inj` |
 
 Priority: a hardware set of a raw bit wins over a same-cycle software clear (one field per pin, DEC-007); a counter increment wins over a same-cycle clear (WF-009). Write events are decoded from `i_reg_wr_en` and `i_reg_wr_addr`; the FSM lock leaves ENUM_ST_LOCK_ARMED on any read or write event except a valid key write.
 
@@ -583,12 +584,13 @@ The rows after the first block connect the register block; their names are the g
 |---|---|---|---|---|---|---|---|
 | i_clk_apb | input | 1 | clock | CLK-APB | N/A: clock | Register clock | top `i_clk_apb` |
 | i_rst_n_apb | input | 1 | reset | CLK-APB | 0 in reset | Synchronized register reset | u_rst_sync_apb |
-| i_pad_in | input | PARA_PIN_NUM | level | async | pad | Pad levels for readback | top `i_pad_in` |
-| i_lvl_aon | input | PARA_PIN_NUM | level | CLK-AON | 0 | Filtered levels | u_aon `o_lvl_aon` |
-| i_vld_aon | input | 1 | level | CLK-AON | 0 | Levels valid | u_aon `o_vld_aon` |
-| i_wake_sts | input | PARA_PIN_NUM | level | CLK-AON | 0 | Sticky wake status | u_aon `o_wake_sts` |
-| i_clr_ack_tgl | input | 1 | level (toggle) | CLK-AON | 0 | Wake clear acknowledge | u_aon `o_clr_ack_tgl` |
-| i_clr_rdy | input | 1 | level | CLK-AON | 0 | Clear ready after a reset | u_aon `o_clr_rdy` |
+| i_pad_dir | input | PARA_PIN_NUM | level | async | pad | Pad levels for the direct readback, registered in `reg_in`; `gpio_sync_en` = 0 | u_pad `o_pad_dir` |
+| i_pad_sync | input | PARA_PIN_NUM | level | CLK-APB | 0 | Synchronized pad levels | u_core agreement |
+| i_lvl_sync | input | PARA_PIN_NUM | level | CLK-APB | 0 | Synchronized filtered levels | u_core agreement |
+| i_vld_sync | input | 1 | level | CLK-APB | 0 | Synchronized levels-valid flag | u_core agreement |
+| i_wake_sync | input | PARA_PIN_NUM | level | CLK-APB | 0 | Synchronized wake status | u_core agreement |
+| i_ack_sync | input | 1 | level | CLK-APB | 0 | Synchronized wake clear acknowledge | u_core agreement |
+| i_rdy_sync | input | 1 | level | CLK-APB | 0 | Synchronized clear ready flag | u_core agreement |
 | o_clr_req_tgl | output | 1 | level (toggle) | CLK-APB | 0 | Wake clear request | u_aon `i_clr_req_tgl` |
 | o_clr_mask | output | PARA_PIN_NUM | data (valid while the toggles differ) | CLK-APB | 0 | Pins to clear | u_aon `i_clr_mask` |
 | o_in_apb | output | PARA_PIN_NUM | level | CLK-APB | 0 | Readback levels | u_cap `i_cap_in` |
@@ -600,12 +602,23 @@ The rows after the first block connect the register block; their names are the g
 | o_safe_en | output | PARA_PIN_NUM | level | CLK-APB | 0 | Lock-filtered `gpio_safe_en` | u_pad `i_safe_en` |
 | o_safe_oe | output | PARA_PIN_NUM | level | CLK-APB | 0 | Lock-filtered `gpio_safe_oe` | u_pad `i_safe_oe` |
 | o_safe_val | output | PARA_PIN_NUM | level | CLK-APB | 0 | Lock-filtered `gpio_safe_val` | u_pad `i_safe_val` |
-| o_pad_sync | output | PARA_PIN_NUM | level | CLK-APB | 0 | Synchronized pad levels | u_pad `i_pad_sync` |
 | o_cfg_upd | output | 8 | pulse (1 cycle) | CLK-APB | 0 | Update event per protected register, registered: high in the first cycle the field holds the new value (DEC-017) | u_pad `i_cfg_upd` |
+| i_gpio_sfty_pin_pin | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sfty_pin_pin` |
+| o_hw_wdata_gpio_sfty_pin_pin | output | 32 | data (valid with the load enable) | CLK-APB | 0 | Old selection, loaded after a write without the key | u_csr `i_hw_wdata_gpio_sfty_pin_pin` |
+| o_hw_we_gpio_sfty_pin_pin | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Hardware load enable of the field | u_csr `i_hw_we_gpio_sfty_pin_pin` |
+| i_gpio_sfty_clr_clr | input | 12 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sfty_clr_clr` |
+| i_gpio_sfty_key_key | input | 32 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sfty_key_key` |
+| i_gpio_sfty_inj_det | input | 4 | static | CLK-APB | 0 | Control field | u_csr `o_gpio_sfty_inj_det` |
+| o_hw_clr_gpio_sfty_clr_clr | output | 1 | static | CLK-APB | 0 | Hardware clear of the write-only field, tied to 0 | u_csr |
+| o_hw_clr_gpio_sfty_key_key | output | 1 | static | CLK-APB | 0 | Hardware clear of the write-only field, tied to 0 | u_csr |
+| o_hw_clr_gpio_sfty_inj_det | output | 1 | static | CLK-APB | 0 | Hardware clear of the write-only field, tied to 0 | u_csr |
+| o_sfty_pin | output | PARA_PIN_NUM | level | CLK-APB | 0 | Watched pins | u_mon, u_sync_apb, u_alarm, u_pad |
+| o_sfty_clr | output | 12 | pulse (1 cycle) | CLK-APB | 0 | Clear request per detector | u_alarm `i_clr` |
+| o_sfty_inj | output | 12 | pulse (1 cycle) | CLK-APB | 0 | Injection request per detector | u_alarm `i_inj` and the detectors |
 | i_safe_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Safe request event | u_pad `o_safe_evt` |
 | i_ochk_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Loopback mismatch event | u_pad `o_ochk_evt` |
 | i_cfg_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Configuration error event | u_pad `o_cfg_err_evt` |
-| i_par_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | APB parity error event | top APB parity function block |
+| i_par_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | APB parity error event | u_bus `o_par_err_evt` |
 | o_int_gpio | output | 1 | level | CLK-APB | 0 | Combined pin interrupt | top `o_int_gpio` |
 | o_int_pin | output | PARA_PIN_NUM | level | CLK-APB | 0 | Per-pin interrupts | top `o_int_pin` |
 | o_int_sys | output | 1 | level | CLK-APB | 0 | System interrupt | top `o_int_sys` |
@@ -1072,7 +1085,7 @@ The rows after the first block connect the register block; their names are the g
 | PARA_ALT_NUM | 2 | 0 to 2 | 0 removes the lock copy of the pad selection |
 | PARA_SAFE_EN | 1 | 0, 1 | 0 removes the lock copies of the safe settings; safe event input ignored |
 | PARA_OCHK_EN, PARA_APB_PAR_EN, PARA_CFG_CHK_EN | 1 | 0, 1 | 0 keeps the `ochk`, `par_err` or `cfg_err` bit of `gpio_sraw` at 0, also for an injection |
-| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_lvl` and `u_sync_rb`; readback and event latency + 1 with 3 |
+| PARA_ASIL_TARGET | 0 | 0, 1, 2 | 0 removes Safety control and ties its outputs to 0 |
 
 ## 7. FSMs
 

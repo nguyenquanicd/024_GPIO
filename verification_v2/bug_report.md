@@ -560,6 +560,19 @@ Each correction was made after checking the specification; none relaxes a requir
 
 ---
 
+### 4.1 Corrections of the safety level during its implementation
+
+These errors were in the new RTL of the safety level (`PARA_ASIL_TARGET` 1 and 2) before its first delivery. They were never in a committed version, and level 0 was not affected.
+
+| # | Failure seen | Cause | Change |
+|---|---|---|---|
+| R1 | False alarm of the pad monitor with 32 pins and random synchronizer delays (metastable branch) | the monitor used the settings of the lockstep copy, which are 2 cycles late, so every change of a setting gave a difference that came close to the limit of the filter | the monitor uses the settings that `u_pad` uses, and those of the copy only for the second safe path |
+| R2 | A reset of CLK-APB showed an alarm in `gpio_sfty_sts` for some cycles | the synchronizers of the inverted alarm wires had the reset value 0, which means alarm | reset value 1 for the inverted wires in `m_gpio_alarm` |
+
+A third false alarm came from the stimulus and not from the RTL: the always-on compare after a reset, with levels of a watched pin shorter than one cycle of both clocks and with the two reset synchronizers of a pair released two cycles apart. The test and the reset model now keep the integration limits of the safety level (ASM-014 to ASM-016 of the specification). A system that does not keep these limits can get a false alarm.
+
+---
+
 ## 5. Closing rules
 
 - `Fix RTL`: the bug closes when the Resolution names the commit and the run IDs of the test failing before and passing after the fix (R-311, R-312).

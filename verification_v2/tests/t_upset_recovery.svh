@@ -97,6 +97,6 @@ task automatic t_upset_recovery;
       reset_dut(1'b1, 1'b1);
     end
     rd(A_GPIO_VERSION, v);
-    ck("C5", v === 32'h0002_0000, $sformatf("after the scan sequence: version 0x%08h", v));
+    ck("C5", v === 32'h0002_0001, $sformatf("after the scan sequence: version 0x%08h", v));
   end
 endtask

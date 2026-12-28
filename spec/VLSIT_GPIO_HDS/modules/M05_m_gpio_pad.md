@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_pad"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft2"
+revision: "2.1"
 ---
 
 # M05. m_gpio_pad module specification
@@ -15,7 +15,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Module | `m_gpio_pad` |
 | Parent and instance names | `m_gpio_top` / `u_pad` |
 | Purpose | Pad boundary of the IP: selects the pad source of each pin (GPIO, alternate function 0 or 1), forces the safe state without a clock, gives each alternate function its input or idle level, checks the pad level against the driven level and checks the parity of the pad configuration |
-| TOP requirements implemented | REQ-FUNC-021 to REQ-FUNC-026, REQ-PARAM-005 (selection copy), REQ-PARAM-006 (`u_sync_safe`) |
+| TOP requirements implemented | REQ-FUNC-021 to REQ-FUNC-026, REQ-FUNC-032 and REQ-FUNC-034 (safe level), REQ-PARAM-005 (selection copy), REQ-PARAM-006 (`u_sync_safe`) |
 | Clock and reset domains | CLK-APB with RST-APB; the safe override and the alternate paths are combinational and need no clock |
 | Hierarchy decision | DEC-009 of the TOP specification: about 300 RTL lines in five function blocks; kept apart from `m_gpio_ctrl` (10 function blocks) so that the feedthrough paths of EXC-004 and EXC-005 sit at one module boundary |
 
@@ -28,6 +28,9 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MF-03 | Clockless safe override with optional hold | `PARA_SAFE_EN` = 1 | REQ-FUNC-023, REQ-FUNC-024 |
 | MF-04 | Output loopback check | `PARA_OCHK_EN` = 1 | REQ-FUNC-025 |
 | MF-05 | Configuration parity check with injection | `PARA_CFG_CHK_EN` = 1 | REQ-FUNC-026 |
+| MF-06 | Safe level on an alarm, without a clock | PARA_ASIL_TARGET >= 1 | REQ-FUNC-032 |
+| MF-07 | Second safe path from the settings of the lockstep copy, with compare | PARA_ASIL_TARGET = 2 | REQ-FUNC-034 |
+| MF-08 | Loopback alarm of the watched pins and its test injection | PARA_ASIL_TARGET >= 1 | REQ-FUNC-032, REQ-FUNC-033 |
 
 ## 3. Functions
 
@@ -41,6 +44,9 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-06 | Safe release | `i_safe_rel_we` with the synchronized request 0 | Hold cleared | 1 | REQ-FUNC-024 |
 | MFN-07 | Loopback check | Mismatch on `i_ochk_len` consecutive ticks | `o_ochk_set` bit and `o_ochk_evt` pulse | len x (presc + 1) + 1 | REQ-FUNC-025 |
 | MFN-08 | Configuration check | Parity of a protected value differs from its stored parity outside its update window | `o_cfg_err_evt` pulse | 1 | REQ-FUNC-026 |
+| MFN-09 | Safe level on an alarm | `i_force_p` = 1 | Pins with `i_safe_en` = 1 go to their safe state | 0 (combinational) | REQ-FUNC-032 |
+| MFN-10 | Second safe path | `i_safe_req` = 1, hold of the second path, or `i_force_n` = 0 | Pins with `i_safe_en_r` = 1 go to the safe state of the copy settings, also when the first path fails | 0 (combinational) | REQ-FUNC-034 |
+| MFN-11 | Compare of the two safe paths | The two hold flags or active terms differ, or `i_inj_dup` | `o_dup_err` pulse | 4 cycles of difference in a row + 1 | REQ-FUNC-034 |
 
 ## 4. Architecture
 
@@ -50,6 +56,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 |---|---|---|---|---|---|
 | u_sync_safe | child instance (`m_vlsit_afifo_cell_sync`) | Synchronizes `i_safe_req` to CLK-APB with PARA_SYNC_STAGES flops (CDC-008) | PARA_SYNC_STAGES flops | `i_safe_req` (port) | `w_safe_req_s` (Safe control) |
 | Safe control | function | Edge detect of the synchronized request, hold flag with latch and release, clockless active term `w_safe_act` = (`i_safe_req` OR `reg_safe_hold`) AND PARA_SAFE_EN | `reg_safe_req_d`, `reg_safe_hold` | `w_safe_req_s`, `i_safe_req`, `i_safe_latch`, `i_safe_rel_we` | `w_safe_act` (Pad mux); `o_safe_req_s`, `o_safe_hold`, `o_safe_evt` (port) |
+| Safe path 2 | function | Second synchronizer of `i_safe_req`, hold flag and active term from the settings of the lockstep copy and `i_force_n`, in the reset of the copy; compare with Safe control; present with PARA_ASIL_TARGET = 2 | hold flag, synchronizer, filter | `i_safe_req`, `i_safe_*_r`, `i_rst_n_r`, `i_force_n`, Safe control | Pad mux, `o_safe_hold_r`, `o_dup_err` |
 | Pad mux | function | Selection copy `reg_alt_sel` (reset value {`PARA_ALT_BOOT_HI`, `PARA_ALT_BOOT_LO`} cut to 2 x PARA_PIN_NUM bits, loads `i_alt_sel_nxt` every cycle); per pin 3-way source mux, then the safe override per pin with `i_safe_en` | `reg_alt_sel` (2 x PARA_PIN_NUM) | `i_gpio_out`, `i_gpio_oe`, alternate inputs, `w_safe_act`, `i_safe_en`, `i_safe_oe`, `i_safe_val` | `o_pad_out`, `o_pad_oe` (port); `reg_alt_sel` (Alt input gate, Config check); `w_chk_ok`, `w_drv_out`, `w_drv_oe` (Loopback check): the driven value from `i_gpio_*` and the safe state with `w_safe_req_s` or the hold flag, CLK-APB flops only (TOP DEC-030) |
 | Alt input gate | function | Per pin and function: `o_altK_in` = selected ? `i_pad_in` : `i_alt_idle` | none | `reg_alt_sel`, `i_pad_in`, `i_alt_idle` | `o_alt0_in`, `o_alt1_in` (port) |
 | Loopback check | function | Tick prescaler, per-pin mismatch counter restarted by any change of the driven value or of the enable, report at `i_ochk_len` (0 treated as 1), saturating | `reg_ochk_presc_cnt` (8 bits), `reg_ochk_cnt` (4 x PARA_PIN_NUM), `reg_drv_d` (2 x PARA_PIN_NUM) | `w_chk_ok`, `w_drv_out`, `w_drv_oe`, `i_pad_sync`, `i_ochk_en`, `i_ochk_presc`, `i_ochk_len` | `o_ochk_set`, `o_ochk_evt` (port) |
@@ -112,7 +119,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
         "Safe control",
         "(function)"
       ],
-      "width": 140,
+      "width": 180,
       "row": 0,
       "col": 1,
       "row_name": "Safe control (function)",
@@ -175,6 +182,20 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "function": "Counts check ticks with a pad level different from the driven level and reports the pin at the programmed length.",
       "source": "Section 4.1",
       "block_type": "function"
+    },
+    {
+      "key": "SAF2",
+      "label": [
+        "Safe path 2",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 2,
+      "col": 1,
+      "row_name": "Safe path 2 (function)",
+      "function": "Second safe path from the settings of the lockstep copy, compared with the first (level 2).",
+      "source": "Section 4.1",
+      "block_type": "function"
     }
   ],
   "connectors": [
@@ -205,6 +226,13 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "src_side": "B",
       "dst": "OCHK",
       "dst_side": "T"
+    },
+    {
+      "id": "ACT2",
+      "src": "SAF2",
+      "src_side": "R",
+      "dst": "MUX",
+      "dst_side": "B"
     },
     {
       "id": "SCP",
@@ -240,9 +268,9 @@ Each disabled option keeps its ports; its function block is in a generate branch
     {
       "id": "SST",
       "block": "SAFE",
-      "side": "B",
+      "side": "T",
       "dir": "out",
-      "pos": 0,
+      "pos": 1,
       "text": [
         "SST",
         "o_safe_*"
@@ -334,6 +362,26 @@ Each disabled option keeps its ports; its function block is in a generate branch
         "OCK",
         "o_ochk_*"
       ]
+    },
+    {
+      "id": "CPY",
+      "block": "SAF2",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CPY"
+      ]
+    },
+    {
+      "id": "DUP",
+      "block": "SAF2",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "DUP"
+      ]
     }
   ],
   "nets": [],
@@ -350,7 +398,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "name": "Safe settings and release",
       "category": "custom",
       "active": "u_ctrl, u_csr -> u_pad",
-      "signals": "i_safe_en, i_safe_oe, i_safe_val, i_safe_latch, i_safe_rel_we"
+      "signals": "i_safe_en, i_safe_oe, i_safe_val, i_safe_latch, i_safe_rel_we, i_force_p, i_force_s"
     },
     {
       "id": "SST",
@@ -371,7 +419,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "name": "Pad outputs",
       "category": "custom",
       "active": "u_pad -> pad ring",
-      "signals": "o_pad_out, o_pad_oe"
+      "signals": "o_pad_out, o_pad_oe, o_pad_dir"
     },
     {
       "id": "PADI",
@@ -406,14 +454,14 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "name": "Loopback settings and pad levels",
       "category": "custom",
       "active": "u_csr, u_ctrl -> u_pad",
-      "signals": "i_ochk_en, i_ochk_presc, i_ochk_len, i_pad_sync"
+      "signals": "i_ochk_en, i_ochk_presc, i_ochk_len, i_pad_sync, i_sfty_pin, i_inj_ochk"
     },
     {
       "id": "OCK",
       "name": "Loopback result",
       "category": "custom",
       "active": "u_pad -> u_csr, u_ctrl",
-      "signals": "o_ochk_set, o_ochk_evt"
+      "signals": "o_ochk_set, o_ochk_evt, o_ochk_alm"
     },
     {
       "id": "SSY",
@@ -449,6 +497,27 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "category": "custom",
       "active": "Pad mux -> Config check",
       "signals": "reg_alt_sel"
+    },
+    {
+      "id": "CPY",
+      "name": "Settings of the lockstep copy",
+      "category": "custom",
+      "active": "u_dont_touch_core_r, u_alarm -> u_pad",
+      "signals": "i_rst_n_r, i_safe_en_r, i_safe_oe_r, i_safe_val_r, i_safe_latch_r, i_safe_rel_we_r, i_inj_dup, i_force_n"
+    },
+    {
+      "id": "DUP",
+      "name": "Compare result of the safe paths",
+      "category": "custom",
+      "active": "u_pad -> u_alarm, u_mon",
+      "signals": "o_dup_err, o_safe_hold_r"
+    },
+    {
+      "id": "ACT2",
+      "name": "Second safe active term",
+      "category": "custom",
+      "active": "Safe path 2 -> Pad mux",
+      "signals": "w_safe_pin2, w_safe_pin_s2"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
@@ -463,7 +532,9 @@ Each disabled option keeps its ports; its function block is in a generate branch
     "CFG",
     "CER",
     "OCF",
-    "OCK"
+    "OCK",
+    "CPY",
+    "DUP"
   ]
 }
 ```
@@ -487,7 +558,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
 | i_alt1_oe | input | PARA_PIN_NUM | level | peripheral clock | 0 | Pad enable of alternate function 1 | top port |
 | i_alt_idle | input | PARA_PIN_NUM | static | CLK-APB | 0 | `gpio_alt_idle.idle` | u_csr |
 | i_pad_in | input | PARA_PIN_NUM | level | async | N/A: pad | Pad input levels | top port |
-| i_pad_sync | input | PARA_PIN_NUM | level | CLK-APB | 0 | Pad levels after the readback synchronizer | u_ctrl u_sync_rb |
+| i_pad_sync | input | PARA_PIN_NUM | level | CLK-APB | 0 | Pad levels after the readback synchronizer | u_core agreement |
 | i_safe_req | input | 1 | level (glitch-free) | async | 0 | Safe request | top port |
 | i_safe_en | input | PARA_PIN_NUM | static | CLK-APB | 0 | `gpio_safe_en.en`, lock-filtered | u_ctrl Output and lock |
 | i_safe_oe | input | PARA_PIN_NUM | static | CLK-APB | 0 | `gpio_safe_oe.oe`, lock-filtered | u_ctrl Output and lock |
@@ -497,6 +568,22 @@ Each disabled option keeps its ports; its function block is in a generate branch
 | o_safe_req_s | output | 1 | level | CLK-APB | 0 | `gpio_safe_sts.req` | u_csr |
 | o_safe_hold | output | 1 | level | CLK-APB | 0 | `gpio_safe_sts.hold` | u_csr |
 | o_safe_evt | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Set of `gpio_sraw.safe` | u_ctrl Interrupts |
+| i_force_p | input | 1 | level | CLK-APB and CLK-AON | 0 | Safe level request of the alarm block, 1 = active; direct from flops | u_alarm |
+| i_force_n | input | 1 | level | CLK-APB and CLK-AON | 1 | Safe level request, 0 = active; second path | u_alarm |
+| i_force_s | input | 1 | level | CLK-APB | 0 | Safe level request synchronous to CLK-APB, for the loopback check | u_alarm |
+| i_rst_n_r | input | 1 | reset | CLK-APB | 0 in reset | Reset of the second safe path | second reset synchronizer |
+| i_safe_en_r | input | PARA_PIN_NUM | static | CLK-APB | 0 | Safe enable of the lockstep copy | u_dont_touch_core_r |
+| i_safe_oe_r | input | PARA_PIN_NUM | static | CLK-APB | 0 | Safe output enable of the copy | u_dont_touch_core_r |
+| i_safe_val_r | input | PARA_PIN_NUM | static | CLK-APB | 0 | Safe value of the copy | u_dont_touch_core_r |
+| i_safe_latch_r | input | 1 | static | CLK-APB | 0 | Hold selection of the copy | u_dont_touch_core_r |
+| i_safe_rel_we_r | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Release event of the copy | u_dont_touch_core_r |
+| i_inj_dup | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the compare of the two paths | u_core |
+| o_safe_hold_r | output | 1 | level | CLK-APB | 0 | Hold flag of the second path | u_mon |
+| o_dup_err | output | 1 | pulse | CLK-APB | 0 | The two safe paths differ | u_alarm |
+| i_sfty_pin | input | PARA_PIN_NUM | level | CLK-APB | 0 | Watched pins | u_core |
+| o_pad_dir | output | PARA_PIN_NUM | level | CLK-APB; async at level 0 | 0; pad at level 0 | Pad levels for the direct readback; one flop at a safety level, the pad itself at level 0 | u_core |
+| i_inj_ochk | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the loopback check | u_core |
+| o_ochk_alm | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Loopback error of a watched pin | u_alarm |
 | i_ochk_en | input | PARA_PIN_NUM | static | CLK-APB | 0 | `gpio_ochk_en.en` | u_csr |
 | i_ochk_presc | input | 8 | static | CLK-APB | 0 | `gpio_ochk_cfg.presc` | u_csr |
 | i_ochk_len | input | 4 | static | CLK-APB | 0 | `gpio_ochk_cfg.len` | u_csr |
@@ -533,6 +620,7 @@ The lock-filtered inputs come from `m_gpio_ctrl`: for a locked pin they carry th
 | PARA_OCHK_EN | 1 | 0, 1 | 0: no counters, `o_ochk_set` = 0 |
 | PARA_CFG_CHK_EN | 1 | 0, 1 | 0: no stored parity, `o_cfg_err_evt` = 0 |
 | PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_safe`; status latency |
+| PARA_ASIL_TARGET | 0 | 0, 1, 2 | 1 or more: Safe level on an alarm and the loopback alarm; 2: the second safe path; 0: the ports of these functions are unused and the outputs 0 |
 
 ## 7. FSMs
 

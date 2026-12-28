@@ -1,0 +1,188 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M08_sync_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 110,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "SYNC",
+      "(m_gpio_sync)"
+    ],
+    "block_label": [
+      "SYNC",
+      "(m_gpio_sync)"
+    ],
+    "block_row": [
+      "m_gpio_sync",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_sync frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "DA",
+    "DB",
+    "WCH",
+    "ERR"
+  ],
+  "blocks": [
+    {
+      "key": "SA",
+      "label": [
+        "u_sync",
+        "(m_vlsit_afifo_cell_sync)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 0,
+      "row_name": "u_sync (m_vlsit_afifo_cell_sync)",
+      "function": "First synchronizer of each bit.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "SB",
+      "label": [
+        "u_dont_touch_sync_r",
+        "(m_vlsit_afifo_cell_sync)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 0,
+      "row_name": "u_dont_touch_sync_r (m_vlsit_afifo_cell_sync)",
+      "function": "Second synchronizer of each bit.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "CHK",
+      "label": [
+        "Difference check",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 1,
+      "col": 1,
+      "row_name": "Difference check (function)",
+      "function": "Reports a watched bit that differs in 4 cycles in a row.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "QA",
+      "src": "SA",
+      "src_side": "R",
+      "dst": "CHK",
+      "dst_side": "T"
+    },
+    {
+      "id": "QB",
+      "src": "SB",
+      "src_side": "R",
+      "dst": "CHK",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "DA",
+      "block": "SA",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "DA",
+        "Asynchronous bits"
+      ]
+    },
+    {
+      "id": "DB",
+      "block": "SB",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "DB",
+        "Asynchronous bits, second branch"
+      ]
+    },
+    {
+      "id": "WCH",
+      "block": "CHK",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "WCH",
+        "Watched bits and test"
+      ]
+    },
+    {
+      "id": "ERR",
+      "block": "CHK",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "ERR",
+        "Error pulse"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "QA",
+      "name": "First result",
+      "category": "custom",
+      "active": "u_sync -> Difference check",
+      "signals": "o_q"
+    },
+    {
+      "id": "QB",
+      "name": "Second result",
+      "category": "custom",
+      "active": "u_dont_touch_sync_r -> Difference check",
+      "signals": "o_q_r"
+    },
+    {
+      "id": "DA",
+      "name": "Asynchronous bits",
+      "category": "custom",
+      "active": "source domain -> u_sync",
+      "signals": "i_d"
+    },
+    {
+      "id": "DB",
+      "name": "Asynchronous bits, second branch",
+      "category": "custom",
+      "active": "source domain -> u_dont_touch_sync_r",
+      "signals": "i_d"
+    },
+    {
+      "id": "WCH",
+      "name": "Watched bits and test",
+      "category": "custom",
+      "active": "top -> Difference check",
+      "signals": "i_chk, i_inj"
+    },
+    {
+      "id": "ERR",
+      "name": "Error pulse",
+      "category": "custom",
+      "active": "Difference check -> u_alarm",
+      "signals": "o_err"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

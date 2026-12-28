@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="460" viewBox="370 280 970 460" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="370" y="280" width="970" height="460" fill="#FFFFFF"/>
+<rect x="590" y="410" width="530" height="200" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="630" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Request check</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="940" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1010" y="536" text-anchor="middle">Response</text>
+<text x="1010" y="558" text-anchor="middle">(function)</text>
+<text x="1010" y="681" text-anchor="middle">CRSP</text>
+<text x="1010" y="703" text-anchor="middle">Register block response</text>
+<text x="1240" y="536" text-anchor="middle">APBR</text>
+<text x="1240" y="558" text-anchor="middle">APB response</text>
+<text x="1098" y="451" text-anchor="end">BUS</text>
+<text x="1098" y="473" text-anchor="end">(m_gpio_bus)</text>
+<text x="795" y="526" text-anchor="middle">BLK</text>
+<text x="700" y="681" text-anchor="middle">SEL</text>
+<text x="700" y="703" text-anchor="middle">Checked select</text>
+<text x="470" y="536" text-anchor="middle">STS</text>
+<text x="470" y="558" text-anchor="middle">Error status</text>
+<text x="700" y="331" text-anchor="middle">APBQ</text>
+<text x="700" y="353" text-anchor="middle">APB request</text>
+<path d="M 700 570 L 700 660" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,660 694,648 706,648" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 630 540 L 540 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="540,540 552,534 552,546" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 360 L 700 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,510 694,498 706,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1010 660 L 1010 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1010,570 1016,582 1004,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1080 540 L 1170 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1170,540 1158,546 1158,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 770 540 L 940 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="940,540 928,546 928,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

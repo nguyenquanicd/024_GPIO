@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="430" viewBox="400 380 1060 430" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="400" y="380" width="1060" height="430" fill="#FFFFFF"/>
+<rect x="580" y="410" width="650" height="370" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="620" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Expected level</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="1000" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1070" y="536" text-anchor="middle">Compare</text>
+<text x="1070" y="558" text-anchor="middle">(function)</text>
+<rect x="950" y="680" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1070" y="706" text-anchor="middle">Synchronizer</text>
+<text x="1070" y="728" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<rect x="630" y="680" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="706" text-anchor="middle">Filter</text>
+<text x="700" y="728" text-anchor="middle">(function)</text>
+<text x="490" y="706" text-anchor="middle">ERR</text>
+<text x="490" y="728" text-anchor="middle">Errors</text>
+<text x="1208" y="451" text-anchor="end">MON</text>
+<text x="1208" y="473" text-anchor="end">(m_gpio_mon)</text>
+<text x="800" y="526" text-anchor="middle">XP</text>
+<text x="1098" y="602" text-anchor="middle">DF</text>
+<text x="790" y="696" text-anchor="middle">DS</text>
+<text x="1355" y="536" text-anchor="middle">OBS</text>
+<text x="1355" y="558" text-anchor="middle">Observed pads</text>
+<text x="480" y="536" text-anchor="middle">SET</text>
+<text x="480" y="558" text-anchor="middle">Settings</text>
+<path d="M 1280 540 L 1140 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1140,540 1152,534 1152,546" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 540 L 620 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,540 608,546 608,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 630 710 L 530 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="530,710 542,704 542,716" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 540 L 1000 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1000,540 988,546 988,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1070 570 L 1070 680" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1070,680 1064,668 1076,668" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 950 710 L 770 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="770,710 782,704 782,716" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

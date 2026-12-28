@@ -1,32 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="420" viewBox="210 380 1210 420" font-family="Arial, Helvetica, sans-serif" font-size="18">
-<rect x="210" y="380" width="1210" height="420" fill="#FFFFFF"/>
-<rect x="590" y="410" width="620" height="360" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1230" height="580" viewBox="200 380 1230 580" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="200" y="380" width="1230" height="580" fill="#FFFFFF"/>
+<rect x="580" y="410" width="640" height="520" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
 <rect x="630" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
 <text x="700" y="536" text-anchor="middle">Reset copy</text>
 <text x="700" y="558" text-anchor="middle">(function)</text>
-<rect x="890" y="510" width="280" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1030" y="536" text-anchor="middle">u_sync_rst</text>
-<text x="1030" y="558" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
-<rect x="960" y="670" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
-<text x="1030" y="696" text-anchor="middle">Scan bypass</text>
-<text x="1030" y="718" text-anchor="middle">(function)</text>
-<text x="1188" y="451" text-anchor="end">RSTL</text>
-<text x="1188" y="473" text-anchor="end">(m_gpio_rst_lvl)</text>
+<rect x="900" y="510" width="280" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1040" y="536" text-anchor="middle">u_sync_rst</text>
+<text x="1040" y="558" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<rect x="970" y="670" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1040" y="696" text-anchor="middle">Scan bypass</text>
+<text x="1040" y="718" text-anchor="middle">(function)</text>
+<rect x="620" y="830" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="856" text-anchor="middle">Reset combine</text>
+<text x="700" y="878" text-anchor="middle">(function)</text>
+<rect x="900" y="830" width="280" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1040" y="856" text-anchor="middle">u_rst_sync_hs</text>
+<text x="1040" y="878" text-anchor="middle">(m_vlsit_rst_sync_scan)</text>
+<text x="1335" y="707" text-anchor="middle">o_rst_n_lvl</text>
+<text x="1330" y="867" text-anchor="middle">o_rst_n_hs</text>
+<text x="410" y="536" text-anchor="middle">CRA</text>
+<text x="410" y="558" text-anchor="middle">i_clk_aon, i_rst_n_aon</text>
+<text x="1198" y="451" text-anchor="end">RSTL</text>
+<text x="1198" y="473" text-anchor="end">(m_gpio_rst_lvl)</text>
 <text x="795" y="526" text-anchor="middle">CPY</text>
-<text x="1063" y="602" text-anchor="middle">DLY</text>
-<text x="390" y="696" text-anchor="middle">SCAN</text>
-<text x="390" y="718" text-anchor="middle">i_rst_n_pin, i_dft_scan_mode</text>
-<text x="1325" y="707" text-anchor="middle">o_rst_n_lvl</text>
-<text x="420" y="536" text-anchor="middle">CRA</text>
-<text x="420" y="558" text-anchor="middle">i_clk_aon, i_rst_n_aon</text>
-<path d="M 540 700 L 960 700" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="960,700 948,706 948,694" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1100 700 L 1260 700" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1260,700 1248,706 1248,694" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 540 540 L 630 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<text x="1073" y="602" text-anchor="middle">DLY</text>
+<text x="805" y="846" text-anchor="middle">HSR</text>
+<text x="500" y="867" text-anchor="middle">PINS</text>
+<text x="380" y="696" text-anchor="middle">SCAN</text>
+<text x="380" y="718" text-anchor="middle">i_rst_n_pin, i_dft_scan_mode</text>
+<path d="M 530 860 L 620 860" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,860 608,866 608,854" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 700 L 970 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="970,700 958,706 958,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1110 700 L 1270 700" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1270,700 1258,706 1258,694" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1180 860 L 1270 860" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1270,860 1258,866 1258,854" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 530 540 L 630 540" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="630,540 618,546 618,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 770 540 L 890 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="890,540 878,546 878,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1030 570 L 1030 670" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1030,670 1024,658 1036,658" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 770 540 L 900 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="900,540 888,546 888,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1040 570 L 1040 670" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1040,670 1034,658 1046,658" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 860 L 900 860" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="900,860 888,866 888,854" fill="#000000" stroke="#000000" stroke-width="1"/>
 </svg>

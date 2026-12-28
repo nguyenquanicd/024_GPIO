@@ -37,6 +37,20 @@ CFGS = {
                        CNT_PINS=0x000F, OE_BOOT=0xC000, OUT_BOOT=0xC000, OD_BOOT=0x4000,
                        ALT_BOOT_LO=0x00000005, SYNC_STAGES=3),
 }
+# Safety levels (PARA_ASIL_TARGET): the five options of FORCED are built whatever their parameter says
+CFGS["CFG-ASILB"] = dict(ASIL_TARGET=1)
+CFGS["CFG-ASILD"] = dict(ASIL_TARGET=2)
+CFGS["CFG-ASILD32"] = dict(ASIL_TARGET=2, PIN_NUM=32, SYNC_STAGES=3, LOCK_EN=0, SAFE_EN=0, OCHK_EN=0,
+                           APB_PAR_EN=0, CFG_CHK_EN=0)
+CFGS["CFG-ASILB1"] = dict(BASE_OFF, PIN_NUM=1, ASIL_TARGET=1)
+FORCED = ("LOCK_EN", "SAFE_EN", "OCHK_EN", "APB_PAR_EN", "CFG_CHK_EN")
+
+
+def tb_param(k):
+    """Testbench parameter that carries PARA_<k>."""
+    return f"P_{k}_SET" if k in FORCED else f"P_{k}"
+
+
 ALL_TESTS = ["t_reg_apb_access", "t_out_drive_atomic", "t_irq_trigger_types", "t_sys_irq_counters",
              "t_glitch_debounce_wake", "t_pattern_match", "t_capture_dma", "t_dout_pin_dma",
              "t_lock_cfgchk", "t_alt_safe", "t_ochk_loopback", "t_apb_parity", "t_boot_caps",
@@ -61,6 +75,11 @@ CFG_TESTS = {
                   "t_apb_parity", "t_capture_dma", "t_dout_pin_dma", "t_reset_events", "t_pin_sweep_out",
                   "t_cnt_carry", "t_upset_recovery", "t_opt_cross", "t_set_clear_race", "t_upset_sweep"],
 }
+SFTY_TESTS = ["t_sfty_ctrl", "t_sfty_fault", "t_sfty_quiet", "t_sfty_load"]
+CFG_TESTS["CFG-ASILB"] = ALL_TESTS + SFTY_TESTS
+CFG_TESTS["CFG-ASILD"] = ALL_TESTS + SFTY_TESTS
+CFG_TESTS["CFG-ASILD32"] = CFG_TESTS["CFG-ALL32"] + SFTY_TESTS
+CFG_TESTS["CFG-ASILB1"] = CFG_TESTS["CFG-MIN1"] + SFTY_TESTS
 META_SEEDS = [1, 2, 3]
 # gate-level netlist (yosys, generic gates, no delays): the tests that need no deposit into a flop
 NETLIST_TESTS = {
@@ -111,7 +130,7 @@ def build(args, cfg, branch):
     for i in incs:
         cmd.append(f"-I{i}")
     for k, v in CFGS[cfg].items():
-        cmd.append(f"-P{TOP}.P_{k}={v}")
+        cmd.append(f"-P{TOP}.{tb_param(k)}={v}")
     cmd.append(f'-P{TOP}.P_CFG_NAME="{cfg}"')
     if branch == "synthesis":
         cmd.append("-DVLSIT_SYNTHESIS")
@@ -175,7 +194,7 @@ def jobs_for_regression(args):
             tests = [t for t in tests if t in args.tests.split(",")]
         for t in tests:
             jobs.append((t, cfg, "synthesis", 1))
-            seeds = META_SEEDS if cfg in ("CFG-FULL", "CFG-MCU32") or args.all_seeds else [1]
+            seeds = META_SEEDS if cfg in ("CFG-FULL", "CFG-MCU32", "CFG-ASILB", "CFG-ASILD") or args.all_seeds else [1]
             for s in seeds:
                 jobs.append((t, cfg, "metastable", s))
     for cfg, tests in NETLIST_TESTS.items():

@@ -1,7 +1,7 @@
 ---
 module: "m_gpio_rst_lvl"
 top_specification: "../VLSIT_GPIO_HDS.md"
-revision: "2.0-draft2"
+revision: "2.1"
 ---
 
 # M06. m_gpio_rst_lvl module specification
@@ -24,6 +24,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 |---|---|---|---|
 | MF-01 | Delay of both edges of the always-on reset | Always | REQ-RESET-002 |
 | MF-02 | Scan bypass | `i_dft_scan_mode` = 1 | REQ-RESET-002 |
+| MF-03 | Handshake reset from the two reset pins | Always | REQ-FUNC-013 (DEC-029) |
 
 ## 3. Functions
 
@@ -32,6 +33,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-01 | Delay the assertion | `i_rst_n_aon` falls | `o_rst_n_lvl` falls at an edge of `i_clk_aon` | PARA_SYNC_STAGES AON edges | REQ-RESET-002 |
 | MFN-02 | Delay the release | `i_rst_n_aon` rises | `o_rst_n_lvl` rises at an edge of `i_clk_aon` | PARA_SYNC_STAGES + 1 AON | REQ-RESET-002 |
 | MFN-03 | Scan bypass | `i_dft_scan_mode` = 1 | `o_rst_n_lvl` = `i_rst_n_pin` | 0 | REQ-RESET-002 |
+| MFN-04 | Handshake reset | `i_rst_n_pin` or `i_rst_n_pin_apb` falls; both high for the release | `o_rst_n_hs` falls at once and rises at an edge of `i_clk_aon` | 0 to assert, PARA_SYNC_STAGES AON to release | REQ-FUNC-013 (DEC-029) |
 
 ## 4. Architecture
 
@@ -42,6 +44,8 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Reset copy | function | 0 at once while the reset is asserted, 1 one cycle after its release. The synchronizer samples this flop, so the reset net itself is used only as a reset | `reg_rst_seen` (1) | `i_rst_n_aon` | u_sync_rst |
 | u_sync_rst | instance (`m_vlsit_afifo_cell_sync`) | Delays the reset copy; its own reset input is tied inactive, because it carries the reset as data | PARA_SYNC_STAGES flops | Reset copy | Scan bypass |
 | Scan bypass | function | Selects the reset input pin in scan mode, otherwise the delayed reset | none | u_sync_rst, `i_rst_n_pin`, `i_dft_scan_mode` | `o_rst_n_lvl` |
+| Reset combine | function | AND of the two reset pins | none | `i_rst_n_pin`, `i_rst_n_pin_apb` | u_rst_sync_hs |
+| u_rst_sync_hs | instance (`m_vlsit_rst_sync_scan`) | Asserted without a clock, released synchronously to `i_clk_aon`; bypassed in scan mode | PARA_SYNC_STAGES flops | Reset combine, `i_dft_scan_mode` | `o_rst_n_hs` |
 
 ### 4.2 Block diagram
 
@@ -230,8 +234,10 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | i_clk_aon | input | 1 | clock | CLK-AON | N/A: clock | Always-on clock | top `i_clk_aon` |
 | i_rst_n_aon | input | 1 | reset | CLK-AON | 0 in reset | Synchronized always-on reset | u_rst_sync_aon |
 | i_rst_n_pin | input | 1 | reset | async | 0 in reset | Reset input pin, used in scan mode only | top `i_rst_n_aon` |
+| i_rst_n_pin_apb | input | 1 | reset | async | 0 in reset | Register reset input pin; asserts the handshake reset | top `i_rst_n_apb` |
 | i_dft_scan_mode | input | 1 | static | static | 0 | Scan mode | top `i_dft_scan_mode` |
 | o_rst_n_lvl | output | 1 | reset | CLK-AON | 0 in reset | Reset of the level path | u_aon `i_rst_n_lvl` |
+| o_rst_n_hs | output | 1 | reset | CLK-AON | 0 in reset | Handshake reset of the clear ready flag: asserted by a reset of either domain, released by CLK-AON (TOP DEC-029) | u_aon `i_rst_n_hs` |
 
 ### 5.2 Interface groups and protocol
 

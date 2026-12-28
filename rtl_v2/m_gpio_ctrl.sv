@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-23
+ * Date         : 2026-12-28
  * Description  : GPIO 2.0 register-clock control (spec M02): GPIO pad flops with open drain,
  *                atomic and masked output writes, boot load, FSM lock with lock copies and
  *                restore, readback, event detection, pin and system interrupts, edge counters,
@@ -101,11 +101,10 @@ module m_gpio_ctrl #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_CFG_CHK_EN = 1,
-  // Parameter Description: flops per synchronizer (FEAT-024).
-  // Parameter values: 2 or 3; default is 2.
-  // Parameter unit: count
-  parameter logic [31:0] PARA_SYNC_STAGES = 2,
-  localparam logic [31:0] LPARA_SYNC_TYPE = (PARA_SYNC_STAGES == 32'd3) ? 32'd3 : 32'd2,
+  // Parameter Description: safety level: no added mechanism, ASIL B or ASIL D.
+  // Parameter values: 0, 1 (ASIL B) or 2 (ASIL D); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ASIL_TARGET = 0,
   localparam logic [31:0] LPARA_PIN_MASK = (PARA_PIN_NUM >= 32'd32) ? 32'hFFFF_FFFF
                                          : ((32'd1 << PARA_PIN_NUM) - 32'd1),
   localparam logic [31:0] LPARA_IRQ_PINS = PARA_IRQ_PINS & LPARA_PIN_MASK,
@@ -125,6 +124,8 @@ module m_gpio_ctrl #(
                                             PARA_CAP_EN == 32'd1,
                                             PARA_CAP_EN == 32'd1},
   localparam logic [31:0] LPARA_LOCK_KEY = 32'hC0DE_5AFE,
+  localparam logic [31:0] LPARA_SFTY_KEY = 32'h5AFE_C0DE,
+  localparam logic [31:0] LPARA_DET_NUM = 12,
   localparam logic [31:0] LPARA_ADR_OE = 32'h0000_0010,
   localparam logic [31:0] LPARA_ADR_OUT_SET = 32'h0000_0018,
   localparam logic [31:0] LPARA_ADR_OUT_CLR = 32'h0000_001C,
@@ -140,6 +141,10 @@ module m_gpio_ctrl #(
   localparam logic [31:0] LPARA_ADR_SAFE_OE = 32'h0000_0144,
   localparam logic [31:0] LPARA_ADR_SAFE_VAL = 32'h0000_0148,
   localparam logic [31:0] LPARA_ADR_SAFE_CTRL = 32'h0000_014C,
+  localparam logic [31:0] LPARA_ADR_SFTY_PIN = 32'h0000_0190,
+  localparam logic [31:0] LPARA_ADR_SFTY_CLR = 32'h0000_0198,
+  localparam logic [31:0] LPARA_ADR_SFTY_KEY = 32'h0000_019C,
+  localparam logic [31:0] LPARA_ADR_SFTY_INJ = 32'h0000_01A0,
   localparam logic [31:0] LPARA_PM_UNITS = 2,
   localparam logic [31:0] LPARA_PDMA_UNITS = 2
 ) (
@@ -147,17 +152,32 @@ module m_gpio_ctrl #(
   input  wire                           i_clk_apb,
   input  wire                           i_rst_n_apb,
 
-  // Pad input for readback
-  input  wire  [PARA_PIN_NUM-1:0]       i_pad_in,
+  // Pad levels for readback: direct (a flop of u_pad at a safety level) and synchronized
+  input  wire  [PARA_PIN_NUM-1:0]       i_pad_dir,
+  input  wire  [PARA_PIN_NUM-1:0]       i_pad_sync,
 
-  // Always-on domain levels and wake clear handshake
-  input  wire  [PARA_PIN_NUM-1:0]       i_lvl_aon,
-  input  wire                           i_vld_aon,
-  input  wire  [PARA_PIN_NUM-1:0]       i_wake_sts,
-  input  wire                           i_clr_ack_tgl,
-  input  wire                           i_clr_rdy,
+  // Synchronized levels of the always-on domain and the wake clear handshake
+  input  wire  [PARA_PIN_NUM-1:0]       i_lvl_sync,
+  input  wire                           i_vld_sync,
+  input  wire  [PARA_PIN_NUM-1:0]       i_wake_sync,
+  input  wire                           i_ack_sync,
+  input  wire                           i_rdy_sync,
   output logic                          o_clr_req_tgl,
   output logic [PARA_PIN_NUM-1:0]       o_clr_mask,
+
+  // Safety registers: fields of u_csr, watched pins, clear and injection pulses per detector
+  input  wire  [31:0]                   i_gpio_sfty_pin_pin,
+  output logic [31:0]                   o_hw_wdata_gpio_sfty_pin_pin,
+  output logic                          o_hw_we_gpio_sfty_pin_pin,
+  input  wire  [LPARA_DET_NUM-1:0]      i_gpio_sfty_clr_clr,
+  input  wire  [31:0]                   i_gpio_sfty_key_key,
+  input  wire  [3:0]                    i_gpio_sfty_inj_det,
+  output logic                          o_hw_clr_gpio_sfty_clr_clr,
+  output logic                          o_hw_clr_gpio_sfty_key_key,
+  output logic                          o_hw_clr_gpio_sfty_inj_det,
+  output logic [PARA_PIN_NUM-1:0]       o_sfty_pin,
+  output logic [LPARA_DET_NUM-1:0]      o_sfty_clr,
+  output logic [LPARA_DET_NUM-1:0]      o_sfty_inj,
 
   // Readback levels and capture events
   output logic [PARA_PIN_NUM-1:0]       o_in_apb,
@@ -171,7 +191,6 @@ module m_gpio_ctrl #(
   output logic [PARA_PIN_NUM-1:0]       o_safe_en,
   output logic [PARA_PIN_NUM-1:0]       o_safe_oe,
   output logic [PARA_PIN_NUM-1:0]       o_safe_val,
-  output logic [PARA_PIN_NUM-1:0]       o_pad_sync,
   output logic [7:0]                    o_cfg_upd,
 
   // Safety events
@@ -765,11 +784,7 @@ module m_gpio_ctrl #(
   logic [PARA_PIN_NUM-1:0]      reg_pad_oe;
 
   // Internal signal declarations: readback and event detection
-  logic [PARA_PIN_NUM-1:0]      w_pad_sync;
-  logic [PARA_PIN_NUM:0]        w_lvl_bundle;
-  logic [PARA_PIN_NUM-1:0]      reg_in;
-  logic [PARA_PIN_NUM-1:0]      w_lvl_apb;
-  logic                         w_vld_apb;
+  logic [PARA_PIN_NUM-1:0]      w_in;
   logic [PARA_PIN_NUM-1:0]      reg_lvl_d;
   logic                         reg_vld_d;
   logic                         w_gate;
@@ -1140,6 +1155,9 @@ module m_gpio_ctrl #(
   assign o_hw_clr_gpio_lock_key_key  = 1'b0;
   assign o_hw_clr_gpio_lock_set_pin  = 1'b0;
   assign o_hw_clr_gpio_dout_data_data = 1'b0;
+  assign o_hw_clr_gpio_sfty_clr_clr  = 1'b0;
+  assign o_hw_clr_gpio_sfty_key_key  = 1'b0;
+  assign o_hw_clr_gpio_sfty_inj_det  = 1'b0;
 
   // Configuration update events: write event or hardware load of each protected register. The
   // event is registered, so o_cfg_upd is high in the first cycle that the field holds the new
@@ -1362,64 +1380,43 @@ module m_gpio_ctrl #(
   assign o_safe_oe     = (PARA_SAFE_EN == 32'd1) ? w_safe_oe_eff : '0;
   assign o_safe_val    = (PARA_SAFE_EN == 32'd1) ? w_safe_val_eff : '0;
 
-  // Readback synchronizers u_sync_rb and the readback register: synchronized (3 cycles) or
-  // direct (1 cycle) per pin, by gpio_sync_en (REQ-FUNC-004).
-  for (genvar gen_idx = 0; gen_idx < PARA_PIN_NUM; gen_idx++) begin : gen_sync_rb
-    m_vlsit_afifo_cell_sync #(
-      .PARA_AFIFO_CELL_RST_VAL (32'd0),
-      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-    ) u_sync_rb (
-      .i_clk_dst   (i_clk_apb),
-      .i_rst_n_dst (i_rst_n_apb),
-      .i_d         (i_pad_in[gen_idx]),
-      .o_q         (w_pad_sync[gen_idx])
-    );
-  end
+  // Readback register: the synchronized (3 cycles) or the direct level (1 cycle) per pin, by
+  // gpio_sync_en (REQ-FUNC-004). The synchronizers are in the bank u_sync_apb of the top.
+  if (PARA_ASIL_TARGET != 32'd0) begin : gen_in_sfty
+    logic [PARA_PIN_NUM-1:0] reg_in_sync;
+    logic [PARA_PIN_NUM-1:0] reg_in_sel;
 
-  // Readback register.
-  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_in
-    if (!i_rst_n_apb)
-      reg_in <= '0;
-    else
-      reg_in <= (i_gpio_sync_en_sync[PARA_PIN_NUM-1:0] & w_pad_sync)
-              | (~i_gpio_sync_en_sync[PARA_PIN_NUM-1:0] & i_pad_in);
+    // Synchronized level and selection. The flop of the direct level is in u_pad, outside the
+    // lockstep, because two flops could sample a pin differently; the latency stays the same.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_in
+      if (!i_rst_n_apb) begin
+        reg_in_sync <= '0;
+        reg_in_sel  <= '1;
+      end
+      else begin
+        reg_in_sync <= i_pad_sync;
+        reg_in_sel  <= i_gpio_sync_en_sync[PARA_PIN_NUM-1:0];
+      end
+    end
+    assign w_in = (reg_in_sel & reg_in_sync) | (~reg_in_sel & i_pad_dir);
+  end
+  else begin : gen_in
+    logic [PARA_PIN_NUM-1:0] reg_in;
+
+    // One readback flop per pin.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_in
+      if (!i_rst_n_apb)
+        reg_in <= '0;
+      else
+        reg_in <= (i_gpio_sync_en_sync[PARA_PIN_NUM-1:0] & i_pad_sync)
+                | (~i_gpio_sync_en_sync[PARA_PIN_NUM-1:0] & i_pad_dir);
+    end
+    assign w_in = reg_in;
   end
 
   // Readback outputs.
-  assign o_gpio_in_in = 32'(reg_in);
-  assign o_in_apb     = reg_in;
-  assign o_pad_sync   = w_pad_sync;
-
-  // Level synchronizers u_sync_lvl: filtered levels and the valid flag from CLK-AON; bit
-  // PARA_PIN_NUM of the bundle is the valid flag.
-  assign w_lvl_bundle = {i_vld_aon, i_lvl_aon};
-
-  for (genvar gen_idx = 0; gen_idx <= PARA_PIN_NUM; gen_idx++) begin : gen_sync_lvl
-    logic w_d;
-    logic w_q;
-
-    // Input bit of this synchronizer.
-    assign w_d = w_lvl_bundle[gen_idx];
-
-    m_vlsit_afifo_cell_sync #(
-      .PARA_AFIFO_CELL_RST_VAL (32'd0),
-      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-    ) u_sync_lvl (
-      .i_clk_dst   (i_clk_apb),
-      .i_rst_n_dst (i_rst_n_apb),
-      .i_d         (w_d),
-      .o_q         (w_q)
-    );
-
-    if (gen_idx == PARA_PIN_NUM) begin : gen_vld
-      // Synchronized valid flag.
-      assign w_vld_apb = w_q;
-    end
-    else begin : gen_lvl
-      // Synchronized level of one pin.
-      assign w_lvl_apb[gen_idx] = w_q;
-    end
-  end
+  assign o_gpio_in_in = 32'(w_in);
+  assign o_in_apb     = w_in;
 
   // Event detection: the previous level and valid flag; the first valid cycle only loads the
   // previous level (WF-018). Per pin: edge by gpio_int_both / gpio_int_pol, level by
@@ -1430,22 +1427,22 @@ module m_gpio_ctrl #(
       reg_vld_d <= 1'b0;
     end
     else begin
-      reg_lvl_d <= w_lvl_apb;
-      reg_vld_d <= w_vld_apb;
+      reg_lvl_d <= i_lvl_sync;
+      reg_vld_d <= i_vld_sync;
     end
   end
 
   // Edge and level terms and the selected pin event.
-  assign w_gate     = w_vld_apb & reg_vld_d;
-  assign w_rise     = {PARA_PIN_NUM{w_gate}} & w_lvl_apb & ~reg_lvl_d;
-  assign w_fall     = {PARA_PIN_NUM{w_gate}} & ~w_lvl_apb & reg_lvl_d;
+  assign w_gate     = i_vld_sync & reg_vld_d;
+  assign w_rise     = {PARA_PIN_NUM{w_gate}} & i_lvl_sync & ~reg_lvl_d;
+  assign w_fall     = {PARA_PIN_NUM{w_gate}} & ~i_lvl_sync & reg_lvl_d;
   assign w_edge_sel = (i_gpio_int_both_both[PARA_PIN_NUM-1:0] & (w_rise | w_fall))
                     | (~i_gpio_int_both_both[PARA_PIN_NUM-1:0]
                        & ~i_gpio_int_pol_pol[PARA_PIN_NUM-1:0] & w_rise)
                     | (~i_gpio_int_both_both[PARA_PIN_NUM-1:0]
                        & i_gpio_int_pol_pol[PARA_PIN_NUM-1:0] & w_fall);
   assign w_lvl_act  = {PARA_PIN_NUM{w_gate}}
-                    & (w_lvl_apb ^ i_gpio_int_pol_pol[PARA_PIN_NUM-1:0]);
+                    & (i_lvl_sync ^ i_gpio_int_pol_pol[PARA_PIN_NUM-1:0]);
   assign w_evt      = (i_gpio_int_lvl_lvl[PARA_PIN_NUM-1:0] & w_lvl_act)
                     | (~i_gpio_int_lvl_lvl[PARA_PIN_NUM-1:0] & w_edge_sel);
 
@@ -1584,11 +1581,11 @@ module m_gpio_ctrl #(
       // Settings of the unit; unit 1 uses the second register of each group.
       assign w_mask  = (gen_idx == 0) ? i_gpio_pm_mask_0_mask[PARA_PIN_NUM-1:0]
                                       : i_gpio_pm_mask_1_mask[PARA_PIN_NUM-1:0];
-      assign w_eq    = ~(w_lvl_apb ^ ((gen_idx == 0) ? i_gpio_pm_val_0_val[PARA_PIN_NUM-1:0]
+      assign w_eq    = ~(i_lvl_sync ^ ((gen_idx == 0) ? i_gpio_pm_val_0_val[PARA_PIN_NUM-1:0]
                                                      : i_gpio_pm_val_1_val[PARA_PIN_NUM-1:0]));
       assign w_en    = (gen_idx == 0) ? i_gpio_pm_ctrl_0_en : i_gpio_pm_ctrl_1_en;
       assign w_any   = (gen_idx == 0) ? i_gpio_pm_ctrl_0_any : i_gpio_pm_ctrl_1_any;
-      assign w_match = w_en & w_vld_apb
+      assign w_match = w_en & i_vld_sync
                      & (w_any ? (|(w_eq & w_mask)) : (&(w_eq | ~w_mask)));
 
       // Registered match.
@@ -1699,50 +1696,11 @@ module m_gpio_ctrl #(
   // Wake clear: a delayed gpio_wake_clr write with no request in flight stores the mask and
   // toggles the request; the request is in flight until the synchronized acknowledge toggle
   // equals it (MFN-12). After a reset of either domain no write is accepted until the
-  // synchronized clear ready flag is 1 (DEC-029). The AON wake status is synchronized for
-  // gpio_wake_sts.
+  // synchronized clear ready flag is 1 (DEC-029). gpio_wake_sts shows the synchronized AON
+  // wake status.
   if (PARA_WAKE_EN == 32'd1) begin : gen_wake
-    logic [PARA_PIN_NUM-1:0] w_wake_s;
-    logic                    w_ack_s;
-    logic                    w_rdy_s;
     logic                    reg_req_tgl;
     logic [PARA_PIN_NUM-1:0] reg_clr_mask;
-    logic [PARA_PIN_NUM+1:0] w_wk_bundle;
-
-    // Bundle of the wake status bits, the acknowledge toggle (bit PARA_PIN_NUM) and the clear
-    // ready flag (bit PARA_PIN_NUM + 1).
-    assign w_wk_bundle = {i_clr_rdy, i_clr_ack_tgl, i_wake_sts};
-
-    for (genvar gen_idx = 0; gen_idx <= PARA_PIN_NUM + 1; gen_idx++) begin : gen_sync_wk
-      logic w_d;
-      logic w_q;
-
-      // Input bit of this synchronizer.
-      assign w_d = w_wk_bundle[gen_idx];
-
-      m_vlsit_afifo_cell_sync #(
-        .PARA_AFIFO_CELL_RST_VAL (32'd0),
-        .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-      ) u_sync_lvl (
-        .i_clk_dst   (i_clk_apb),
-        .i_rst_n_dst (i_rst_n_apb),
-        .i_d         (w_d),
-        .o_q         (w_q)
-      );
-
-      if (gen_idx == PARA_PIN_NUM) begin : gen_ack
-        // Synchronized acknowledge toggle.
-        assign w_ack_s = w_q;
-      end
-      else if (gen_idx == PARA_PIN_NUM + 1) begin : gen_rdy
-        // Synchronized clear ready.
-        assign w_rdy_s = w_q;
-      end
-      else begin : gen_sts
-        // Synchronized wake status of one pin.
-        assign w_wake_s[gen_idx] = w_q;
-      end
-    end
 
     // Request toggle and bundled mask: loaded together when no request is in flight.
     always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_wclr
@@ -1750,7 +1708,7 @@ module m_gpio_ctrl #(
         reg_req_tgl  <= 1'b0;
         reg_clr_mask <= '0;
       end
-      else if (w_ev_wclr && w_rdy_s && (reg_req_tgl == w_ack_s)) begin
+      else if (w_ev_wclr && i_rdy_sync && (reg_req_tgl == i_ack_sync)) begin
         reg_req_tgl  <= ~reg_req_tgl;
         reg_clr_mask <= i_gpio_wake_clr_clr[PARA_PIN_NUM-1:0];
       end
@@ -1763,13 +1721,65 @@ module m_gpio_ctrl #(
     // Wake clear outputs and the synchronized status.
     assign o_clr_req_tgl        = reg_req_tgl;
     assign o_clr_mask           = reg_clr_mask;
-    assign o_gpio_wake_sts_pin  = 32'(w_wake_s);
+    assign o_gpio_wake_sts_pin  = 32'(i_wake_sync);
   end
   else begin : gen_no_wake
     // Wake clear removed.
     assign o_clr_req_tgl        = 1'b0;
     assign o_clr_mask           = '0;
     assign o_gpio_wake_sts_pin  = '0;
+  end
+
+  // Safety registers (SM-10): a write of the key arms the next access; only then a write of the
+  // watched pins, a clear or an injection is accepted. The watched pins keep a copy, and a field
+  // that differs from it is restored, as for the lock.
+  if (PARA_ASIL_TARGET != 32'd0) begin : gen_sfty
+    logic                    reg_arm;
+    logic [PARA_PIN_NUM-1:0] reg_sfty_pin;
+    logic                    w_arm_nxt;
+    logic                    w_ev_pin;
+    logic                    w_ev_sclr;
+    logic                    w_ev_inj;
+
+    // Accepted writes: the event of the register while armed. Any access disarms.
+    assign w_ev_pin  = reg_arm & reg_wr_evt & (reg_wr_addr_d == LPARA_ADR_SFTY_PIN[15:0]);
+    assign w_ev_sclr = reg_arm & reg_wr_evt & (reg_wr_addr_d == LPARA_ADR_SFTY_CLR[15:0]);
+    assign w_ev_inj  = reg_arm & reg_wr_evt & (reg_wr_addr_d == LPARA_ADR_SFTY_INJ[15:0]);
+    assign w_arm_nxt = (reg_wr_evt & (reg_wr_addr_d == LPARA_ADR_SFTY_KEY[15:0])
+                        & (i_gpio_sfty_key_key == LPARA_SFTY_KEY))
+                     | (reg_arm & ~reg_wr_evt & ~reg_rd_evt);
+
+    // Armed flag and the accepted watched pins.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_sfty
+      if (!i_rst_n_apb) begin
+        reg_arm      <= 1'b0;
+        reg_sfty_pin <= '0;
+      end
+      else begin
+        reg_arm      <= w_arm_nxt;
+        reg_sfty_pin <= w_ev_pin ? i_gpio_sfty_pin_pin[PARA_PIN_NUM-1:0] : reg_sfty_pin;
+      end
+    end
+
+    // Restore of the field after a write without the key (upper bits kept).
+    assign o_hw_we_gpio_sfty_pin_pin    = ~w_ev_pin
+                                        & (|(i_gpio_sfty_pin_pin[PARA_PIN_NUM-1:0] ^ reg_sfty_pin));
+    assign o_hw_wdata_gpio_sfty_pin_pin = (i_gpio_sfty_pin_pin & ~LPARA_PIN_MASK)
+                                        | 32'(reg_sfty_pin);
+    assign o_sfty_pin                   = reg_sfty_pin;
+    assign o_sfty_clr                   = {LPARA_DET_NUM{w_ev_sclr}} & i_gpio_sfty_clr_clr;
+    for (genvar gen_idx = 0; gen_idx < LPARA_DET_NUM; gen_idx++) begin : gen_det
+      // Injection pulse of the selected detector.
+      assign o_sfty_inj[gen_idx] = w_ev_inj & (32'(i_gpio_sfty_inj_det) == gen_idx);
+    end
+  end
+  else begin : gen_no_sfty
+    // No safety level: the safety registers have no effect.
+    assign o_hw_we_gpio_sfty_pin_pin    = 1'b0;
+    assign o_hw_wdata_gpio_sfty_pin_pin = '0;
+    assign o_sfty_pin                   = '0;
+    assign o_sfty_clr                   = '0;
+    assign o_sfty_inj                   = '0;
   end
 
 endmodule

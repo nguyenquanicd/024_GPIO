@@ -24,3 +24,7 @@ F21_race_no_event,t_set_clear_race,CFG-FULL,hardware event of the race not gener
 F22_long_edge_lost,t_cnt_long,CFG-FULL,edge 40001 of pin 0 not applied,stimulus left out by the test (t_cnt_long.svh),C1,2026-12-24 before run,C1; C2; C3,FAIL (fault detected),DETECTED by expected check,logs\faults\t_cnt_long__CFG-FULL__synthesis__s1__F22_long_edge_lost.log
 F23_flip_lost,t_upset_sweep,CFG-FULL,flip of one bit in the second pass not applied,stimulus left out by the test (t_upset_sweep.svh),C1,2026-12-24 before run,C1,FAIL (fault detected),DETECTED by expected check,logs\faults\t_upset_sweep__CFG-FULL__synthesis__s1__F23_flip_lost.log
 F24_ratio_pulse_lost,t_clk_ratio,CFG-FULL,one input pulse at the third clock pair not applied,stimulus left out by the test (t_clk_ratio.svh),C1,2026-12-24 before run,C1; C2; C6,FAIL (fault detected),DETECTED by expected check,logs\faults\t_clk_ratio__CFG-FULL__synthesis__s1__F24_ratio_pulse_lost.log
+F25_alarm_stuck_idle,t_sfty_ctrl,CFG-ASILD,both alarm lines stuck in the idle state,output override in the testbench,C4,2026-12-28 before run,,,,
+F26_real_fault_lost,t_sfty_fault,CFG-ASILD,first hardware fault not applied,stimulus left out by the test (t_sfty_fault.svh),C1,2026-12-28 before run,,,,
+F27_false_alarm,t_sfty_quiet,CFG-ASILD,flop of the core copy forced for 3 cycles,force applied by the test (t_sfty_quiet.svh),C1,2026-12-28 before run,,,,
+F28_load_false_alarm,t_sfty_load,CFG-ASILD,flop of the core copy forced for 3 cycles,force applied by the test (t_sfty_load.svh),C1,2026-12-28 before run,,,,

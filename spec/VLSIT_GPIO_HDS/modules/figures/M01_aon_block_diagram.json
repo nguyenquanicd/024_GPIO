@@ -29,26 +29,25 @@
     "Section 1"
   ],
   "frame_interfaces": [
-    "PADI",
-    "ACFG",
-    "CREQ",
     "LVL",
     "WSTS",
-    "CACK"
+    "CACK",
+    "SYNC"
   ],
   "blocks": [
     {
-      "key": "PSYN",
+      "key": "AGR",
       "label": [
-        "u_sync_pad",
-        "(m_vlsit_afifo_cell_sync)"
+        "Agreement",
+        "(function)"
       ],
-      "width": 280,
-      "row": 0,
+      "width": 140,
+      "row": 1,
       "col": 0,
-      "row_name": "u_sync_pad (m_vlsit_afifo_cell_sync)",
-      "function": "Two-flop synchronizer per pin from the pad to the always-on clock.",
-      "source": "Section 4.1"
+      "row_name": "Agreement (function)",
+      "function": "Takes a new synchronized level only when both synchronizers show it.",
+      "source": "Section 4.1",
+      "block_type": "function"
     },
     {
       "key": "GLF",
@@ -77,19 +76,6 @@
       "function": "Shared tick prescaler and a stable-length counter per pin; passes the filtered level unchanged when disabled.",
       "source": "Section 4.1",
       "block_type": "function"
-    },
-    {
-      "key": "CSYN",
-      "label": [
-        "u_sync_cfg",
-        "(m_vlsit_afifo_cell_sync)"
-      ],
-      "width": 280,
-      "row": 1,
-      "col": 0,
-      "row_name": "u_sync_cfg (m_vlsit_afifo_cell_sync)",
-      "function": "Synchronizes the quasi-static settings and the clear request toggle to the always-on clock.",
-      "source": "Section 4.1"
     },
     {
       "key": "CLR",
@@ -122,13 +108,6 @@
   ],
   "connectors": [
     {
-      "id": "PSY",
-      "src": "PSYN",
-      "src_side": "R",
-      "dst": "GLF",
-      "dst_side": "L"
-    },
-    {
       "id": "FLT",
       "src": "GLF",
       "src_side": "R",
@@ -143,13 +122,6 @@
       "dst_side": "T"
     },
     {
-      "id": "CTG",
-      "src": "CSYN",
-      "src_side": "R",
-      "dst": "CLR",
-      "dst_side": "L"
-    },
-    {
       "id": "CMSK",
       "src": "CLR",
       "src_side": "R",
@@ -158,45 +130,20 @@
     },
     {
       "id": "SCFG",
-      "src": "CSYN",
+      "src": "AGR",
       "src_side": "T",
       "dst": "GLF",
-      "dst_side": "B"
+      "dst_side": "L"
+    },
+    {
+      "id": "CTG",
+      "src": "AGR",
+      "src_side": "R",
+      "dst": "CLR",
+      "dst_side": "L"
     }
   ],
   "externals": [
-    {
-      "id": "PADI",
-      "block": "PSYN",
-      "side": "L",
-      "dir": "in",
-      "pos": 0,
-      "text": [
-        "i_pad_in"
-      ]
-    },
-    {
-      "id": "ACFG",
-      "block": "CSYN",
-      "side": "L",
-      "dir": "in",
-      "pos": 0,
-      "text": [
-        "ACFG",
-        "i_dbnc_*, i_wake_*"
-      ]
-    },
-    {
-      "id": "CREQ",
-      "block": "CSYN",
-      "side": "L",
-      "dir": "in",
-      "pos": 1,
-      "text": [
-        "CREQ",
-        "i_clr_req_tgl, i_clr_mask"
-      ]
-    },
     {
       "id": "LVL",
       "block": "DBN",
@@ -228,31 +175,20 @@
       "text": [
         "o_clr_ack_tgl, o_clr_rdy"
       ]
+    },
+    {
+      "id": "SYNC",
+      "block": "AGR",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SYNC"
+      ]
     }
   ],
   "nets": [],
   "interfaces": [
-    {
-      "id": "PADI",
-      "name": "Pad inputs",
-      "category": "custom",
-      "active": "pad ring -> u_aon",
-      "signals": "i_pad_in"
-    },
-    {
-      "id": "ACFG",
-      "name": "Always-on settings",
-      "category": "custom",
-      "active": "u_csr -> u_aon",
-      "signals": "i_dbnc_en, i_dbnc_presc, i_dbnc_len, i_wake_en, i_wake_fall, i_wake_both"
-    },
-    {
-      "id": "CREQ",
-      "name": "Wake clear request",
-      "category": "custom",
-      "active": "u_ctrl -> u_aon",
-      "signals": "i_clr_req_tgl, i_clr_mask"
-    },
     {
       "id": "LVL",
       "name": "Filtered levels",
@@ -275,13 +211,6 @@
       "signals": "o_clr_ack_tgl, o_clr_rdy"
     },
     {
-      "id": "PSY",
-      "name": "Synchronized pad levels",
-      "category": "custom",
-      "active": "u_sync_pad -> Glitch filter",
-      "signals": "w_pad_sync"
-    },
-    {
       "id": "FLT",
       "name": "Filtered levels",
       "category": "custom",
@@ -297,17 +226,17 @@
     },
     {
       "id": "SCFG",
-      "name": "Synchronized settings",
+      "name": "Agreed levels and settings",
       "category": "custom",
-      "active": "u_sync_cfg -> Glitch filter, Debounce, Wake detector",
-      "signals": "w_dbnc_en_s, w_dbnc_presc_s, w_dbnc_len_s, w_wake_en_s, w_wake_fall_s, w_wake_both_s"
+      "active": "Agreement -> Glitch filter, Debounce, Wake detector",
+      "signals": "w_lvl_bus, w_cfg_bus"
     },
     {
       "id": "CTG",
-      "name": "Synchronized request toggle",
+      "name": "Agreed clear request",
       "category": "custom",
-      "active": "u_sync_cfg -> Clear handshake",
-      "signals": "w_clr_req_tgl_s"
+      "active": "Agreement -> Clear handshake",
+      "signals": "w_clr_req_s, w_cfg_bus"
     },
     {
       "id": "CMSK",
@@ -315,6 +244,13 @@
       "category": "custom",
       "active": "Clear handshake -> Wake detector",
       "signals": "w_wake_clr, w_wake_clr_mask"
+    },
+    {
+      "id": "SYNC",
+      "name": "Synchronized levels and settings",
+      "category": "custom",
+      "active": "u_sync_lvl, u_sync_wake -> Agreement",
+      "signals": "i_lvl_sync, i_lvl_sync_r, i_cfg_sync, i_cfg_sync_r"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",

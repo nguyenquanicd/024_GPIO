@@ -25,7 +25,8 @@ ILLEGAL = [("PIN_NUM", {"PIN_NUM": 0, "CAP_EN": 0}), ("PIN_NUM", {"PIN_NUM": 33}
            ("CAP_DEPTH", {"CAP_DEPTH": 32}),
            ("CAP_LSB", {"CAP_LSB": 1}), ("CAP_LSB", {"CAP_W": 16}), ("CAP_LSB", {"PIN_NUM": 24, "CAP_W": 16, "CAP_LSB": 9}),
            ("CAP_LSB", {"CAP_LSB": BIG - 7}),
-           ("SYNC_STAGES", {"SYNC_STAGES": 0}), ("SYNC_STAGES", {"SYNC_STAGES": 1}), ("SYNC_STAGES", {"SYNC_STAGES": 4})]
+           ("SYNC_STAGES", {"SYNC_STAGES": 0}), ("SYNC_STAGES", {"SYNC_STAGES": 1}), ("SYNC_STAGES", {"SYNC_STAGES": 4}),
+           ("ASIL_TARGET", {"ASIL_TARGET": 3}), ("ASIL_TARGET", {"ASIL_TARGET": BIG})]
 ILLEGAL += [(b, {b: 2}) for b in BINARY]
 LEGAL = [("range", {"PIN_NUM": 32}), ("range", {"PIN_NUM": 1, "CAP_EN": 0}), ("range", {"PM_NUM": 0}), ("range", {"PM_NUM": 1}),
          ("range", {"PDMA_NUM": 1}), ("range", {"ALT_NUM": 1}), ("range", {"CAP_DEPTH": 2}), ("range", {"CAP_DEPTH": 16}),
@@ -41,7 +42,7 @@ def check(a, kind, name, par, k):
     cells = sorted(rt.CELLS.glob("VLSIT_CELL_*.sv"))
     src = [str(p) for p in cells + design + tbf]
     r = subprocess.run(["iverilog", "-g2012", "-s", rt.TOP, "-o", str(d / "e.vvp"), "-DVLSIT_SYNTHESIS",
-                        *[f"-I{i}" for i in incs], *[f"-P{rt.TOP}.P_{n}=32'd{v}" for n, v in par.items()], *src],
+                        *[f"-I{i}" for i in incs], *[f"-P{rt.TOP}.{rt.tb_param(n)}=32'd{v}" for n, v in par.items()], *src],
                        capture_output=True, text=True, timeout=300)
     crash = r.returncode > 0x7FFFFFFF
     if crash:                      # Icarus itself crashes on ports of 0 bits: check module alone

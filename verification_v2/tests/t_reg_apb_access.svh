@@ -7,7 +7,7 @@
 // | Specification trace and setup | VLSIT-GPIO-SPEC 2.0-draft1: TEST-001, TEST-015 (reset values), REQ-REG-001, REQ-REG-002, REQ-IF-001, REQ-RESET-001, REQ-PARAM-001, REQ-PARAM-002, ERR-006, DEC-001, DEC-003, 11.4, workbook gpio_regs.json. All configurations. Initial state: both resets applied, pads undriven. |
 // | Software / transaction sequence | 1 read gpio_version, gpio_hwcfg* ; 2 read every register (reset values); 3 write/read pattern and its inverse on every rw/rwi register, then restore; write wo and ro registers and read back; 4 partial-strobe write, misaligned read/write, unmapped accesses with slverr_en = 1; 5 irq_inj on all 32 pins (bits above N); 6 absent-option stimulus and status reads; 7 APB reset with protect_en = 1: PPROT[1] access; 8 APB reset with slverr_en = 0: partial strobe and misaligned accesses. |
 // | Verification method | Register oracle generated from gpio_regs.json (scripts/gen_regmap.py) plus the parameter-derived values of section 8; APB checker gpio_apb_chk (APB-22..APB-27 response rules); per-check comparisons below. |
-// | Check inventory | C1 gpio_version = 0x00020000 (REQ-REG-001), trigger read after reset, deadline: first read. C2 hwcfg, hwcfg_irq/dbnc/cnt = parameters (REQ-REG-002, REQ-PARAM-004). C3 every register = workbook reset value or boot/parameter value (REQ-RESET-001, REQ-PARAM-005, OP-017). C4 rw/rwi fields read what was written, reserved bits 0, wo fields read 0, ro constants unchanged by writes (11.4, DEC-001). C5 partial PSTRB write -> PSLVERR, register unchanged (11.4, DEC-003). C6 misaligned access -> PSLVERR, no change (11.4). C7 unmapped aligned address -> OKAY, read 0, write ignored (11.4), gpio_ecnt_i of every absent pin included. C8 PPROT[1]=1 with protect_en -> PSLVERR and no change; PPROT[1]=0 -> OKAY (11.4). C9 slverr_en=0: partial strobe writes only the strobed bytes (DEC-022); misaligned -> OKAY, no match (11.4). C10 one wait state per normal transfer (11.4, REQ-IF-001). C11 irq bits at and above PARA_PIN_NUM and outside PARA_IRQ_PINS stay 0 after injection (REQ-PARAM-001, REQ-PARAM-004). C12 status fields of absent options read 0 after stimulus (REQ-PARAM-002). Every check: failure = mismatch printed with expected value; deadline = the read of the same step. |
+// | Check inventory | C1 gpio_version = 0x00020001 (REQ-REG-001), trigger read after reset, deadline: first read. C2 hwcfg, hwcfg_irq/dbnc/cnt = parameters (REQ-REG-002, REQ-PARAM-004). C3 every register = workbook reset value or boot/parameter value (REQ-RESET-001, REQ-PARAM-005, OP-017). C4 rw/rwi fields read what was written, reserved bits 0, wo fields read 0, ro constants unchanged by writes (11.4, DEC-001). C5 partial PSTRB write -> PSLVERR, register unchanged (11.4, DEC-003). C6 misaligned access -> PSLVERR, no change (11.4). C7 unmapped aligned address -> OKAY, read 0, write ignored (11.4), gpio_ecnt_i of every absent pin included. C8 PPROT[1]=1 with protect_en -> PSLVERR and no change; PPROT[1]=0 -> OKAY (11.4). C9 slverr_en=0: partial strobe writes only the strobed bytes (DEC-022); misaligned -> OKAY, no match (11.4). C10 one wait state per normal transfer (11.4, REQ-IF-001). C11 irq bits at and above PARA_PIN_NUM and outside PARA_IRQ_PINS stay 0 after injection (REQ-PARAM-001, REQ-PARAM-004). C12 status fields of absent options read 0 after stimulus (REQ-PARAM-002). Every check: failure = mismatch printed with expected value; deadline = the read of the same step. |
 // | Replay and evidence | python scripts/run_tb.py run --test t_reg_apb_access --cfg CFG-FULL --branch synthesis --seed 1 [--vcd]; logs/t_reg_apb_access__CFG-FULL__synthesis__s1.log |
 // ============================================================================
 task automatic t_reg_apb_access;
@@ -24,7 +24,7 @@ task automatic t_reg_apb_access;
     ck_decl("C7"); ck_decl("C8"); ck_decl("C9"); ck_decl("C10"); ck_decl("C11"); ck_decl("C12");
 
     // ---- 1: identification ----
-    rd_ck("C1", A_GPIO_VERSION, 32'hFFFF_FFFF, 32'h0002_0000, "REQ-REG-001 gpio_version");
+    rd_ck("C1", A_GPIO_VERSION, 32'hFFFF_FFFF, 32'h0002_0001, "REQ-REG-001 gpio_version");
     ck("C10", apb_last_wait == 1, $sformatf("read took %0d wait states, 11.4 says 1", apb_last_wait));
     rd_ck("C2", A_GPIO_HWCFG,      32'hFFFF_FFFF, hwcfg_exp(0), "REQ-REG-002 gpio_hwcfg");
     rd_ck("C2", A_GPIO_HWCFG_IRQ,  32'hFFFF_FFFF, IRQ_M,  "REQ-PARAM-004 gpio_hwcfg_irq");
@@ -48,14 +48,17 @@ task automatic t_reg_apb_access;
         // not a register in this configuration: covered by C7
       end else if (rwm != 0) begin
         p = 32'hA5C3_5A3C ^ (idx * 32'h0101_0107);
+        if (a == A_GPIO_SFTY_PIN) wr(A_GPIO_SFTY_KEY, 32'h5AFE_C0DE);   // the key arms the next access
         wr(a, p);
         rd(a, v);
         ck("C4", ((v & rwm) === (p & rwm)) && ((v & rsvm) === 32'h0),
            $sformatf("%0s: wrote 0x%08h read 0x%08h (rw mask 0x%08h, reserved 0x%08h)", nm, p, v, rwm, rsvm));
+        if (a == A_GPIO_SFTY_PIN) wr(A_GPIO_SFTY_KEY, 32'h5AFE_C0DE);   // the key arms the next access
         wr(a, ~p);
         rd(a, v);
         ck("C4", ((v & rwm) === (~p & rwm)) && ((v & rsvm) === 32'h0),
            $sformatf("%0s: wrote 0x%08h read 0x%08h", nm, ~p, v));
+        if (a == A_GPIO_SFTY_PIN) wr(A_GPIO_SFTY_KEY, 32'h5AFE_C0DE);   // the key arms the next access
         wr(a, wrst & rwm | (reset_exp(a, wrst) & rwm));
       end else if (wom != 0) begin
         p = (a == A_GPIO_LOCK_KEY) ? 32'h1234_5678 : 32'h0000_0000 | (32'h5A5A_A5A5 & wom);

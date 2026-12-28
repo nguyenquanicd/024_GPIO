@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1330" height="600" viewBox="210 380 1330 600" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="210" y="380" width="1330" height="600" fill="#FFFFFF"/>
+<rect x="540" y="410" width="730" height="540" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="620" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Alarm bits APB</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="1040" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1110" y="536" text-anchor="middle">Outputs</text>
+<text x="1110" y="558" text-anchor="middle">(function)</text>
+<rect x="610" y="680" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="706" text-anchor="middle">Request handshake</text>
+<text x="700" y="728" text-anchor="middle">(function)</text>
+<rect x="580" y="850" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="876" text-anchor="middle">u_sync_ctl</text>
+<text x="700" y="898" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<rect x="1030" y="850" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1110" y="876" text-anchor="middle">Alarm bits AON</text>
+<text x="1110" y="898" text-anchor="middle">(function)</text>
+<rect x="990" y="680" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1110" y="706" text-anchor="middle">u_sync_sts</text>
+<text x="1110" y="728" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<text x="395" y="536" text-anchor="middle">EAPB</text>
+<text x="395" y="558" text-anchor="middle">Errors of CLK-APB</text>
+<text x="1415" y="536" text-anchor="middle">ALM</text>
+<text x="1415" y="558" text-anchor="middle">Alarm, safe level</text>
+<text x="365" y="706" text-anchor="middle">CTLR</text>
+<text x="365" y="728" text-anchor="middle">Clear and test requests</text>
+<text x="1360" y="706" text-anchor="middle">STAT</text>
+<text x="1360" y="728" text-anchor="middle">Status</text>
+<text x="1248" y="451" text-anchor="end">ALARM</text>
+<text x="1248" y="473" text-anchor="end">(m_gpio_alarm)</text>
+<text x="800" y="526" text-anchor="middle">BA</text>
+<text x="728" y="772" text-anchor="middle">RQ</text>
+<text x="840" y="866" text-anchor="middle">CL</text>
+<text x="1138" y="772" text-anchor="middle">AS</text>
+<text x="810" y="696" text-anchor="middle">AK</text>
+<text x="1415" y="876" text-anchor="middle">EAON</text>
+<text x="1415" y="898" text-anchor="middle">Errors of CLK-AON</text>
+<path d="M 1320 880 L 1190 880" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1190,880 1202,874 1202,886" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 490 540 L 620 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,540 608,546 608,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1180 540 L 1320 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1320,540 1308,546 1308,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 490 710 L 610 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="610,710 598,716 598,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1230 710 L 1320 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1320,710 1308,716 1308,704" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 540 L 1040 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1040,540 1028,546 1028,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 740 L 700 850" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,850 694,838 706,838" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 820 880 L 1030 880" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1030,880 1018,886 1018,874" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1110 850 L 1110 740" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1110,740 1116,752 1104,752" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 990 710 L 790 710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="790,710 802,704 802,716" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

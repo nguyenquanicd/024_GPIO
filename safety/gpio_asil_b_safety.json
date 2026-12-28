@@ -1,0 +1,5752 @@
+{
+ "meta": {
+  "ip": "GPIO_ASIL_B",
+  "version": "0.2",
+  "date": "2026-12-27",
+  "asil": "B",
+  "source_spec": "VLSIT_GPIO_HDS 2.0 and RTL of commit b279336",
+  "selected_config": "CFG-B",
+  "development": "SEooC",
+  "abbreviations": [
+   [
+    "AON",
+    "Always-on: the clock that runs during sleep"
+   ],
+   [
+    "AoU",
+    "Assumption of Use: a condition the integrator must meet"
+   ],
+   [
+    "APB",
+    "Advanced Peripheral Bus"
+   ],
+   [
+    "CSR",
+    "Control and Status Register"
+   ],
+   [
+    "DCLS",
+    "Dual-Core Lockstep: two copies of the same logic with compared outputs"
+   ],
+   [
+    "DMA",
+    "Direct Memory Access"
+   ],
+   [
+    "LBIST",
+    "Logic Built-In Self-Test"
+   ]
+  ],
+  "source_rtl": {
+   "top": "m_gpio_top",
+   "inventory": "m_gpio_top_rtl_inventory.json",
+   "files": 79,
+   "parameters": {
+    "PARA_PIN_NUM": 32,
+    "PARA_CNT_EN": 1,
+    "PARA_DBNC_EN": 1,
+    "PARA_WAKE_EN": 1,
+    "PARA_EVT_EN": 1,
+    "PARA_PM_NUM": 2,
+    "PARA_CAP_EN": 1,
+    "PARA_CAP_W": 8,
+    "PARA_CAP_DEPTH": 4,
+    "PARA_CAP_LSB": 0,
+    "PARA_DOUT_EN": 1,
+    "PARA_PDMA_NUM": 2,
+    "PARA_LOCK_EN": 1,
+    "PARA_ALT_NUM": 2,
+    "PARA_OE_BOOT": 0,
+    "PARA_OUT_BOOT": 0,
+    "PARA_OD_BOOT": 0,
+    "PARA_ALT_BOOT_LO": 0,
+    "PARA_ALT_BOOT_HI": 0,
+    "PARA_IRQ_PINS": 4294967295,
+    "PARA_DBNC_PINS": 4294967295,
+    "PARA_CNT_PINS": 4294967295,
+    "PARA_SAFE_EN": 1,
+    "PARA_OCHK_EN": 1,
+    "PARA_APB_PAR_EN": 1,
+    "PARA_CFG_CHK_EN": 1,
+    "PARA_SYNC_STAGES": 2
+   }
+  }
+ },
+ "budget": {
+  "pmhf_share": 0.1,
+  "pmhf_share_source": "assumed 10 % of the item target",
+  "lifetime_h": 10000,
+  "lifetime_h_source": "assumed",
+  "area_overhead_limit": 0.35,
+  "area_overhead_limit_source": "assumed project limit; it is not a gate",
+  "gates_per_mem_bit": 0.25,
+  "gates_per_mem_bit_source": "assumed; the IP has no memory macro"
+ },
+ "fit_basis": {
+  "logic_permanent_per_mgate": {
+   "value": 2.0,
+   "confidence": "assumed",
+   "source": "placeholder, same value as the QSPI and I2C analyses; replace with foundry data"
+  },
+  "memory_permanent_per_mbit": {
+   "value": 1.0,
+   "confidence": "assumed",
+   "source": "placeholder, same value as the QSPI and I2C analyses; replace with foundry data"
+  },
+  "flop_transient_per_mflop": {
+   "value": 500.0,
+   "confidence": "assumed",
+   "source": "placeholder, same value as the QSPI and I2C analyses; replace with foundry data"
+  },
+  "memory_transient_per_mbit": {
+   "value": 700.0,
+   "confidence": "assumed",
+   "source": "placeholder, same value as the QSPI and I2C analyses; replace with foundry data"
+  }
+ },
+ "assumptions": [
+  {
+   "id": "AOU-01",
+   "topic": "Safety goals",
+   "status": "open",
+   "text": "The goals, the FTTI of 10 ms and the safe states are assumed; the integrator confirms them for the item. An unneeded safe state is an availability problem only."
+  },
+  {
+   "id": "AOU-02",
+   "topic": "Failure rates",
+   "status": "open",
+   "text": "The failure rates are assumed values, not foundry data, and the GPIO gets 10 % of the item failure budget over 10 000 h. Replace them before any use as evidence."
+  },
+  {
+   "id": "AOU-03",
+   "topic": "Timing",
+   "status": "open",
+   "text": "Detection may use half of the FTTI. The programmed debounce time comes on top, up to about 157 ms."
+  },
+  {
+   "id": "AOU-04",
+   "topic": "Clocks",
+   "status": "open",
+   "text": "The SoC monitors both clocks for stop and wrong frequency: coverage 90 %, detection within 1 ms, tested at start-up."
+  },
+  {
+   "id": "AOU-05",
+   "topic": "Resets",
+   "status": "open",
+   "text": "The SoC monitors both reset inputs for an unintended or missing reset: coverage 90 %, detection within 1 ms, tested at start-up."
+  },
+  {
+   "id": "AOU-06",
+   "topic": "Self-test",
+   "status": "open",
+   "text": "The SoC runs a logic self-test with at least 90 % stuck-at coverage at each start, before the pins are used."
+  },
+  {
+   "id": "AOU-07",
+   "topic": "Supply, temperature, scan",
+   "status": "open",
+   "text": "The SoC monitors supply and temperature, and scan mode is locked in operation."
+  },
+  {
+   "id": "AOU-08",
+   "topic": "Outside the GPIO",
+   "status": "open",
+   "text": "Pads, board, sensors and the data of alternate functions are outside; the GPIO is responsible only for their routing."
+  },
+  {
+   "id": "AOU-09",
+   "topic": "Safety inputs",
+   "status": "open",
+   "text": "Pins with a safety function use gpio_sync_en = 1, because the direct readback path cannot be protected."
+  },
+  {
+   "id": "AOU-10",
+   "topic": "Safety outputs",
+   "status": "open",
+   "text": "Software sets gpio_safe_en for each safety output, locks it, and switches on the loopback check; only this check reaches the pad."
+  },
+  {
+   "id": "AOU-11",
+   "topic": "Alarm",
+   "status": "open",
+   "text": "The SoC evaluates both wires of o_safety_alarm_p/n, and each start-up runs the error injection sequence."
+  }
+ ],
+ "malfunctions": [
+  {
+   "id": "MF-01",
+   "function": "Drive a pin",
+   "guide_word": "incorrect",
+   "text": "Wrong level, direction or source on a pin",
+   "effect": "an actuator is switched wrongly"
+  },
+  {
+   "id": "MF-02",
+   "function": "Drive a pin",
+   "guide_word": "unintended",
+   "text": "Pin changes without a command",
+   "effect": "an actuator moves without request"
+  },
+  {
+   "id": "MF-03",
+   "function": "Reach the safe state",
+   "guide_word": "no",
+   "text": "Safe level not reached on request",
+   "effect": "the actuator stays active after a fault"
+  },
+  {
+   "id": "MF-04",
+   "function": "Hold the safe state",
+   "guide_word": "too early",
+   "text": "Safe level released before the release command",
+   "effect": "the actuator restarts"
+  },
+  {
+   "id": "MF-05",
+   "function": "Deliver input data",
+   "guide_word": "incorrect",
+   "text": "Wrong level, captured word or edge count",
+   "effect": "the system decides on wrong data"
+  },
+  {
+   "id": "MF-06",
+   "function": "Deliver input data",
+   "guide_word": "stuck",
+   "text": "Input value no longer follows the pin",
+   "effect": "the system decides on old data"
+  },
+  {
+   "id": "MF-07",
+   "function": "Report events",
+   "guide_word": "no",
+   "text": "Enabled interrupt, wake-up, event or request lost",
+   "effect": "an input is not served"
+  },
+  {
+   "id": "MF-08",
+   "function": "Report events",
+   "guide_word": "unintended",
+   "text": "Event without a cause",
+   "effect": "a false reaction"
+  },
+  {
+   "id": "MF-09",
+   "function": "Report events",
+   "guide_word": "too late",
+   "text": "Event later than the filter time allows",
+   "effect": "a late reaction"
+  },
+  {
+   "id": "MF-10",
+   "function": "Reach the safe state",
+   "guide_word": "unintended",
+   "text": "Safe level without a request",
+   "effect": "availability only; no safety goal, see AOU-01"
+  }
+ ],
+ "safety_goals": [
+  {
+   "id": "SG-01",
+   "text": "The GPIO shall not drive a pin with a wrong level, direction or source without an indication.",
+   "status": "assumed",
+   "asil": "B",
+   "safe_state": "Safety pins at the programmed safe level, alarm raised",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-01",
+    "MF-02"
+   ]
+  },
+  {
+   "id": "SG-02",
+   "text": "The GPIO shall not fail to reach or hold the safe level on request, or release it early, without an indication.",
+   "status": "assumed",
+   "asil": "B",
+   "safe_state": "Safety pins at the programmed safe level, alarm raised",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-03",
+    "MF-04"
+   ]
+  },
+  {
+   "id": "SG-03",
+   "text": "The GPIO shall not deliver a wrong pin level, captured word or edge count without an indication.",
+   "status": "assumed",
+   "asil": "B",
+   "safe_state": "Alarm raised, data treated as invalid",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-05",
+    "MF-06"
+   ]
+  },
+  {
+   "id": "SG-04",
+   "text": "The GPIO shall not lose, delay or falsely create an enabled event without an indication.",
+   "status": "assumed",
+   "asil": "B",
+   "safe_state": "Alarm raised",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-07",
+    "MF-08",
+    "MF-09"
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "id": "FSR-01",
+   "level": "FSR",
+   "text": "A wrong pin level, direction or source shall be detected and the safety pins shall reach the safe level within the FTTI.",
+   "parents": [
+    "SG-01"
+   ]
+  },
+  {
+   "id": "FSR-02",
+   "level": "FSR",
+   "text": "The safe level shall be reached and held on request in spite of one fault.",
+   "parents": [
+    "SG-02"
+   ]
+  },
+  {
+   "id": "FSR-03",
+   "level": "FSR",
+   "text": "A wrong level, captured word or count shall be detected and indicated within the FTTI.",
+   "parents": [
+    "SG-03"
+   ]
+  },
+  {
+   "id": "FSR-04",
+   "level": "FSR",
+   "text": "A lost, late or false event shall be detected and indicated within the FTTI.",
+   "parents": [
+    "SG-04"
+   ]
+  },
+  {
+   "id": "TSR-01",
+   "level": "TSR",
+   "text": "Registers, control, capture and input logic shall be checked by a second copy in the same clock.",
+   "parents": [
+    "FSR-01",
+    "FSR-03",
+    "FSR-04"
+   ]
+  },
+  {
+   "id": "TSR-02",
+   "level": "TSR",
+   "text": "The final pad outputs and the alternate inputs shall be compared with an independent expected value.",
+   "parents": [
+    "FSR-01",
+    "FSR-03"
+   ]
+  },
+  {
+   "id": "TSR-03",
+   "level": "TSR",
+   "text": "The safe-state path shall have two independent channels.",
+   "parents": [
+    "FSR-02"
+   ]
+  },
+  {
+   "id": "TSR-04",
+   "level": "TSR",
+   "text": "Bus transfers and the crossings between clocks shall be protected by redundancy.",
+   "parents": [
+    "FSR-01",
+    "FSR-03",
+    "FSR-04"
+   ]
+  },
+  {
+   "id": "TSR-05",
+   "level": "TSR",
+   "text": "Each detected fault shall reach the SoC through an alarm that software cannot mask, and shall start the safe reaction.",
+   "parents": [
+    "FSR-01",
+    "FSR-02",
+    "FSR-03",
+    "FSR-04"
+   ]
+  },
+  {
+   "id": "TSR-06",
+   "level": "TSR",
+   "text": "Software shall be able to test each detector in silicon.",
+   "parents": [
+    "FSR-01",
+    "FSR-02",
+    "FSR-03",
+    "FSR-04"
+   ]
+  },
+  {
+   "id": "HSR-01",
+   "level": "HSR",
+   "text": "APB interface parity: Odd parity on request and response; a bad request is blocked with an error answer. Covers the wires between the bus host and the IP.",
+   "parents": [
+    "TSR-04"
+   ],
+   "mechanisms": [
+    "SM-01"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-02",
+   "level": "HSR",
+   "text": "Configuration parity: One stored parity bit for each of eight pad setting registers, compared every cycle.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-02"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-03",
+   "level": "HSR",
+   "text": "Output loopback check: Compares the synchronized pad level with the output flop for driven GPIO pins.",
+   "parents": [
+    "TSR-02"
+   ],
+   "mechanisms": [
+    "SM-03"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-04",
+   "level": "HSR",
+   "text": "Pin lock with restore: A locked pin keeps a copy of six settings; a field that differs is restored and reported.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-04"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-05",
+   "level": "HSR",
+   "text": "Hardware safe state: i_safe_req forces the selected pins to the programmed level without a clock; an optional flag holds it. It is a reaction and detects nothing.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-05"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-06",
+   "level": "HSR",
+   "text": "Parity on all registers: One parity bit for each 32 register bits, updated on each legal write.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-06"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-07",
+   "level": "HSR",
+   "text": "Register and control lockstep (DCLS): Second copy of u_csr, the control logic and u_cap in the bus clock. Synchronizers stay outside. Inputs of the copy are 2 cycles late; main outputs are delayed only for the compare. The copy has its own reset synchronizer.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-07"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-08",
+   "level": "HSR",
+   "text": "Always-on lockstep (DCLS): Second copy of filter, debounce and wake-up in the AON clock, 2 cycles late, behind the synchronizers and with its own reset synchronizer.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-08"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-09",
+   "level": "HSR",
+   "text": "Pad output monitor: A second pad mux, fed by the SM-07 copy, gives the expected level and enable; a filtered compare with o_pad_out and o_pad_oe.",
+   "parents": [
+    "TSR-02"
+   ],
+   "mechanisms": [
+    "SM-09"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-10",
+   "level": "HSR",
+   "text": "Alarm block and error injection: Sticky alarms that software cannot mask, a two-wire output with opposite levels, keyed one-shot injection for every detector, and the automatic safe level on pins with gpio_safe_en.",
+   "parents": [
+    "TSR-05"
+   ],
+   "mechanisms": [
+    "SM-10"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-11",
+   "level": "HSR",
+   "text": "Duplicate synchronizers: Second synchronizer for each input and crossing bit. The logic takes a new level only when both agree; a lasting difference is an alarm.",
+   "parents": [
+    "TSR-04"
+   ],
+   "mechanisms": [
+    "SM-11"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-12",
+   "level": "HSR",
+   "text": "Bus logic check: Second copy of the bus parity and response logic with a comparator.",
+   "parents": [
+    "TSR-04"
+   ],
+   "mechanisms": [
+    "SM-12"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-13",
+   "level": "HSR",
+   "text": "Duplicate safe-state path: Second request path, hold flag and override; either path alone reaches the safe level, a difference is an alarm.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-13"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-17",
+   "level": "HSR",
+   "text": "Alternate input gate check: Second alternate input gate fed by the SM-07 copy with a filtered compare.",
+   "parents": [
+    "TSR-02"
+   ],
+   "mechanisms": [
+    "SM-17"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
+   "id": "HSR-20",
+   "level": "HSR",
+   "text": "The present test functions (gpio_par_ctrl.inj, gpio_cchk_ctrl.inj, a write to a locked pin) shall make the detector report.",
+   "parents": [
+    "TSR-06"
+   ],
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-04"
+   ],
+   "injection_for": [
+    "SM-01",
+    "SM-02",
+    "SM-04"
+   ],
+   "verification": "simulation"
+  },
+  {
+   "id": "HSR-21",
+   "level": "HSR",
+   "text": "ERR_INJ shall inject one error into the chosen detector after a key write, clear itself, and be off after reset.",
+   "parents": [
+    "TSR-06"
+   ],
+   "mechanisms": [
+    "SM-06",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-17"
+   ],
+   "injection_for": [
+    "SM-06",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-17"
+   ],
+   "verification": "simulation of each bit, with and without the key"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "HOST",
+   "name": "Bus host and DMA",
+   "function": "reads and writes registers, serves DMA",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "PADS",
+   "name": "Pads and board",
+   "function": "pad cells, sensors, actuators",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "SOCF",
+   "name": "SoC fault manager",
+   "function": "collects alarms, raises the safe request",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "PERI",
+   "name": "Peripherals",
+   "function": "alternate functions behind the pad mux",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "TOP",
+   "name": "m_gpio_top",
+   "function": "GPIO 2.0",
+   "parent": null
+  },
+  {
+   "id": "TOPL",
+   "name": "APB parity and response",
+   "function": "bus parity check, error response, read parity",
+   "parent": "TOP",
+   "gates": 509,
+   "flops": 21,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top",
+    "m_gpio_top.u_dont_touch_tie_cnt",
+    "m_gpio_top.u_dont_touch_tie_dbnc",
+    "m_gpio_top.u_dont_touch_tie_hw",
+    "m_gpio_top.u_dont_touch_tie_irq",
+    "m_gpio_top.u_dont_touch_tie_ver"
+   ]
+  },
+  {
+   "id": "RSTS",
+   "name": "Reset synchronizers",
+   "function": "reset synchronizers of both clocks and the wake-up handshake",
+   "parent": "TOP",
+   "gates": 62,
+   "flops": 9,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_rst_lvl",
+    "m_gpio_top.u_rst_lvl.u_sync_rst",
+    "m_gpio_top.u_rst_sync_aon",
+    "m_gpio_top.u_rst_sync_aon.u_rst_sync",
+    "m_gpio_top.u_rst_sync_apb",
+    "m_gpio_top.u_rst_sync_apb.u_rst_sync",
+    "m_gpio_top.u_rst_sync_hs",
+    "m_gpio_top.u_rst_sync_hs.u_rst_sync"
+   ]
+  },
+  {
+   "id": "CSR",
+   "name": "u_csr",
+   "function": "all registers, counters, interrupt status",
+   "parent": "TOP",
+   "gates": 35268,
+   "flops": 2462,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_csr/**"
+   ]
+  },
+  {
+   "id": "CTRL",
+   "name": "u_ctrl",
+   "function": "register-clock control",
+   "parent": "TOP"
+  },
+  {
+   "id": "CTRLS",
+   "name": "Synchronizers to the bus clock",
+   "function": "pad readback, filtered levels, wake status",
+   "parent": "CTRL",
+   "gates": 1188,
+   "flops": 198,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_ctrl.gen_sync_lvl[0].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[10].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[11].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[12].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[13].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[14].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[15].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[16].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[17].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[18].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[19].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[1].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[20].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[21].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[22].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[23].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[24].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[25].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[26].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[27].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[28].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[29].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[2].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[30].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[31].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[32].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[3].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[4].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[5].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[6].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[7].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[8].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_lvl[9].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_sync_rb[0].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[10].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[11].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[12].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[13].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[14].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[15].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[16].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[17].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[18].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[19].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[1].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[20].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[21].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[22].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[23].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[24].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[25].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[26].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[27].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[28].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[29].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[2].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[30].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[31].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[3].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[4].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[5].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[6].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[7].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[8].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_sync_rb[9].u_sync_rb",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[0].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[10].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[11].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[12].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[13].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[14].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[15].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[16].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[17].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[18].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[19].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[1].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[20].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[21].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[22].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[23].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[24].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[25].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[26].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[27].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[28].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[29].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[2].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[30].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[31].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[32].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[33].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[3].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[4].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[5].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[6].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[7].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[8].u_sync_lvl",
+    "m_gpio_top.u_ctrl.gen_wake.gen_sync_wk[9].u_sync_lvl"
+   ]
+  },
+  {
+   "id": "CTRLL",
+   "name": "Control logic",
+   "function": "pad flops, lock, events, interrupts, counters, DMA",
+   "parent": "CTRL",
+   "gates": 13700,
+   "flops": 601,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_ctrl",
+    "m_gpio_top.u_ctrl.gen_dout.u_hs_dma",
+    "m_gpio_top.u_ctrl.gen_pdma[0].gen_ch.u_hs_dma",
+    "m_gpio_top.u_ctrl.gen_pdma[1].gen_ch.u_hs_dma"
+   ]
+  },
+  {
+   "id": "CAP",
+   "name": "u_cap",
+   "function": "parallel capture with buffer and DMA request",
+   "parent": "TOP",
+   "gates": 637,
+   "flops": 59,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.gen_cap.u_cap/**"
+   ]
+  },
+  {
+   "id": "AON",
+   "name": "u_aon",
+   "function": "always-on input path",
+   "parent": "TOP"
+  },
+  {
+   "id": "AONS",
+   "name": "Synchronizers to the AON clock",
+   "function": "pad levels and settings",
+   "parent": "AON",
+   "gates": 2604,
+   "flops": 434,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_aon.gen_sync_cfg[100].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[101].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[102].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[103].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[104].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[105].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[106].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[107].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[108].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[109].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[110].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[111].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[112].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[113].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[114].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[115].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[116].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[117].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[118].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[119].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[120].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[121].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[122].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[123].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[124].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[125].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[126].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[127].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[128].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[129].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[130].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[131].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[132].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[133].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[134].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[135].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[136].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[137].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[138].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[139].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[140].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[141].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[142].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[143].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[144].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[145].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[146].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[147].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[148].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[149].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[150].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[151].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[152].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[56].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[57].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[58].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[59].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[60].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[61].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[62].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[63].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[64].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[65].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[66].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[67].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[68].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[69].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[70].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[71].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[72].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[73].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[74].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[75].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[76].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[77].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[78].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[79].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[80].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[81].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[82].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[83].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[84].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[85].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[86].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[87].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[88].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[89].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[90].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[91].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[92].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[93].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[94].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[95].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[96].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[97].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[98].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_cfg[99].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[0].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[10].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[11].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[12].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[13].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[14].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[15].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[16].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[17].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[18].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[19].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[1].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[20].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[21].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[22].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[23].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[24].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[25].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[26].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[27].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[28].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[29].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[2].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[30].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[31].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[32].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[33].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[34].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[35].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[36].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[37].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[38].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[39].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[3].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[40].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[41].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[42].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[43].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[44].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[45].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[46].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[47].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[48].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[49].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[4].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[50].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[51].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[52].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[53].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[54].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[55].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[5].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[6].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[7].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[8].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_db[9].u_sync_cfg",
+    "m_gpio_top.u_aon.gen_sync_pad[0].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[10].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[11].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[12].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[13].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[14].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[15].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[16].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[17].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[18].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[19].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[1].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[20].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[21].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[22].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[23].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[24].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[25].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[26].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[27].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[28].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[29].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[2].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[30].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[31].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[3].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[4].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[5].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[6].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[7].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[8].u_sync_pad",
+    "m_gpio_top.u_aon.gen_sync_pad[9].u_sync_pad",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[0].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[10].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[11].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[12].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[13].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[14].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[15].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[16].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[17].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[18].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[19].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[1].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[20].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[21].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[22].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[23].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[24].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[25].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[26].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[27].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[28].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[29].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[2].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[30].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[31].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[3].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[4].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[5].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[6].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[7].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[8].u_sync_mask",
+    "m_gpio_top.u_aon.gen_wake.gen_sync_mask[9].u_sync_mask"
+   ]
+  },
+  {
+   "id": "AONL",
+   "name": "Filter, debounce, wake-up",
+   "function": "glitch filter, debounce, wake detector",
+   "parent": "AON",
+   "gates": 4616,
+   "flops": 323,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_aon"
+   ]
+  },
+  {
+   "id": "PAD",
+   "name": "u_pad",
+   "function": "pad boundary logic",
+   "parent": "TOP"
+  },
+  {
+   "id": "PADS1",
+   "name": "Safe request synchronizer",
+   "function": "request to the bus clock for hold and status",
+   "parent": "PAD",
+   "gates": 12,
+   "flops": 2,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_pad.gen_safe.u_sync_safe"
+   ]
+  },
+  {
+   "id": "PADL",
+   "name": "Pad mux and checks",
+   "function": "function mux, safe override, loopback and parity check",
+   "parent": "PAD",
+   "gates": 6934,
+   "flops": 325,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate synthesis of the 32-pin build, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_pad"
+   ]
+  },
+  {
+   "id": "REGPAR",
+   "name": "Register parity bits",
+   "function": "one parity bit for each 32 register bits",
+   "parent": "TOP",
+   "gates": 6500,
+   "flops": 77,
+   "mem_bits": 0,
+   "size_basis": "77 bits, 2462 XOR bits of 2.33 gates, compare logic",
+   "size_confidence": "assumed",
+   "sm": "SM-06",
+   "planned": true
+  },
+  {
+   "id": "LSA",
+   "name": "Second copy, bus clock",
+   "function": "copy of u_csr, control logic and u_cap, 2 cycles late",
+   "parent": "TOP",
+   "gates": 49593,
+   "flops": 3120,
+   "mem_bits": 0,
+   "size_basis": "sum of the measured logic of the originals without synchronizers",
+   "size_confidence": "assumed",
+   "sm": "SM-07",
+   "planned": true
+  },
+  {
+   "id": "LSAC",
+   "name": "Compare and delay, bus clock",
+   "function": "2-cycle delay of about 170 inputs and 520 outputs, comparator",
+   "parent": "TOP",
+   "gates": 10100,
+   "flops": 1380,
+   "mem_bits": 0,
+   "size_basis": "6 gates a flop, 3.5 gates a compared bit",
+   "size_confidence": "assumed",
+   "sm": "SM-07",
+   "planned": true
+  },
+  {
+   "id": "LSN",
+   "name": "Second copy, AON clock",
+   "function": "copy of filter, debounce and wake-up, 2 cycles late",
+   "parent": "AON",
+   "gates": 4616,
+   "flops": 323,
+   "mem_bits": 0,
+   "size_basis": "measured size of the original",
+   "size_confidence": "assumed",
+   "sm": "SM-08",
+   "planned": true
+  },
+  {
+   "id": "LSNC",
+   "name": "Compare and delay, AON clock",
+   "function": "2-cycle delay of 217 inputs and 70 outputs, comparator",
+   "parent": "AON",
+   "gates": 3690,
+   "flops": 574,
+   "mem_bits": 0,
+   "size_basis": "6 gates a flop, 3.5 gates a compared bit",
+   "size_confidence": "assumed",
+   "sm": "SM-08",
+   "planned": true
+  },
+  {
+   "id": "PMON",
+   "name": "Pad output monitor",
+   "function": "second pad mux fed by the copy, compare of level and enable",
+   "parent": "PAD",
+   "gates": 1700,
+   "flops": 20,
+   "mem_bits": 0,
+   "size_basis": "32 pins of 40 gates, compare, filter",
+   "size_confidence": "assumed",
+   "sm": "SM-09",
+   "planned": true
+  },
+  {
+   "id": "ALM",
+   "name": "Alarm block",
+   "function": "sticky alarms, two-wire output, keyed error injection, safe reaction",
+   "parent": "TOP",
+   "gates": 900,
+   "flops": 80,
+   "mem_bits": 0,
+   "size_basis": "about 80 flops and their decode",
+   "size_confidence": "assumed",
+   "sm": "SM-10",
+   "planned": true
+  },
+  {
+   "id": "AONS2",
+   "name": "Second synchronizers, AON",
+   "function": "second synchronizer for each bit, agreement logic",
+   "parent": "AON",
+   "gates": 3740,
+   "flops": 434,
+   "mem_bits": 0,
+   "size_basis": "434 flops and 4 gates of agreement logic for each of 217 bits, rounded",
+   "size_confidence": "assumed",
+   "sm": "SM-11",
+   "planned": true
+  },
+  {
+   "id": "CTRLS2",
+   "name": "Second synchronizers, bus clock",
+   "function": "second synchronizer for each bit, agreement logic",
+   "parent": "CTRL",
+   "gates": 1600,
+   "flops": 200,
+   "mem_bits": 0,
+   "size_basis": "200 flops and 4 gates of agreement logic for each of 100 bits",
+   "size_confidence": "assumed",
+   "sm": "SM-11",
+   "planned": true
+  },
+  {
+   "id": "TOPL2",
+   "name": "Second bus logic",
+   "function": "copy of the bus parity and response logic, comparator",
+   "parent": "TOP",
+   "gates": 700,
+   "flops": 21,
+   "mem_bits": 0,
+   "size_basis": "measured size of the original and a 46-bit compare",
+   "size_confidence": "assumed",
+   "sm": "SM-12",
+   "planned": true
+  },
+  {
+   "id": "SAFE2",
+   "name": "Second safe-state path",
+   "function": "second synchronizer, hold flag and safe override",
+   "parent": "PAD",
+   "gates": 800,
+   "flops": 8,
+   "mem_bits": 0,
+   "size_basis": "32 pins of 20 gates, flops, compare",
+   "size_confidence": "assumed",
+   "sm": "SM-13",
+   "planned": true
+  },
+  {
+   "id": "PMON2",
+   "name": "Alternate input monitor",
+   "function": "second input gate and compare for 64 signals",
+   "parent": "PAD",
+   "gates": 900,
+   "flops": 4,
+   "mem_bits": 0,
+   "size_basis": "64 signals of 14 gates",
+   "size_confidence": "assumed",
+   "sm": "SM-17",
+   "planned": true
+  }
+ ],
+ "connections": [
+  {
+   "from": "HOST",
+   "to": "TOPL",
+   "label": "APB request with parity",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "TOPL",
+   "to": "HOST",
+   "label": "read data, response",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "TOPL",
+   "to": "CSR",
+   "label": "checked request",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CSR",
+   "to": "TOPL",
+   "label": "read data",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CSR",
+   "to": "CTRLL",
+   "label": "settings, output data",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CTRLL",
+   "to": "CSR",
+   "label": "status, counts, restore",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CTRLL",
+   "to": "PADL",
+   "label": "level, enable, selection",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PADL",
+   "to": "PADS",
+   "label": "o_pad_out, o_pad_oe",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PADS",
+   "to": "AONS",
+   "label": "i_pad_in",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "AONS",
+   "to": "AONL",
+   "label": "synchronized levels",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "AONL",
+   "to": "CTRLS",
+   "label": "filtered level, wake status",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CTRLS",
+   "to": "CTRLL",
+   "label": "levels, readback",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PADS",
+   "to": "CTRLS",
+   "label": "i_pad_in",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PADS",
+   "to": "CAP",
+   "label": "data and strobe",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CAP",
+   "to": "CSR",
+   "label": "captured word",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CAP",
+   "to": "HOST",
+   "label": "DMA request",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "PERI",
+   "to": "PADL",
+   "label": "alternate outputs",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "PADL",
+   "to": "PERI",
+   "label": "gated alternate inputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CSR",
+   "to": "CAP",
+   "label": "capture settings",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "CSR",
+   "to": "AONS",
+   "label": "filter and wake settings",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "CTRLL",
+   "to": "AONS",
+   "label": "wake clear request",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "CTRLL",
+   "to": "HOST",
+   "label": "interrupts, DMA requests",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "AONL",
+   "to": "SOCF",
+   "label": "o_int_wake",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "SOCF",
+   "to": "PADL",
+   "label": "i_safe_req, no clock",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "SOCF",
+   "to": "PADS1",
+   "label": "i_safe_req",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "PADS1",
+   "to": "PADL",
+   "label": "synchronized request",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "RSTS",
+   "to": "CSR",
+   "label": "bus reset",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "RSTS",
+   "to": "AONL",
+   "label": "AON resets",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "CTRLS",
+   "to": "PADL",
+   "label": "loopback level",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "PADL",
+   "to": "CTRLL",
+   "label": "check events",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "REGPAR",
+   "to": "ALM",
+   "label": "parity alarm",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "CSR",
+   "to": "REGPAR",
+   "label": "register values",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "TOPL",
+   "to": "LSA",
+   "label": "delayed inputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "LSA",
+   "to": "LSAC",
+   "label": "copy outputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CTRLL",
+   "to": "LSAC",
+   "label": "main outputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "LSAC",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "AONS",
+   "to": "LSN",
+   "label": "delayed inputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "LSN",
+   "to": "LSNC",
+   "label": "copy outputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "AONL",
+   "to": "LSNC",
+   "label": "main outputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "LSNC",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "LSA",
+   "to": "PMON",
+   "label": "expected level, enable",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PADL",
+   "to": "PMON",
+   "label": "pad outputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PMON",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "PADS",
+   "to": "AONS2",
+   "label": "i_pad_in",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "AONS2",
+   "to": "AONL",
+   "label": "agreement",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "AONS2",
+   "to": "ALM",
+   "label": "disagreement",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "AONL",
+   "to": "CTRLS2",
+   "label": "levels",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CTRLS2",
+   "to": "CTRLL",
+   "label": "agreement",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "CTRLS2",
+   "to": "ALM",
+   "label": "disagreement",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "HOST",
+   "to": "TOPL2",
+   "label": "APB request",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "TOPL",
+   "to": "TOPL2",
+   "label": "response",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "TOPL2",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "SOCF",
+   "to": "SAFE2",
+   "label": "i_safe_req",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "SAFE2",
+   "to": "PADL",
+   "label": "second override",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "SAFE2",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "ALM",
+   "to": "SAFE2",
+   "label": "safe reaction",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "ALM",
+   "to": "PADL",
+   "label": "safe reaction",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "ALM",
+   "to": "SOCF",
+   "label": "o_safety_alarm_p/n",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
+   "from": "PADL",
+   "to": "PMON2",
+   "label": "alternate inputs",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "LSA",
+   "to": "PMON2",
+   "label": "expected selection",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "PMON2",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  }
+ ],
+ "mechanisms": [
+  {
+   "id": "SM-01",
+   "name": "APB interface parity",
+   "type": "information redundancy",
+   "principle": "Odd parity on request and response; a bad request is blocked with an error answer. Covers the wires between the bus host and the IP.",
+   "alarm": "PSLVERR and gpio_sraw.par_err to o_int_sys",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D, one parity bit: low; it misses an even number of wrong bits",
+   "confidence": "literature",
+   "effects": "parity logic counted in TOPL",
+   "rtl_status": "implemented",
+   "injection": {
+    "status": "partial",
+    "scope": "detector",
+    "control": "gpio_par_ctrl.inj",
+    "stimulus": "inverts one read parity bit, so only the checker of the host is tested",
+    "expected": "the bus host reports a read parity error",
+    "restore": "software writes 0",
+    "guard": "reset value off; not protected by a key",
+    "hardware": "one XOR in TOPL",
+    "evidence": [
+     "m_gpio_top.sv:1041"
+    ]
+   },
+   "rtl_evidence": [
+    "m_gpio_top.sv:977",
+    "m_gpio_top.sv:994",
+    "m_gpio_top.sv:1038"
+   ],
+   "rtl_note": "no injection for the request checker"
+  },
+  {
+   "id": "SM-02",
+   "name": "Configuration parity",
+   "type": "information redundancy",
+   "principle": "One stored parity bit for each of eight pad setting registers, compared every cycle.",
+   "alarm": "gpio_sraw.cfg_err to o_int_sys, maskable",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D, one parity bit: low; it misses an even number of wrong bits",
+   "confidence": "literature",
+   "effects": "check logic counted in PADL",
+   "rtl_status": "partial",
+   "injection": {
+    "status": "implemented",
+    "scope": "detector",
+    "control": "gpio_cchk_ctrl.inj",
+    "stimulus": "inverts the stored parity of gpio_oe",
+    "expected": "gpio_sraw.cfg_err",
+    "restore": "the stored parity reloads by itself; software clears the status bit",
+    "guard": "reset value off and edge triggered; no key; an unintended injection gives one false error report",
+    "hardware": "counted in PADL",
+    "evidence": [
+     "m_gpio_pad.sv:378"
+    ]
+   },
+   "rtl_evidence": [
+    "m_gpio_pad.sv:367",
+    "m_gpio_pad.sv:377",
+    "m_gpio_pad.sv:379"
+   ],
+   "rtl_note": "gpio_out and the lock copies are not covered; the reference reloads after an error, so an error is reported once; the enable bit is not protected"
+  },
+  {
+   "id": "SM-03",
+   "name": "Output loopback check",
+   "type": "output monitoring",
+   "principle": "Compares the synchronized pad level with the output flop for driven GPIO pins.",
+   "alarm": "gpio_sraw.ochk to o_int_sys, maskable",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 1,
+   "frti_ms": 1,
+   "dc_basis": "engineering judgment: low; it compares with the pad flop, not with the register, and stops for a pin whose enable is lost",
+   "confidence": "literature",
+   "effects": "check logic counted in PADL",
+   "rtl_status": "partial",
+   "injection": {
+    "status": "absent",
+    "scope": "detector",
+    "control": "none",
+    "stimulus": "none in the RTL",
+    "expected": "gpio_sraw.ochk",
+    "restore": "none",
+    "guard": "none needed without an injection",
+    "hardware": "none"
+   },
+   "rtl_evidence": [
+    "m_gpio_pad.sv:323",
+    "m_gpio_pad.sv:326",
+    "m_gpio_pad.sv:287"
+   ],
+   "rtl_note": "does not see a wrong output flop or a lost output enable; no error injection"
+  },
+  {
+   "id": "SM-04",
+   "name": "Pin lock with restore",
+   "type": "redundant register copy",
+   "principle": "A locked pin keeps a copy of six settings; a field that differs is restored and reported.",
+   "alarm": "gpio_sraw.lck_viol to o_int_sys, maskable",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 1,
+   "dc_basis": "engineering judgment: low; only locked pins, and a wrong copy replaces a good field",
+   "confidence": "literature",
+   "effects": "copies counted in CTRLL",
+   "rtl_status": "partial",
+   "injection": {
+    "status": "implemented",
+    "scope": "detector",
+    "control": "a write that changes a locked bit",
+    "stimulus": "the field differs from its copy for one cycle",
+    "expected": "gpio_sraw.lck_viol and the old value of the field",
+    "restore": "the field is restored by hardware; software clears the status bit",
+    "guard": "needs a register write by software; the pad value does not change",
+    "hardware": "none added",
+    "evidence": [
+     "m_gpio_ctrl.sv:1287"
+    ]
+   },
+   "rtl_evidence": [
+    "m_gpio_ctrl.sv:1236",
+    "m_gpio_ctrl.sv:1287",
+    "m_gpio_ctrl.sv:1308"
+   ],
+   "rtl_note": "a wrong copy cannot be told from a wrong field"
+  },
+  {
+   "id": "SM-05",
+   "name": "Hardware safe state",
+   "type": "safe-state reaction",
+   "principle": "i_safe_req forces the selected pins to the programmed level without a clock; an optional flag holds it. It is a reaction and detects nothing.",
+   "alarm": "gpio_sraw.safe",
+   "dc_rf": 0,
+   "dc_latent": 0,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.001,
+   "dc_basis": "reaction, no diagnostic coverage claimed",
+   "confidence": "literature",
+   "effects": "override counted in PADL",
+   "rtl_status": "implemented",
+   "injection": {
+    "status": "not_applicable",
+    "reason": "it is a reaction, not a detector; the start-up test asserts i_safe_req from the SoC and reads gpio_safe_sts and the pins"
+   },
+   "rtl_evidence": [
+    "m_gpio_pad.sv:154",
+    "m_gpio_pad.sv:130",
+    "m_gpio_pad.sv:178"
+   ]
+  },
+  {
+   "id": "SM-06",
+   "name": "Parity on all registers",
+   "type": "information redundancy",
+   "principle": "One parity bit for each 32 register bits, updated on each legal write.",
+   "alarm": "alarm block",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, one parity bit: low; it misses an even number of wrong bits",
+   "confidence": "literature",
+   "effects": "REGPAR",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.reg_par (new register)",
+    "stimulus": "inverts one stored parity bit",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-07",
+   "name": "Register and control lockstep (DCLS)",
+   "type": "hardware redundancy",
+   "principle": "Second copy of u_csr, the control logic and u_cap in the bus clock. Synchronizers stay outside. Inputs of the copy are 2 cycles late; main outputs are delayed only for the compare. The copy has its own reset synchronizer.",
+   "alarm": "alarm block, safe level on the safety pins",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm, so it is not latent",
+   "confidence": "literature",
+   "effects": "LSA and LSAC",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.dcls_apb (new register)",
+    "stimulus": "inverts one comparator input of the chosen signal group",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-08",
+   "name": "Always-on lockstep (DCLS)",
+   "type": "hardware redundancy",
+   "principle": "Second copy of filter, debounce and wake-up in the AON clock, 2 cycles late, behind the synchronizers and with its own reset synchronizer.",
+   "alarm": "alarm block",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm, so it is not latent",
+   "confidence": "literature",
+   "effects": "LSN and LSNC",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.dcls_aon (new register)",
+    "stimulus": "inverts one comparator input of the chosen signal group",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-09",
+   "name": "Pad output monitor",
+   "type": "output monitoring",
+   "principle": "A second pad mux, fed by the SM-07 copy, gives the expected level and enable; a filtered compare with o_pad_out and o_pad_oe.",
+   "alarm": "alarm block, safe level on the safety pins",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, output monitoring; set to medium because of the filter for unsynchronized signals",
+   "confidence": "literature",
+   "effects": "PMON",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.pad_mon (new register)",
+    "stimulus": "inverts one expected bit",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-10",
+   "name": "Alarm block and error injection",
+   "type": "fault collection",
+   "principle": "Sticky alarms that software cannot mask, a two-wire output with opposite levels, keyed one-shot injection for every detector, and the automatic safe level on pins with gpio_safe_en.",
+   "alarm": "o_safety_alarm_p/n",
+   "dc_rf": 0,
+   "dc_latent": 0.9,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "start-up injection test of each detector: medium for latent faults; no credit against single faults",
+   "confidence": "literature",
+   "effects": "ALM",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.alarm (new register)",
+    "stimulus": "drives one wire of the two-wire alarm to the wrong level",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-11",
+   "name": "Duplicate synchronizers",
+   "type": "hardware redundancy",
+   "principle": "Second synchronizer for each input and crossing bit. The logic takes a new level only when both agree; a lasting difference is an alarm.",
+   "alarm": "alarm block",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.01,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm, so it is not latent",
+   "confidence": "literature",
+   "effects": "AONS2 and CTRLS2",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.sync (new register)",
+    "stimulus": "inverts one bit of the second synchronizers",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-12",
+   "name": "Bus logic check",
+   "type": "hardware redundancy",
+   "principle": "Second copy of the bus parity and response logic with a comparator.",
+   "alarm": "alarm block",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm, so it is not latent",
+   "confidence": "literature",
+   "effects": "TOPL2",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.bus (new register)",
+    "stimulus": "inverts one comparator input",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-13",
+   "name": "Duplicate safe-state path",
+   "type": "hardware redundancy",
+   "principle": "Second request path, hold flag and override; either path alone reaches the safe level, a difference is an alarm.",
+   "alarm": "alarm block, safe level on the safety pins",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm, so it is not latent",
+   "confidence": "literature",
+   "effects": "SAFE2",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.safe (new register)",
+    "stimulus": "inverts the request of the second path for the compare only",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  },
+  {
+   "id": "SM-14",
+   "name": "External clock monitors",
+   "type": "monitoring (external)",
+   "principle": "EXTERNAL: built by the SoC integrator, not part of this IP. Checks i_clk_apb and i_clk_aon for stop and frequency against an independent clock.",
+   "alarm": "SoC alarm, not through the IP",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 1,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D, clock monitoring: medium",
+   "confidence": "literature",
+   "effects": "EXTERNAL: built by the SoC integrator, not part of this IP",
+   "rtl_status": "external",
+   "location": "integration",
+   "aou": "AOU-04"
+  },
+  {
+   "id": "SM-15",
+   "name": "External reset monitor",
+   "type": "monitoring (external)",
+   "principle": "EXTERNAL: built by the SoC integrator, not part of this IP. Checks i_rst_n_apb and i_rst_n_aon for reset without request and for missing release.",
+   "alarm": "SoC alarm, not through the IP",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 1,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D: medium",
+   "confidence": "literature",
+   "effects": "EXTERNAL: built by the SoC integrator, not part of this IP",
+   "rtl_status": "external",
+   "location": "integration",
+   "aou": "AOU-05"
+  },
+  {
+   "id": "SM-16",
+   "name": "External start-up LBIST",
+   "type": "monitoring (external)",
+   "principle": "EXTERNAL: built by the SoC integrator, not part of this IP. Logic self-test of the IP at each start.",
+   "alarm": "SoC alarm, not through the IP",
+   "dc_rf": 0,
+   "dc_latent": 0.9,
+   "fdti_ms": 100,
+   "frti_ms": 1,
+   "dc_basis": "assumed stuck-at coverage of at least 90 %, latent faults only",
+   "confidence": "literature",
+   "effects": "EXTERNAL: built by the SoC integrator, not part of this IP",
+   "rtl_status": "external",
+   "location": "integration",
+   "aou": "AOU-06"
+  },
+  {
+   "id": "SM-17",
+   "name": "Alternate input gate check",
+   "type": "hardware redundancy",
+   "principle": "Second alternate input gate fed by the SM-07 copy with a filtered compare.",
+   "alarm": "alarm block",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "as SM-09",
+   "confidence": "literature",
+   "effects": "PMON2",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.alt_in (new register)",
+    "stimulus": "inverts one expected bit",
+    "expected": "its bit in the alarm status, the two-wire alarm, and the safe level on the pins with gpio_safe_en",
+    "restore": "the bit clears itself; software clears the alarm status and releases the safe state",
+    "guard": "reset value off, one shot, accepted only after a key write; ERR_INJ_STAT shows an armed injection; an unintended injection changes only the check side and gives a false alarm (rows of the comparator and of the alarm block)",
+    "hardware": "XOR in the comparator; control flops in the alarm block"
+   }
+  }
+ ],
+ "routes": [
+  {
+   "id": "R1",
+   "name": "Programmed output",
+   "path": [
+    "HOST",
+    "TOPL",
+    "CSR",
+    "CTRLL",
+    "PADL",
+    "PADS"
+   ],
+   "spans": [
+    {
+     "sm": "SM-01",
+     "from": "HOST",
+     "to": "TOPL"
+    },
+    {
+     "sm": "SM-12",
+     "from": "TOPL",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-02",
+     "from": "CSR",
+     "to": "PADL"
+    },
+    {
+     "sm": "SM-07",
+     "from": "CSR",
+     "to": "CTRLL"
+    },
+    {
+     "sm": "SM-09",
+     "from": "CTRLL",
+     "to": "PADL"
+    },
+    {
+     "sm": "SM-03",
+     "from": "PADL",
+     "to": "PADS"
+    }
+   ],
+   "gaps": {
+    "TOPL>CSR": "not protected in a configuration without SM-12"
+   }
+  },
+  {
+   "id": "R2",
+   "name": "Pin level read by software",
+   "path": [
+    "PADS",
+    "CTRLS",
+    "CTRLL",
+    "CSR",
+    "TOPL",
+    "HOST"
+   ],
+   "spans": [
+    {
+     "sm": "SM-11",
+     "from": "CTRLS",
+     "to": "CTRLL"
+    },
+    {
+     "sm": "SM-07",
+     "from": "CTRLL",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-12",
+     "from": "CSR",
+     "to": "TOPL"
+    },
+    {
+     "sm": "SM-01",
+     "from": "TOPL",
+     "to": "HOST"
+    }
+   ],
+   "gaps": {
+    "PADS>CTRLS": "pads and board are outside the IP (AOU-08)",
+    "CTRLS>CTRLL": "not protected in a configuration without SM-11",
+    "CTRLL>CSR": "not protected in a configuration without SM-07",
+    "CSR>TOPL": "not protected in a configuration without SM-12"
+   }
+  },
+  {
+   "id": "R3",
+   "name": "Filtered level to interrupt",
+   "path": [
+    "PADS",
+    "AONS",
+    "AONL",
+    "CTRLS",
+    "CTRLL",
+    "HOST"
+   ],
+   "spans": [
+    {
+     "sm": "SM-11",
+     "from": "AONS",
+     "to": "AONL"
+    },
+    {
+     "sm": "SM-08",
+     "from": "AONL",
+     "to": "CTRLS"
+    },
+    {
+     "sm": "SM-11",
+     "from": "CTRLS",
+     "to": "CTRLL"
+    }
+   ],
+   "gaps": {
+    "PADS>AONS": "pads and board are outside the IP (AOU-08)",
+    "CTRLL>HOST": "SM-07 compares the interrupt and request lines at the IP output; the wires behind it belong to the SoC",
+    "AONS>AONL": "not protected in a configuration without SM-11",
+    "AONL>CTRLS": "not protected in a configuration without SM-08",
+    "CTRLS>CTRLL": "not protected in a configuration without SM-11"
+   }
+  },
+  {
+   "id": "R4",
+   "name": "Wake-up",
+   "path": [
+    "PADS",
+    "AONS",
+    "AONL",
+    "SOCF"
+   ],
+   "spans": [
+    {
+     "sm": "SM-11",
+     "from": "AONS",
+     "to": "AONL"
+    }
+   ],
+   "gaps": {
+    "PADS>AONS": "pads and board are outside the IP (AOU-08)",
+    "AONL>SOCF": "SM-08 compares o_int_wake at the IP output; the wire behind it belongs to the SoC",
+    "AONS>AONL": "not protected in a configuration without SM-11"
+   }
+  },
+  {
+   "id": "R5",
+   "name": "Captured data",
+   "path": [
+    "PADS",
+    "CAP",
+    "CSR",
+    "TOPL",
+    "HOST"
+   ],
+   "spans": [
+    {
+     "sm": "SM-07",
+     "from": "CAP",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-12",
+     "from": "CSR",
+     "to": "TOPL"
+    },
+    {
+     "sm": "SM-01",
+     "from": "TOPL",
+     "to": "HOST"
+    }
+   ],
+   "gaps": {
+    "PADS>CAP": "pads and board are outside the IP (AOU-08)",
+    "CAP>CSR": "not protected in a configuration without SM-07",
+    "CSR>TOPL": "not protected in a configuration without SM-12"
+   }
+  },
+  {
+   "id": "R6",
+   "name": "Safe request to pins",
+   "path": [
+    "SOCF",
+    "PADS1",
+    "PADL",
+    "PADS"
+   ],
+   "spans": [
+    {
+     "sm": "SM-13",
+     "from": "SOCF",
+     "to": "PADL"
+    },
+    {
+     "sm": "SM-03",
+     "from": "PADL",
+     "to": "PADS"
+    }
+   ],
+   "gaps": {
+    "SOCF>PADS1": "one request wire without SM-13",
+    "PADS1>PADL": "one path without SM-13"
+   }
+  }
+ ],
+ "fmeda": [
+  {
+   "id": "FM-001",
+   "block": "TOPL",
+   "subpart": "Response",
+   "type": "permanent",
+   "mode": "Read data, ready or error answer wrong",
+   "share": 0.4,
+   "local_effect": "wrong word with good parity",
+   "goal_effect": "software uses a wrong level, count or status",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-12"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    }
+   ]
+  },
+  {
+   "id": "FM-002",
+   "block": "TOPL",
+   "subpart": "Access gate",
+   "type": "permanent",
+   "mode": "Access blocked, lost or passed with an error",
+   "share": 0.15,
+   "local_effect": "register access lost or altered",
+   "goal_effect": "wrong pin setting or missed event",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-12"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    }
+   ]
+  },
+  {
+   "id": "FM-003",
+   "block": "TOPL",
+   "subpart": "Parity checker",
+   "type": "permanent",
+   "mode": "Checker does not see a parity error",
+   "share": 0.45,
+   "local_effect": "bus errors pass",
+   "goal_effect": "second fault on the bus stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-004",
+   "block": "TOPL",
+   "subpart": "Access gate",
+   "type": "transient",
+   "mode": "Access blocked, lost or passed with an error",
+   "share": 0.095238,
+   "local_effect": "register access lost or altered",
+   "goal_effect": "wrong pin setting or missed event",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-12"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-005",
+   "block": "TOPL",
+   "subpart": "Parity checker",
+   "type": "transient",
+   "mode": "Checker does not see a parity error",
+   "share": 0.904762,
+   "local_effect": "bus errors pass",
+   "goal_effect": "second fault on the bus stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-006",
+   "block": "RSTS",
+   "subpart": "Bus reset",
+   "type": "permanent",
+   "mode": "Reset asserted without request or never released",
+   "share": 0.4,
+   "local_effect": "registers return to reset values",
+   "goal_effect": "pins fall to the boot state, events are lost",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-007",
+   "block": "RSTS",
+   "subpart": "AON resets",
+   "type": "permanent",
+   "mode": "Reset asserted without request or never released",
+   "share": 0.6,
+   "local_effect": "input path or wake status cleared",
+   "goal_effect": "level, wake-up or event lost",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    }
+   ]
+  },
+  {
+   "id": "FM-008",
+   "block": "RSTS",
+   "subpart": "Bus reset",
+   "type": "transient",
+   "mode": "Reset asserted without request or never released",
+   "share": 0.4,
+   "local_effect": "registers return to reset values",
+   "goal_effect": "pins fall to the boot state, events are lost",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-009",
+   "block": "RSTS",
+   "subpart": "AON resets",
+   "type": "transient",
+   "mode": "Reset asserted without request or never released",
+   "share": 0.6,
+   "local_effect": "input path or wake status cleared",
+   "goal_effect": "level, wake-up or event lost",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-010",
+   "block": "CSR",
+   "subpart": "Edge counters",
+   "type": "permanent",
+   "mode": "Count bit wrong or stuck",
+   "share": 0.415922,
+   "local_effect": "wrong count",
+   "goal_effect": "software uses a wrong edge count",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-011",
+   "block": "CSR",
+   "subpart": "Input and event settings",
+   "type": "permanent",
+   "mode": "Setting bit wrong or stuck",
+   "share": 0.271324,
+   "local_effect": "wrong filter, trigger, enable or mask",
+   "goal_effect": "wrong level, lost or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-012",
+   "block": "CSR",
+   "subpart": "Interrupt status",
+   "type": "permanent",
+   "mode": "Status bit lost, stuck or set",
+   "share": 0.017872,
+   "local_effect": "interrupt lost or false",
+   "goal_effect": "event not served, or served falsely",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-013",
+   "block": "CSR",
+   "subpart": "Bus and command registers",
+   "type": "permanent",
+   "mode": "Wrong address, data or command",
+   "share": 0.14541,
+   "local_effect": "wrong register written or read",
+   "goal_effect": "wrong pin state or wrong data",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-014A",
+   "block": "CSR",
+   "subpart": "Output data and idle level",
+   "type": "permanent",
+   "mode": "Setting or output bit wrong or stuck",
+   "share": 0.025995,
+   "local_effect": "wrong level, direction, function or safe level",
+   "goal_effect": "pin driven wrongly, or wrong safe level",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-014B",
+   "block": "CSR",
+   "subpart": "Pad settings",
+   "type": "permanent",
+   "mode": "Setting or output bit wrong or stuck",
+   "share": 0.091389,
+   "local_effect": "wrong level, direction, function or safe level",
+   "goal_effect": "pin driven wrongly, or wrong safe level",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-015",
+   "block": "CSR",
+   "subpart": "Settings of the checks",
+   "type": "permanent",
+   "mode": "Check switched off",
+   "share": 0.032088,
+   "local_effect": "loopback or parity check inactive",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-016",
+   "block": "CSR",
+   "subpart": "Edge counters",
+   "type": "transient",
+   "mode": "Count bit wrong or stuck",
+   "share": 0.415922,
+   "local_effect": "wrong count",
+   "goal_effect": "software uses a wrong edge count",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-017",
+   "block": "CSR",
+   "subpart": "Input and event settings",
+   "type": "transient",
+   "mode": "Setting bit wrong or stuck",
+   "share": 0.271324,
+   "local_effect": "wrong filter, trigger, enable or mask",
+   "goal_effect": "wrong level, lost or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-018",
+   "block": "CSR",
+   "subpart": "Interrupt status",
+   "type": "transient",
+   "mode": "Status bit lost, stuck or set",
+   "share": 0.017872,
+   "local_effect": "interrupt lost or false",
+   "goal_effect": "event not served, or served falsely",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-019",
+   "block": "CSR",
+   "subpart": "Bus and command registers",
+   "type": "transient",
+   "mode": "Wrong address, data or command",
+   "share": 0.14541,
+   "local_effect": "wrong register written or read",
+   "goal_effect": "wrong pin state or wrong data",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-020A",
+   "block": "CSR",
+   "subpart": "Output data and idle level",
+   "type": "transient",
+   "mode": "Setting or output bit wrong or stuck",
+   "share": 0.025995,
+   "local_effect": "wrong level, direction, function or safe level",
+   "goal_effect": "pin driven wrongly, or wrong safe level",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-020B",
+   "block": "CSR",
+   "subpart": "Pad settings",
+   "type": "transient",
+   "mode": "Setting or output bit wrong or stuck",
+   "share": 0.091389,
+   "local_effect": "wrong level, direction, function or safe level",
+   "goal_effect": "pin driven wrongly, or wrong safe level",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-021",
+   "block": "CSR",
+   "subpart": "Settings of the checks",
+   "type": "transient",
+   "mode": "Check switched off",
+   "share": 0.032088,
+   "local_effect": "loopback or parity check inactive",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-022",
+   "block": "CTRLS",
+   "subpart": "Filtered level and valid",
+   "type": "permanent",
+   "mode": "Level wrong, stuck or late",
+   "share": 0.333,
+   "local_effect": "wrong level behind the crossing",
+   "goal_effect": "lost or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    }
+   ]
+  },
+  {
+   "id": "FM-023",
+   "block": "CTRLS",
+   "subpart": "Pad readback",
+   "type": "permanent",
+   "mode": "Level wrong or stuck",
+   "share": 0.323,
+   "local_effect": "wrong gpio_in, loopback compares a wrong level",
+   "goal_effect": "software reads a wrong level",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    }
+   ]
+  },
+  {
+   "id": "FM-024",
+   "block": "CTRLS",
+   "subpart": "Wake status and handshake",
+   "type": "permanent",
+   "mode": "Bit wrong or stuck",
+   "share": 0.344,
+   "local_effect": "wake status or clear lost",
+   "goal_effect": "wake-up source not reported",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    }
+   ]
+  },
+  {
+   "id": "FM-025",
+   "block": "CTRLS",
+   "subpart": "Filtered level and valid",
+   "type": "transient",
+   "mode": "Level wrong, stuck or late",
+   "share": 0.333,
+   "local_effect": "wrong level behind the crossing",
+   "goal_effect": "lost or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-026",
+   "block": "CTRLS",
+   "subpart": "Pad readback",
+   "type": "transient",
+   "mode": "Level wrong or stuck",
+   "share": 0.323,
+   "local_effect": "wrong gpio_in, loopback compares a wrong level",
+   "goal_effect": "software reads a wrong level",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-027",
+   "block": "CTRLS",
+   "subpart": "Wake status and handshake",
+   "type": "transient",
+   "mode": "Bit wrong or stuck",
+   "share": 0.344,
+   "local_effect": "wake status or clear lost",
+   "goal_effect": "wake-up source not reported",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-028",
+   "block": "CTRLL",
+   "subpart": "Lock and lock copies",
+   "type": "permanent",
+   "mode": "Copy bit wrong, or restore of a good field",
+   "share": 0.3,
+   "local_effect": "locked pin follows the wrong copy",
+   "goal_effect": "pin driven wrongly, wrong safe level",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-029",
+   "block": "CTRLL",
+   "subpart": "Write decode and boot load",
+   "type": "permanent",
+   "mode": "Write event lost, false or wrong",
+   "share": 0.06,
+   "local_effect": "command lost or done twice",
+   "goal_effect": "pin keeps or takes a wrong level",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-030",
+   "block": "CTRLL",
+   "subpart": "Pad flops",
+   "type": "permanent",
+   "mode": "Level or enable flop wrong or stuck",
+   "share": 0.06,
+   "local_effect": "wrong value to the pad mux",
+   "goal_effect": "pin driven wrongly; the loopback check compares with the same flop",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-031",
+   "block": "CTRLL",
+   "subpart": "Readback register",
+   "type": "permanent",
+   "mode": "Bit wrong or stuck",
+   "share": 0.04,
+   "local_effect": "wrong gpio_in",
+   "goal_effect": "software reads a wrong level",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-032",
+   "block": "CTRLL",
+   "subpart": "Event detection and pattern match",
+   "type": "permanent",
+   "mode": "Edge or level missed or false",
+   "share": 0.18,
+   "local_effect": "event lost or false",
+   "goal_effect": "interrupt, count or DMA request lost or false",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-033",
+   "block": "CTRLL",
+   "subpart": "Interrupt outputs",
+   "type": "permanent",
+   "mode": "Output stuck, lost or false",
+   "share": 0.1,
+   "local_effect": "interrupt line wrong",
+   "goal_effect": "event not served",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-034",
+   "block": "CTRLL",
+   "subpart": "Counter incrementers",
+   "type": "permanent",
+   "mode": "Wrong sum or load",
+   "share": 0.2,
+   "local_effect": "wrong count",
+   "goal_effect": "software uses a wrong edge count",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-035",
+   "block": "CTRLL",
+   "subpart": "DMA requesters",
+   "type": "permanent",
+   "mode": "Request lost, false or stuck",
+   "share": 0.03,
+   "local_effect": "transfer lost or repeated",
+   "goal_effect": "data lost or repeated",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-036",
+   "block": "CTRLL",
+   "subpart": "Wake clear handshake",
+   "type": "permanent",
+   "mode": "Clear lost or wrong pin cleared",
+   "share": 0.03,
+   "local_effect": "wake status lost",
+   "goal_effect": "wake-up source lost",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-037",
+   "block": "CTRLL",
+   "subpart": "Lock and lock copies",
+   "type": "transient",
+   "mode": "Copy bit wrong, or restore of a good field",
+   "share": 0.425957,
+   "local_effect": "locked pin follows the wrong copy",
+   "goal_effect": "pin driven wrongly, wrong safe level",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-038",
+   "block": "CTRLL",
+   "subpart": "Write decode and boot load",
+   "type": "transient",
+   "mode": "Write event lost, false or wrong",
+   "share": 0.046589,
+   "local_effect": "command lost or done twice",
+   "goal_effect": "pin keeps or takes a wrong level",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-039",
+   "block": "CTRLL",
+   "subpart": "Pad flops",
+   "type": "transient",
+   "mode": "Level or enable flop wrong or stuck",
+   "share": 0.106489,
+   "local_effect": "wrong value to the pad mux",
+   "goal_effect": "pin driven wrongly; the loopback check compares with the same flop",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-040",
+   "block": "CTRLL",
+   "subpart": "Readback register",
+   "type": "transient",
+   "mode": "Bit wrong or stuck",
+   "share": 0.053245,
+   "local_effect": "wrong gpio_in",
+   "goal_effect": "software reads a wrong level",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-041",
+   "block": "CTRLL",
+   "subpart": "Event detection and pattern match",
+   "type": "transient",
+   "mode": "Edge or level missed or false",
+   "share": 0.164725,
+   "local_effect": "event lost or false",
+   "goal_effect": "interrupt, count or DMA request lost or false",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-042",
+   "block": "CTRLL",
+   "subpart": "Interrupt outputs",
+   "type": "transient",
+   "mode": "Output stuck, lost or false",
+   "share": 0.12812,
+   "local_effect": "interrupt line wrong",
+   "goal_effect": "event not served",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-043",
+   "block": "CTRLL",
+   "subpart": "DMA requesters",
+   "type": "transient",
+   "mode": "Request lost, false or stuck",
+   "share": 0.019967,
+   "local_effect": "transfer lost or repeated",
+   "goal_effect": "data lost or repeated",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-044",
+   "block": "CTRLL",
+   "subpart": "Wake clear handshake",
+   "type": "transient",
+   "mode": "Clear lost or wrong pin cleared",
+   "share": 0.054908,
+   "local_effect": "wake status lost",
+   "goal_effect": "wake-up source lost",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-045",
+   "block": "CAP",
+   "subpart": "Strobe synchronizer",
+   "type": "permanent",
+   "mode": "Strobe lost or false",
+   "share": 0.02,
+   "local_effect": "word lost or taken twice",
+   "goal_effect": "captured data wrong",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    }
+   ]
+  },
+  {
+   "id": "FM-046",
+   "block": "CAP",
+   "subpart": "Buffer, pointers, requester",
+   "type": "permanent",
+   "mode": "Word wrong, lost or repeated",
+   "share": 0.98,
+   "local_effect": "wrong word in the buffer",
+   "goal_effect": "captured data wrong",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-047",
+   "block": "CAP",
+   "subpart": "Strobe synchronizer",
+   "type": "transient",
+   "mode": "Strobe lost or false",
+   "share": 0.033898,
+   "local_effect": "word lost or taken twice",
+   "goal_effect": "captured data wrong",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-048",
+   "block": "CAP",
+   "subpart": "Buffer, pointers, requester",
+   "type": "transient",
+   "mode": "Word wrong, lost or repeated",
+   "share": 0.966102,
+   "local_effect": "wrong word in the buffer",
+   "goal_effect": "captured data wrong",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-049",
+   "block": "AONS",
+   "subpart": "Pad levels",
+   "type": "permanent",
+   "mode": "Level wrong or stuck",
+   "share": 0.147,
+   "local_effect": "wrong level into the filter",
+   "goal_effect": "lost or false event, wrong level",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    }
+   ]
+  },
+  {
+   "id": "FM-050",
+   "block": "AONS",
+   "subpart": "Settings",
+   "type": "permanent",
+   "mode": "Setting bit wrong or stuck",
+   "share": 0.853,
+   "local_effect": "wrong debounce or wake setting",
+   "goal_effect": "lost or false event or wake-up",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    }
+   ]
+  },
+  {
+   "id": "FM-051",
+   "block": "AONS",
+   "subpart": "Pad levels",
+   "type": "transient",
+   "mode": "Level wrong or stuck",
+   "share": 0.147,
+   "local_effect": "wrong level into the filter",
+   "goal_effect": "lost or false event, wrong level",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-052",
+   "block": "AONS",
+   "subpart": "Settings",
+   "type": "transient",
+   "mode": "Setting bit wrong or stuck",
+   "share": 0.853,
+   "local_effect": "wrong debounce or wake setting",
+   "goal_effect": "lost or false event or wake-up",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-053",
+   "block": "AONL",
+   "subpart": "Glitch filter",
+   "type": "permanent",
+   "mode": "Level wrong or stuck",
+   "share": 0.15,
+   "local_effect": "wrong filtered level",
+   "goal_effect": "lost or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    }
+   ]
+  },
+  {
+   "id": "FM-054",
+   "block": "AONL",
+   "subpart": "Debounce",
+   "type": "permanent",
+   "mode": "Counter or prescaler wrong or stuck",
+   "share": 0.55,
+   "local_effect": "level late, stuck or accepted early",
+   "goal_effect": "lost, late or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    }
+   ]
+  },
+  {
+   "id": "FM-055",
+   "block": "AONL",
+   "subpart": "Valid flag",
+   "type": "permanent",
+   "mode": "Flag stuck or early",
+   "share": 0.02,
+   "local_effect": "all events blocked, or a false first event",
+   "goal_effect": "events lost",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    }
+   ]
+  },
+  {
+   "id": "FM-056",
+   "block": "AONL",
+   "subpart": "Wake detector",
+   "type": "permanent",
+   "mode": "Wake status or request wrong",
+   "share": 0.28,
+   "local_effect": "wake-up lost or false",
+   "goal_effect": "system does not wake up",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    }
+   ]
+  },
+  {
+   "id": "FM-057",
+   "block": "AONL",
+   "subpart": "Glitch filter",
+   "type": "transient",
+   "mode": "Level wrong or stuck",
+   "share": 0.198142,
+   "local_effect": "wrong filtered level",
+   "goal_effect": "lost or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-058",
+   "block": "AONL",
+   "subpart": "Debounce",
+   "type": "transient",
+   "mode": "Counter or prescaler wrong or stuck",
+   "share": 0.557276,
+   "local_effect": "level late, stuck or accepted early",
+   "goal_effect": "lost, late or false event",
+   "goals": [
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-059",
+   "block": "AONL",
+   "subpart": "Valid flag",
+   "type": "transient",
+   "mode": "Flag stuck or early",
+   "share": 0.018576,
+   "local_effect": "all events blocked, or a false first event",
+   "goal_effect": "events lost",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-060",
+   "block": "AONL",
+   "subpart": "Wake detector",
+   "type": "transient",
+   "mode": "Wake status or request wrong",
+   "share": 0.226006,
+   "local_effect": "wake-up lost or false",
+   "goal_effect": "system does not wake up",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-061",
+   "block": "PADS1",
+   "subpart": "Request synchronizer",
+   "type": "permanent",
+   "mode": "Request lost or false in the bus clock",
+   "share": 1,
+   "local_effect": "hold flag or status not set",
+   "goal_effect": "safe level released too early",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    }
+   ]
+  },
+  {
+   "id": "FM-062",
+   "block": "PADS1",
+   "subpart": "Request synchronizer",
+   "type": "transient",
+   "mode": "Request lost or false in the bus clock",
+   "share": 1,
+   "local_effect": "hold flag or status not set",
+   "goal_effect": "safe level released too early",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-063",
+   "block": "PADL",
+   "subpart": "Function selection",
+   "type": "permanent",
+   "mode": "Selection bit wrong or stuck",
+   "share": 0.12,
+   "local_effect": "wrong source on the pin",
+   "goal_effect": "pin driven by the wrong function",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-09"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-09"
+    }
+   ]
+  },
+  {
+   "id": "FM-064",
+   "block": "PADL",
+   "subpart": "Output mux and safe override",
+   "type": "permanent",
+   "mode": "Level or enable wrong at the output",
+   "share": 0.2,
+   "local_effect": "wrong level or direction",
+   "goal_effect": "pin driven wrongly or safe level missing",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-09"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-09"
+    }
+   ]
+  },
+  {
+   "id": "FM-065",
+   "block": "PADL",
+   "subpart": "Alternate input gate",
+   "type": "permanent",
+   "mode": "Wrong level to the peripheral",
+   "share": 0.11,
+   "local_effect": "peripheral sees the idle or a stuck level",
+   "goal_effect": "wrong pin level delivered",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-17"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-066",
+   "block": "PADL",
+   "subpart": "Safe control",
+   "type": "permanent",
+   "mode": "Hold flag or request term lost",
+   "share": 0.02,
+   "local_effect": "safe level not reached or released early",
+   "goal_effect": "safe state lost",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09"
+    },
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09"
+    },
+    {
+     "sm": "SM-13"
+    }
+   ]
+  },
+  {
+   "id": "FM-067",
+   "block": "PADL",
+   "subpart": "Loopback check",
+   "type": "permanent",
+   "mode": "Check dead or false",
+   "share": 0.45,
+   "local_effect": "pad fault not seen, or a false report",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-068",
+   "block": "PADL",
+   "subpart": "Configuration parity check",
+   "type": "permanent",
+   "mode": "Check dead or false",
+   "share": 0.1,
+   "local_effect": "setting fault not seen, or a false report",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-069",
+   "block": "PADL",
+   "subpart": "Function selection",
+   "type": "transient",
+   "mode": "Selection bit wrong or stuck",
+   "share": 0.196923,
+   "local_effect": "wrong source on the pin",
+   "goal_effect": "pin driven by the wrong function",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-09"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-070",
+   "block": "PADL",
+   "subpart": "Safe control",
+   "type": "transient",
+   "mode": "Hold flag or request term lost",
+   "share": 0.009231,
+   "local_effect": "safe level not reached or released early",
+   "goal_effect": "safe state lost",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09"
+    },
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-071",
+   "block": "PADL",
+   "subpart": "Loopback check",
+   "type": "transient",
+   "mode": "Check dead or false",
+   "share": 0.713846,
+   "local_effect": "pad fault not seen, or a false report",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-072",
+   "block": "PADL",
+   "subpart": "Configuration parity check",
+   "type": "transient",
+   "mode": "Check dead or false",
+   "share": 0.08,
+   "local_effect": "setting fault not seen, or a false report",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-073",
+   "block": "REGPAR",
+   "subpart": "Parity bits and compare",
+   "type": "permanent",
+   "mode": "Bit wrong or compare dead",
+   "share": 1,
+   "local_effect": "false or missing parity alarm",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-074",
+   "block": "REGPAR",
+   "subpart": "Parity bits and compare",
+   "type": "transient",
+   "mode": "Bit wrong or compare dead",
+   "share": 1,
+   "local_effect": "false or missing parity alarm",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-075",
+   "block": "LSA",
+   "subpart": "Second copy",
+   "type": "permanent",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-076",
+   "block": "LSA",
+   "subpart": "Second copy",
+   "type": "transient",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-077",
+   "block": "LSAC",
+   "subpart": "Comparator",
+   "type": "permanent",
+   "mode": "Comparator or alarm dead",
+   "share": 0.7,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-078",
+   "block": "LSAC",
+   "subpart": "Delay and control flops",
+   "type": "permanent",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-079",
+   "block": "LSAC",
+   "subpart": "Comparator",
+   "type": "transient",
+   "mode": "Comparator or alarm dead",
+   "share": 0.3,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-080",
+   "block": "LSAC",
+   "subpart": "Delay and control flops",
+   "type": "transient",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.7,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-081",
+   "block": "LSN",
+   "subpart": "Second copy",
+   "type": "permanent",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-082",
+   "block": "LSN",
+   "subpart": "Second copy",
+   "type": "transient",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-083",
+   "block": "LSNC",
+   "subpart": "Comparator",
+   "type": "permanent",
+   "mode": "Comparator or alarm dead",
+   "share": 0.7,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-084",
+   "block": "LSNC",
+   "subpart": "Delay and control flops",
+   "type": "permanent",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-085",
+   "block": "LSNC",
+   "subpart": "Comparator",
+   "type": "transient",
+   "mode": "Comparator or alarm dead",
+   "share": 0.3,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-086",
+   "block": "LSNC",
+   "subpart": "Delay and control flops",
+   "type": "transient",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.7,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-087",
+   "block": "PMON",
+   "subpart": "Comparator and filter",
+   "type": "permanent",
+   "mode": "Comparator or alarm dead",
+   "share": 0.7,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-088",
+   "block": "PMON",
+   "subpart": "Delay and control flops",
+   "type": "permanent",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-09"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-089",
+   "block": "PMON",
+   "subpart": "Comparator and filter",
+   "type": "transient",
+   "mode": "Comparator or alarm dead",
+   "share": 0.3,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-090",
+   "block": "PMON",
+   "subpart": "Delay and control flops",
+   "type": "transient",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.7,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-091",
+   "block": "AONS2",
+   "subpart": "Second synchronizers",
+   "type": "permanent",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-092",
+   "block": "AONS2",
+   "subpart": "Second synchronizers",
+   "type": "transient",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-093",
+   "block": "CTRLS2",
+   "subpart": "Second synchronizers",
+   "type": "permanent",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-094",
+   "block": "CTRLS2",
+   "subpart": "Second synchronizers",
+   "type": "transient",
+   "mode": "Copy or its compare value wrong",
+   "share": 1,
+   "local_effect": "mismatch alarm without a fault in the main path",
+   "goal_effect": "none alone; a dead copy hides a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-095",
+   "block": "TOPL2",
+   "subpart": "Copy and comparator",
+   "type": "permanent",
+   "mode": "Comparator or alarm dead",
+   "share": 0.7,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-096",
+   "block": "TOPL2",
+   "subpart": "Delay and control flops",
+   "type": "permanent",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-097",
+   "block": "TOPL2",
+   "subpart": "Copy and comparator",
+   "type": "transient",
+   "mode": "Comparator or alarm dead",
+   "share": 0.3,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-098",
+   "block": "TOPL2",
+   "subpart": "Delay and control flops",
+   "type": "transient",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.7,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-099",
+   "block": "SAFE2",
+   "subpart": "Second path and comparator",
+   "type": "permanent",
+   "mode": "Comparator or alarm dead",
+   "share": 0.7,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-100",
+   "block": "SAFE2",
+   "subpart": "Delay and control flops",
+   "type": "permanent",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-101",
+   "block": "SAFE2",
+   "subpart": "Second path and comparator",
+   "type": "transient",
+   "mode": "Comparator or alarm dead",
+   "share": 0.3,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-102",
+   "block": "SAFE2",
+   "subpart": "Delay and control flops",
+   "type": "transient",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.7,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-103",
+   "block": "ALM",
+   "subpart": "Alarm status and outputs",
+   "type": "permanent",
+   "mode": "Alarm lost or stuck",
+   "share": 0.7,
+   "local_effect": "two-wire output not opposite, or alarm missing",
+   "goal_effect": "a detected fault is not reported",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-104",
+   "block": "ALM",
+   "subpart": "Injection control",
+   "type": "permanent",
+   "mode": "Injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-105",
+   "block": "ALM",
+   "subpart": "Alarm status and outputs",
+   "type": "transient",
+   "mode": "Alarm lost or stuck",
+   "share": 0.7,
+   "local_effect": "two-wire output not opposite, or alarm missing",
+   "goal_effect": "a detected fault is not reported",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-106",
+   "block": "ALM",
+   "subpart": "Injection control",
+   "type": "transient",
+   "mode": "Injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-107",
+   "block": "PMON2",
+   "subpart": "Comparator and filter",
+   "type": "permanent",
+   "mode": "Comparator or alarm dead",
+   "share": 0.7,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-108",
+   "block": "PMON2",
+   "subpart": "Delay and control flops",
+   "type": "permanent",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.3,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    },
+    {
+     "sm": "SM-16"
+    }
+   ]
+  },
+  {
+   "id": "FM-109",
+   "block": "PMON2",
+   "subpart": "Comparator and filter",
+   "type": "transient",
+   "mode": "Comparator or alarm dead",
+   "share": 0.3,
+   "local_effect": "mismatch not reported",
+   "goal_effect": "a second fault stays hidden",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-110",
+   "block": "PMON2",
+   "subpart": "Delay and control flops",
+   "type": "transient",
+   "mode": "Bit wrong, or injection without request",
+   "share": 0.7,
+   "local_effect": "false mismatch alarm",
+   "goal_effect": "none alone; safe state without need",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": []
+  }
+ ],
+ "configs": [
+  {
+   "id": "CFG-0",
+   "name": "No mechanism",
+   "mechanisms": [],
+   "note": "reference point"
+  },
+  {
+   "id": "CFG-1",
+   "name": "As built",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-14",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "the present RTL with all options on, and the SoC part",
+   "as_built": true
+  },
+  {
+   "id": "CFG-2",
+   "name": "As built with register parity",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-10",
+    "SM-14",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "low-cost comparison"
+  },
+  {
+   "id": "CFG-B",
+   "name": "ASIL B set",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11",
+    "SM-14",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "approved proposal, PARA_ASIL_TARGET = 1"
+  },
+  {
+   "id": "CFG-BN",
+   "name": "ASIL B set, SoC part missing",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11"
+   ],
+   "note": "when the integrator leaves out SM-14 to SM-16"
+  },
+  {
+   "id": "CFG-B0",
+   "name": "First ASIL B set, without SM-11",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-14",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "first proposal, replaced by CFG-B"
+  },
+  {
+   "id": "CFG-D",
+   "name": "ASIL D set",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-17",
+    "SM-14",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "approved proposal, PARA_ASIL_TARGET = 2"
+  },
+  {
+   "id": "CFG-DN",
+   "name": "ASIL D set, SoC part missing",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-17"
+   ],
+   "note": "when the integrator leaves out SM-14 to SM-16"
+  },
+  {
+   "id": "CFG-D0",
+   "name": "First ASIL D set, without SM-17",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-07",
+    "SM-08",
+    "SM-09",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-14",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "first proposal, misses the ASIL D target, replaced by CFG-D"
+  }
+ ],
+ "dfa": [
+  {
+   "id": "DFI-01",
+   "initiator": "Common clock",
+   "elements": "both copies of SM-07 and of SM-08, both channels of SM-11 and SM-13",
+   "coupling": "one clock feeds main and copy",
+   "measure": "copies run 2 cycles late on their own clock branch; clock monitors SM-14 (AOU-04)",
+   "residual": "low with SM-14, open without it"
+  },
+  {
+   "id": "DFI-02",
+   "initiator": "Common reset",
+   "elements": "both copies of SM-07 and of SM-08",
+   "coupling": "one reset input",
+   "measure": "own reset synchronizer for each copy; reset monitor SM-15 (AOU-05)",
+   "residual": "low with SM-15, open without it"
+  },
+  {
+   "id": "DFI-03",
+   "initiator": "Supply and temperature",
+   "elements": "IP and all its mechanisms",
+   "coupling": "one supply",
+   "measure": "SoC supply and temperature monitor (AOU-07)",
+   "residual": "depends on the SoC"
+  },
+  {
+   "id": "DFI-04",
+   "initiator": "Placement",
+   "elements": "main logic and its copy",
+   "coupling": "neighbouring cells, shared well",
+   "measure": "spacing between the copies, no merging by synthesis (keep constraint)",
+   "residual": "low when checked after layout"
+  },
+  {
+   "id": "DFI-05",
+   "initiator": "Shared comparator and alarm",
+   "elements": "SM-07 to SM-13, SM-17",
+   "coupling": "one alarm block",
+   "measure": "two-wire alarm, error injection at start-up, SM-16",
+   "residual": "latent faults counted in ALM and in the comparators"
+  },
+  {
+   "id": "DFI-06",
+   "initiator": "Shared inputs",
+   "elements": "both copies",
+   "coupling": "the delayed inputs come from one synchronizer",
+   "measure": "SM-11 for ASIL B and ASIL D",
+   "residual": "low with SM-11"
+  },
+  {
+   "id": "DFI-07",
+   "initiator": "Test logic",
+   "elements": "whole IP",
+   "coupling": "scan mode active in operation",
+   "measure": "scan mode locked by the SoC (AOU-07)",
+   "residual": "depends on the SoC"
+  },
+  {
+   "id": "DFI-08",
+   "initiator": "Systematic fault",
+   "elements": "both copies",
+   "coupling": "the same RTL error in both",
+   "measure": "verification with an independent model, formal proofs, code coverage",
+   "residual": "not covered by any mechanism"
+  }
+ ],
+ "fault_reaction": {
+  "collector": "Alarm block (new) in the IP; the present design has only o_int_sys, which shares the line with normal events",
+  "reaction": "The alarm block latches the alarm and forces the pins with gpio_safe_en to the safe level without software. SM-01 to SM-04 of the present design only raise a maskable interrupt. SM-14 to SM-16 report to the SoC directly.",
+  "output": "o_safety_alarm_p/n"
+ },
+ "recommendations": [
+  {
+   "id": "REC-01",
+   "priority": "must",
+   "finding": "Registers and control logic hold about 75 % of the gates and have no complete check; output data, counters, events and interrupts have none.",
+   "change": "Add SM-07 in one new module: second copy of u_csr, control logic and u_cap, with own reset synchronizer. Move the synchronizers of u_ctrl and u_cap out of the copied logic first.",
+   "mechanisms": [
+    "SM-07"
+   ],
+   "blocks": [
+    "CSR",
+    "CTRLL",
+    "CAP",
+    "RSTS"
+   ],
+   "alternative": "SM-06, parity on all registers: about 10 % area, but it misses two wrong bits and all logic.",
+   "verification": "Fault injection in each register and each control function; present regression with PARA_ASIL_TARGET = 0.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-02",
+   "priority": "must",
+   "finding": "Filter, debounce and wake-up have no check.",
+   "change": "Add SM-08: second copy in the AON clock behind the synchronizers.",
+   "mechanisms": [
+    "SM-08"
+   ],
+   "blocks": [
+    "AONL",
+    "RSTS"
+   ],
+   "alternative": "Software compares the filtered level with gpio_in: slow and no help while asleep.",
+   "verification": "Fault injection in each filter, debounce and wake flop.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-03",
+   "priority": "must",
+   "finding": "The loopback check compares with the output flop (m_gpio_pad.sv:323), so a wrong flop passes, and it stops when the enable flop is lost.",
+   "change": "Add SM-09: compare o_pad_out and o_pad_oe with the value from the copy.",
+   "mechanisms": [
+    "SM-09"
+   ],
+   "blocks": [
+    "PADL"
+   ],
+   "alternative": "Loopback against the register value: covers GPIO pins only, not alternate functions.",
+   "verification": "Force each mux output and selection bit.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-04",
+   "priority": "must",
+   "finding": "All present errors share o_int_sys with normal events and are masked after reset; there is no automatic reaction.",
+   "change": "Add SM-10: sticky alarm that cannot be masked, two-wire output, keyed error injection, automatic safe level.",
+   "mechanisms": [
+    "SM-10"
+   ],
+   "blocks": [
+    "ALM"
+   ],
+   "alternative": "Route each alarm to its own interrupt: still depends on software.",
+   "verification": "Inject each error and check status, both wires and the pins.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-05",
+   "priority": "must",
+   "finding": "One synchronizer for each input and crossing bit; one wrong bit gives a wrong level or a false event. Needed for ASIL D. Without it the ASIL B set (CFG-B0) stays below 90 % when only the hardware of the GPIO itself is counted.",
+   "change": "Add SM-11: second synchronizer, new level only when both agree.",
+   "mechanisms": [
+    "SM-11"
+   ],
+   "blocks": [
+    "AONS",
+    "CTRLS",
+    "CAP"
+   ],
+   "alternative": "Read safety inputs on two pins in software: uses pins and software time.",
+   "verification": "Fault injection in each synchronizer flop; metastability model.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-06",
+   "priority": "must",
+   "finding": "Bus response and parity logic have no check behind the parity check. Needed for ASIL D.",
+   "change": "Add SM-12: second copy with comparator.",
+   "mechanisms": [
+    "SM-12"
+   ],
+   "blocks": [
+    "TOPL"
+   ],
+   "alternative": "Read back each write in software: does not protect reads.",
+   "verification": "Fault injection on each response signal.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-07",
+   "priority": "must",
+   "finding": "The safe-state path is a single channel (m_gpio_pad.sv:154). Needed for ASIL D.",
+   "change": "Add SM-13: second request path, hold flag and override.",
+   "mechanisms": [
+    "SM-13"
+   ],
+   "blocks": [
+    "PADS1",
+    "PADL"
+   ],
+   "alternative": "The SoC cuts the supply of the outputs instead.",
+   "verification": "Force each term of one path; the pins must still reach the safe level.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-08",
+   "priority": "should",
+   "finding": "The configuration parity loads its reference again after an error, so an error is reported once, and it does not cover gpio_out or the lock copies.",
+   "change": "Keep the reference until software writes the register, and add gpio_out. SM-07 makes this unnecessary for ASIL B and D.",
+   "mechanisms": [
+    "SM-02",
+    "SM-04"
+   ],
+   "blocks": [
+    "PADL",
+    "CTRLL"
+   ],
+   "alternative": "Accept it and rely on SM-07.",
+   "verification": "Flip one stored bit, clear the status, and check that the error returns.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-09",
+   "priority": "should",
+   "finding": "The loopback check has no error injection, so a dead check is found only by the SoC self-test.",
+   "change": "Add an injection that inverts the compared pad level of one pin.",
+   "mechanisms": [
+    "SM-03"
+   ],
+   "blocks": [
+    "PADL"
+   ],
+   "alternative": "Test with an external short at production only.",
+   "verification": "Inject and check gpio_ochk_sts.",
+   "status": "proposed",
+   "injection_for": [
+    "SM-03"
+   ]
+  },
+  {
+   "id": "REC-10",
+   "priority": "should",
+   "finding": "The parity injection acts only on read data (m_gpio_top.sv:1041); the request checker cannot be tested by software.",
+   "change": "Add an injection that inverts one received check bit.",
+   "mechanisms": [
+    "SM-01"
+   ],
+   "blocks": [
+    "TOPL"
+   ],
+   "alternative": "The bus host sends a wrong check bit, if it can.",
+   "verification": "Inject and check PSLVERR and gpio_par_sts.",
+   "status": "proposed",
+   "injection_for": [
+    "SM-01"
+   ]
+  },
+  {
+   "id": "REC-11",
+   "priority": "could",
+   "finding": "SM-06 was examined as a low-cost solution.",
+   "change": "Do not build SM-06; SM-07 covers the same registers better.",
+   "mechanisms": [
+    "SM-06"
+   ],
+   "blocks": [
+    "REGPAR"
+   ],
+   "alternative": "SM-07",
+   "verification": "none",
+   "status": "rejected"
+  },
+  {
+   "id": "REC-12",
+   "priority": "must",
+   "finding": "The gate for alternate inputs has no check; a stuck gate gives a peripheral a wrong level (m_gpio_pad.sv, alternate input gate). It was half of the remaining permanent faults of the first ASIL D set (CFG-D0), which misses the 99 % target.",
+   "change": "Add SM-17: second input gate with a filtered compare.",
+   "mechanisms": [
+    "SM-17"
+   ],
+   "blocks": [
+    "PADL",
+    "PMON2"
+   ],
+   "alternative": "End-to-end protection of the peripheral data by the SoC (AOU-08).",
+   "verification": "Force each gated input.",
+   "status": "accepted"
+  }
+ ],
+ "fault_injection": [
+  {
+   "id": "FI-01",
+   "target": "registers, control, capture",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-07",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  },
+  {
+   "id": "FI-02",
+   "target": "filter, debounce, wake-up",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-08",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  },
+  {
+   "id": "FI-03",
+   "target": "pad mux and selection",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-09",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  },
+  {
+   "id": "FI-04",
+   "target": "synchronizers",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-11",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  },
+  {
+   "id": "FI-05",
+   "target": "bus response logic",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-12",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  },
+  {
+   "id": "FI-06",
+   "target": "safe-state path",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-13",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  },
+  {
+   "id": "FI-07",
+   "target": "alternate input gate",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-17",
+   "criterion": "measured coverage not below the FMEDA value, alarm within the FDTI"
+  }
+ ],
+ "open_issues": [
+  {
+   "id": "OI-01",
+   "text": "Foundry failure rates and a library synthesis are missing.",
+   "owner": "integrator",
+   "impact": "all FIT values and the area are estimates"
+  },
+  {
+   "id": "OI-02",
+   "text": "The shares of permanent faults inside u_ctrl, u_aon and u_pad are engineering estimates; the shares of transient faults are flop counts.",
+   "owner": "safety engineer",
+   "impact": "small for ASIL B and D, because one mechanism covers most of each block"
+  },
+  {
+   "id": "OI-03",
+   "text": "Coverage values come from the usual reading of ISO 26262-5 Annex D; no fault injection was run.",
+   "owner": "verification",
+   "impact": "coverage is not proven"
+  },
+  {
+   "id": "OI-04",
+   "text": "Specification section 12 says only that a configuration error is reported; it does not say that the reference reloads after an error, so an error is reported once.",
+   "owner": "designer",
+   "impact": "software may clear the error without repair"
+  },
+  {
+   "id": "OI-05",
+   "text": "SM-14 and SM-15 have no FMEDA row: the failure rate of clock and reset sources is outside the IP. They act on common causes (DFI-01, DFI-02).",
+   "owner": "integrator",
+   "impact": "no effect on the metrics, needed for the lockstep argument"
+  }
+ ],
+ "rtl_candidates": {
+  "SC-001": "library synchronizer cell; no alarm",
+  "SC-002": "register fields of SM-05; system interrupt collection only, see REC-04",
+  "SC-003": "interrupt test bits gpio_irq_inj and gpio_sinj: they set the status bit, not a detector",
+  "SC-004": "SM-01",
+  "SC-005": "SM-04",
+  "SC-006": "SM-05",
+  "SC-007": "SM-02",
+  "SC-008": "SM-02",
+  "SC-009": "SM-02",
+  "SC-010": "SM-05",
+  "SC-011": "interrupt test bits, wiring only",
+  "SC-012": "SM-01",
+  "SC-013": "SM-04",
+  "SC-014": "register fields of SM-05",
+  "SC-015": "register fields of the interrupt test bits",
+  "SC-016": "register fields of SM-01",
+  "SC-017": "register fields of SM-04"
+ },
+ "rtl_findings": {},
+ "sections": {
+  "summary_vi": "**Kết quả là ước tính, chưa phải bằng chứng sign-off.** RTL hiện tại không đạt ASIL B hay ASIL D: SPFM chỉ khoảng 16 % (lỗi vĩnh viễn) và 15 % (lỗi thoáng qua). **Báo cáo này xét ASIL B (CFG-B, `PARA_ASIL_TARGET` = 1): đạt**, 98,6 % lỗi vĩnh viễn và 99,5 % lỗi thoáng qua so với ngưỡng 90 %.\n\n**Hai cơ chế được duyệt thêm ngày 2026-12-27:** SM-11 cho ASIL B và SM-17 cho ASIL D. Bộ đầu tiên cho ASIL D (CFG-D0) chỉ đạt 98,9 %, dưới ngưỡng 99 %.\n\n**Nếu chỉ tính phần cứng của GPIO** (không tính mạch an toàn thêm vào), ASIL B vẫn đạt (97,1 % và 98,8 %), còn ASIL D không đạt (98,6 % và 98,9 %). ASIL D cũng không đạt nếu lockstep chỉ bắt được 97 % lỗi thay vì 99 %.\n\n**Việc bắt buộc của người tích hợp SoC:** giám sát clock (SM-14), giám sát reset (SM-15) và LBIST khi khởi động (SM-16) nằm ngoài IP. Nếu thiếu, kết quả đạt hay không đạt theo số liệu không đổi (CFG-BN, CFG-DN), nhưng một lỗi clock hoặc reset có thể làm sai cả hai bản lockstep.\n\n**Lockstep:** hai vùng, mỗi vùng chỉ một miền clock, không có synchronizer bên trong.\n\n**Rủi ro chính:**\n\n1. Tỉ lệ lỗi là số giả định, độ bao phủ lấy theo cách hiểu thông thường của tiêu chuẩn, chưa tiêm lỗi thật.\n2. Các cơ chế SM-06 đến SM-13, SM-17 và tham số `PARA_ASIL_TARGET` chưa có trong RTL.\n3. Diện tích tăng khoảng 116 % cho ASIL B và 120 % cho ASIL D.\n4. Cảnh báo của RTL hiện tại dùng chung `o_int_sys` với sự kiện thường và bị tắt sau reset (REC-04).",
+  "scope": "The analysed design is the complete RTL of `rtl_v2` at commit b279336 with all options on and 32 pins. The 16-pin build CFG-SAFE16 is compared in the FMEDA section. The GPIO is a Safety Element out of Context: goals, FTTI and safe states are assumed. No RTL was changed.\n\nThis is the first safety analysis of the IP, so there is no earlier model to compare with.",
+  "mechanisms": "SM-01 to SM-05 exist in the RTL. SM-06 to SM-13 are proposals; SM-06 was kept only as a low-cost comparison. SM-17 came out of the FMEDA and was approved for ASIL D on 2026-12-27, together with SM-11 for ASIL B.\n\n- **SM-01 and SM-05 cover no FMEDA row.** SM-01 protects the wires between the bus host and the IP, which are outside the analysed hardware. SM-05 is a reaction, not a detector.\n- **SM-14 and SM-15 cover no FMEDA row.** They watch clock and reset sources outside the IP and act on the common causes DFI-01 and DFI-02.\n- **Lockstep:** each copy holds logic of one clock only. All synchronizers stay outside, and all inputs and outputs of a copy are in its clock.\n- **With `PARA_ASIL_TARGET` = 0** none of the new hardware exists and the behavior is that of the present RTL.",
+  "fmeda": "### Two ways of counting\n\nThe method counts the hardware of the mechanisms in the total failure rate. This raises the percentage, because a fault in a second copy cannot violate a goal alone. The second column counts only the hardware of the GPIO itself. The gates use the first column. Bold values miss the limit of the level in the first cell.\n\n| Configuration | SPFM permanent / transient as counted | GPIO hardware only | With lockstep coverage 97 % |\n|---|---|---|---|\n| CFG-B0, limit 90 % | 95.8 % / 93.1 % | 91.4 % / **84.7 %** | 95.0 % / 92.4 % |\n| CFG-B, limit 90 % | 98.6 % / 99.5 % | 97.1 % / 98.8 % | 97.9 % / 98.8 % |\n| CFG-D0, limit 99 % | **98.9 %** / 99.5 % | **97.6 %** / **98.9 %** | **98.1 %** / **98.9 %** |\n| CFG-D, limit 99 % | 99.3 % / 99.5 % | **98.6 %** / **98.9 %** | **98.6 %** / **98.9 %** |\n\nValues are cut, not rounded. In the second column no design that rests on 99 % coverage can pass 99 % clearly; a higher coverage needs a fault injection campaign.\n\n### Each goal alone\n\nSPFM permanent / transient as counted by the method:\n\n| Configuration | SG-01 output | SG-02 safe state | SG-03 input | SG-04 events |\n|---|---|---|---|---|\n| CFG-1, as built | 48.0 % / 48.0 % | 42.4 % / 41.1 % | 0.5 % / 0.6 % | 0.7 % / 0.8 % |\n| CFG-B | 99.3 % / 99.7 % | 99.3 % / 99.8 % | 98.7 % / 99.6 % | 99.4 % / 99.7 % |\n| CFG-D | 99.6 % / 99.7 % | 99.7 % / 99.8 % | 99.5 % / 99.6 % | 99.7 % / 99.7 % |\n\nThe present RTL has almost no protection for input data and events.\n\n### The 16-pin build CFG-SAFE16\n\nMeasured size: 42,443 gates and 3,092 flops. The shares inside the blocks are those of the 32-pin build.\n\n| Configuration | SPFM permanent / transient | Added area |\n|---|---|---|\n| CFG-1 | 14.9 % / 13.7 % | 0 % |\n| CFG-B0 | 95.2 % / 92.0 % | 104 % |\n| CFG-B | 98.6 % / 99.4 % | 113 % |\n| CFG-D0 | 99.02 % / 99.5 % | 115 % |\n| CFG-D | 99.4 % / 99.5 % | 116 % |\n\nCFG-D0 passes here with a margin of 0.02 points, which is no real margin.\n\n### Inputs\n\n- **Sizes:** generic-gate synthesis in two-input NAND equivalents, no library. The new hardware is an estimate.\n- **Shares:** transient shares are flop counts from the RTL; permanent shares inside u_ctrl, u_aon and u_pad are estimates (OI-02).\n- **Safe faults:** none were claimed, although many register bits belong to unused pins or functions. This is on the safe side.",
+  "configs": "CFG-B and CFG-D are the approved sets. CFG-B0 and CFG-D0 are the first proposals, kept to show what SM-11 and SM-17 bring. The added area of the approved sets is about 116 % and 120 %.\n\nThe `suggest` command reaches ASIL B with SM-07 and SM-11 alone. This analysis keeps SM-08 and SM-09 for ASIL B as well, because otherwise the wake-up path and the final pad outputs would have no check. It also keeps SM-10, because without it no alarm reaches the SoC reliably; the metrics do not show this.",
+  "recommendations": "Priority `must` marks what the ASIL B or ASIL D target, or the alarm concept, needs. Status `accepted` means that the mechanism was approved for this analysis on 2026-12-27; the RTL change itself needs its own approval.",
+  "verification": "No fault injection was run. The plan below gives the campaigns that have to confirm the coverage values."
+ }
+}

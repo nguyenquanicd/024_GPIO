@@ -6,7 +6,8 @@ module gpio_param_chk #(
   parameter [31:0] PIN_NUM = 8, CNT_EN = 1, DBNC_EN = 1, WAKE_EN = 1, EVT_EN = 1, PM_NUM = 2,
   parameter [31:0] CAP_EN = 1, CAP_W = 8, CAP_DEPTH = 4, CAP_LSB = 0, DOUT_EN = 1, PDMA_NUM = 2,
   parameter [31:0] LOCK_EN = 1, ALT_NUM = 2, SAFE_EN = 1, OCHK_EN = 1, APB_PAR_EN = 1,
-  parameter [31:0] CFG_CHK_EN = 1, SYNC_STAGES = 2
+  parameter [31:0] CFG_CHK_EN = 1, SYNC_STAGES = 2,
+  parameter [31:0] ASIL_TARGET = 0
 ) ();
   generate
     if (PIN_NUM < 1 || PIN_NUM > 32)  $fatal(1, "GPIO-PARAM PIN_NUM");
@@ -31,5 +32,6 @@ module gpio_param_chk #(
     if (APB_PAR_EN > 1)               $fatal(1, "GPIO-PARAM APB_PAR_EN");
     if (CFG_CHK_EN > 1)               $fatal(1, "GPIO-PARAM CFG_CHK_EN");
     if (SYNC_STAGES != 2 && SYNC_STAGES != 3) $fatal(1, "GPIO-PARAM SYNC_STAGES");
+    if (ASIL_TARGET > 2)              $fatal(1, "GPIO-PARAM ASIL_TARGET");
   endgenerate
 endmodule

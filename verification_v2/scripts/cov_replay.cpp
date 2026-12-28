@@ -36,20 +36,20 @@ static void drive(const Port* p, const std::string& v) {
 // Flops loaded by tb/tb_deposit.svh, by dep_id: scope and variable of the model (cov_public.vlt)
 struct Dep { const char* scope; const char* var; int width; };   // width 0: 32 bits per pin, -n: n bits per pin
 static const std::unordered_map<int, Dep> dep_tab = {
-  {1, {"u_csr", "reg_gpio_ecnt_cnt", 0}},        {2, {"u_csr", "reg_gpio_od_od", 32}},
-  {3, {"u_csr", "reg_gpio_alt_sel0_p0", 2}},     {4, {"u_csr", "reg_gpio_alt_sel1_p16", 2}},
-  {5, {"u_csr", "reg_gpio_safe_en_en", 32}},     {6, {"u_csr", "reg_gpio_safe_oe_oe", 32}},
-  {7, {"u_csr", "reg_gpio_safe_val_val", 32}},   {8, {"u_csr", "reg_gpio_safe_ctrl_latch", 1}},
-  {9, {"u_csr", "reg_gpio_oe_oe", 32}},
-  {10, {"gen_cap.u_cap.u_hs_cap", "reg_fsm_hs_current_state", 2}},
-  {11, {"u_ctrl.gen_dout.u_hs_dma", "reg_fsm_hs_current_state", 2}},
-  {12, {"u_ctrl.gen_pdma[0].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
-  {13, {"u_ctrl.gen_pdma[1].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
+  {1, {"u_core.u_csr", "reg_gpio_ecnt_cnt", 0}},        {2, {"u_core.u_csr", "reg_gpio_od_od", 32}},
+  {3, {"u_core.u_csr", "reg_gpio_alt_sel0_p0", 2}},     {4, {"u_core.u_csr", "reg_gpio_alt_sel1_p16", 2}},
+  {5, {"u_core.u_csr", "reg_gpio_safe_en_en", 32}},     {6, {"u_core.u_csr", "reg_gpio_safe_oe_oe", 32}},
+  {7, {"u_core.u_csr", "reg_gpio_safe_val_val", 32}},   {8, {"u_core.u_csr", "reg_gpio_safe_ctrl_latch", 1}},
+  {9, {"u_core.u_csr", "reg_gpio_oe_oe", 32}},
+  {10, {"u_core.gen_cap.u_cap.u_hs_cap", "reg_fsm_hs_current_state", 2}},
+  {11, {"u_core.u_ctrl.gen_dout.u_hs_dma", "reg_fsm_hs_current_state", 2}},
+  {12, {"u_core.u_ctrl.gen_pdma[0].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
+  {13, {"u_core.u_ctrl.gen_pdma[1].gen_ch.u_hs_dma", "reg_fsm_hs_current_state", 2}},
   {14, {"u_pad.gen_cchk", "reg_par", 8}},
-  {15, {"u_ctrl.gen_lock", "reg_lock_oe", -1}},      {16, {"u_ctrl.gen_lock", "reg_lock_od", -1}},
-  {17, {"u_ctrl.gen_lock", "reg_lock_alt", -2}},     {18, {"u_ctrl.gen_lock", "reg_lock_safe_en", -1}},
-  {19, {"u_ctrl.gen_lock", "reg_lock_safe_oe", -1}}, {20, {"u_ctrl.gen_lock", "reg_lock_safe_val", -1}},
-  {21, {"u_ctrl.gen_lock", "reg_lock_pin", -1}}};
+  {15, {"u_core.u_ctrl.gen_lock", "reg_lock_oe", -1}},      {16, {"u_core.u_ctrl.gen_lock", "reg_lock_od", -1}},
+  {17, {"u_core.u_ctrl.gen_lock", "reg_lock_alt", -2}},     {18, {"u_core.u_ctrl.gen_lock", "reg_lock_safe_en", -1}},
+  {19, {"u_core.u_ctrl.gen_lock", "reg_lock_safe_oe", -1}}, {20, {"u_core.u_ctrl.gen_lock", "reg_lock_safe_val", -1}},
+  {21, {"u_core.u_ctrl.gen_lock", "reg_lock_pin", -1}}};
 
 static bool deposit(VerilatedContext& ctx, int id, const std::string& v, int pins) {
   Dep e;
@@ -58,7 +58,7 @@ static bool deposit(VerilatedContext& ctx, int id, const std::string& v, int pin
   if (d != dep_tab.end()) e = d->second;
   else if (id >= 32 && id < 64) {
     alt = "reg_gpio_alt_sel" + std::to_string((id - 32) / 16) + "_p" + std::to_string(id - 32);
-    e = {"u_csr", alt.c_str(), 2};
+    e = {"u_core.u_csr", alt.c_str(), 2};
   }
   else { std::cerr << "unknown deposit " << id << "\n"; return false; }
   const VerilatedScope* sc = ctx.scopeFind((std::string("TOP.m_gpio_top.") + e.scope).c_str());

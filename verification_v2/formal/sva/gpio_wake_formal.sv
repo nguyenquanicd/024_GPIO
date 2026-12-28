@@ -4,7 +4,8 @@
 // included.  The synchronizer cells are replaced by fv_sync_cells.sv, where a bit that changed
 // since the last clock edge may arrive one cycle late (metastability).  Both resets may fall and
 // rise at any time and independently (7.2); P_S is PARA_SYNC_STAGES.
-module gpio_wake_formal #(parameter logic [31:0] P_S = 32'd2) (
+// P_DU = 1 builds the doubled synchronizers of a safety level.
+module gpio_wake_formal #(parameter logic [31:0] P_S = 32'd2, parameter logic [31:0] P_DU = 32'd0) (
   input  logic        i_clk_apb,
   input  logic        i_rst_apb_pin,
   input  logic        i_clk_aon,
@@ -38,15 +39,13 @@ module gpio_wake_formal #(parameter logic [31:0] P_S = 32'd2) (
 
   fv_reset_start u_start0 (.i_rst_n(i_rst_apb_pin));
   fv_reset_start u_start1 (.i_rst_n(i_rst_aon_pin));
-  m_vlsit_rst_sync_scan #(.PARA_RST_SYNC_TYPE(P_S)) u_rst_hs (
-    .i_clk_dst(i_clk_aon), .i_rst_n_src(i_rst_apb_pin & i_rst_aon_pin), .i_scan_mode(1'b0), .o_rst_n_dst(w_rst_hs));
   m_gpio_rst_lvl #(.PARA_SYNC_STAGES(P_S)) u_rst_lvl (
-    .i_clk_aon(i_clk_aon), .i_rst_n_aon(i_rst_n_aon), .i_rst_n_pin(i_rst_aon_pin), .i_dft_scan_mode(1'b0), .o_rst_n_lvl(w_rst_lvl));
-  m_gpio_ctrl #(.PARA_PIN_NUM(32'd2), .PARA_WAKE_EN(32'd1), .PARA_SYNC_STAGES(P_S)) u_ctrl (
+    .i_clk_aon(i_clk_aon), .i_rst_n_aon(i_rst_n_aon), .i_rst_n_pin(i_rst_aon_pin), .i_rst_n_pin_apb(i_rst_apb_pin), .i_dft_scan_mode(1'b0), .o_rst_n_lvl(w_rst_lvl), .o_rst_n_hs(w_rst_hs));
+  fv_apb_side #(.PARA_PIN_NUM(32'd2), .PARA_WAKE_EN(32'd1), .P_DU(P_DU), .PARA_SYNC_STAGES(P_S)) u_apb (
     .i_clk_apb(i_clk_apb), .i_rst_n_apb(i_rst_n_apb), .i_reg_wr_en(i_reg_wr_en), .i_reg_wr_addr(i_reg_wr_addr),
     .i_gpio_wake_clr_clr(i_gpio_wake_clr_clr), .i_wake_sts(o_wake_sts), .i_clr_ack_tgl(w_ack), .i_clr_rdy(w_rdy),
     .o_clr_req_tgl(w_req), .o_clr_mask(w_mask), .o_gpio_wake_sts_pin(o_gpio_wake_sts_pin));
-  m_gpio_aon #(.PARA_PIN_NUM(32'd2), .PARA_DBNC_EN(32'd0), .PARA_WAKE_EN(32'd1), .PARA_SYNC_STAGES(P_S)) u_aon (
+  fv_aon_side #(.PARA_PIN_NUM(32'd2), .PARA_DBNC_EN(32'd0), .P_DU(P_DU), .PARA_SYNC_STAGES(P_S)) u_aon (
     .i_clk_aon(i_clk_aon), .i_rst_n_aon(i_rst_n_aon), .i_rst_n_lvl(w_rst_lvl), .i_pad_in(i_pad_in),
     .i_wake_en(i_wake_en), .i_wake_fall(i_wake_fall), .i_wake_both(i_wake_both),
     .i_clr_req_tgl(w_req), .i_clr_mask(w_mask), .o_clr_ack_tgl(w_ack), .i_rst_n_hs(w_rst_hs), .o_clr_rdy(w_rdy), .o_lvl_aon(w_lvl), .o_vld_aon(w_vld),

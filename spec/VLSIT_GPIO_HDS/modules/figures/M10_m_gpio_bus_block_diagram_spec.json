@@ -1,0 +1,181 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "M10_bus_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 110,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "BUS",
+      "(m_gpio_bus)"
+    ],
+    "block_label": [
+      "BUS",
+      "(m_gpio_bus)"
+    ],
+    "block_row": [
+      "m_gpio_bus",
+      "Module drawn in this figure.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_gpio_bus frame",
+    "Module drawn in this figure.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "APBQ",
+    "SEL",
+    "STS",
+    "CRSP",
+    "APBR"
+  ],
+  "blocks": [
+    {
+      "key": "REQ",
+      "label": [
+        "Request check",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 0,
+      "row_name": "Request check (function)",
+      "function": "Checks the request parity and blocks a wrong access.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "RSP",
+      "label": [
+        "Response",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Response (function)",
+      "function": "Selects the response and generates its parity.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "BLK",
+      "src": "REQ",
+      "src_side": "R",
+      "dst": "RSP",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "APBQ",
+      "block": "REQ",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "APBQ",
+        "APB request"
+      ]
+    },
+    {
+      "id": "SEL",
+      "block": "REQ",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "SEL",
+        "Checked select"
+      ]
+    },
+    {
+      "id": "STS",
+      "block": "REQ",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "STS",
+        "Error status"
+      ]
+    },
+    {
+      "id": "CRSP",
+      "block": "RSP",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CRSP",
+        "Register block response"
+      ]
+    },
+    {
+      "id": "APBR",
+      "block": "RSP",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "APBR",
+        "APB response"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "BLK",
+      "name": "Block flag",
+      "category": "custom",
+      "active": "Request check -> Response",
+      "signals": "reg_block"
+    },
+    {
+      "id": "APBQ",
+      "name": "APB request",
+      "category": "custom",
+      "active": "requester -> Request check",
+      "signals": "i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot, i_apb_paddrchk, i_apb_pctrlchk, i_apb_pselchk, i_apb_penablechk, i_apb_pwdatachk, i_apb_pstrbchk"
+    },
+    {
+      "id": "SEL",
+      "name": "Checked select",
+      "category": "custom",
+      "active": "Request check -> u_csr",
+      "signals": "o_csr_psel"
+    },
+    {
+      "id": "STS",
+      "name": "Error status",
+      "category": "custom",
+      "active": "Request check -> u_core",
+      "signals": "o_par_err_evt, o_par_sts_addr, o_par_sts_src"
+    },
+    {
+      "id": "CRSP",
+      "name": "Register block response",
+      "category": "custom",
+      "active": "u_csr -> Response",
+      "signals": "i_csr_pready, i_csr_pslverr, i_csr_prdata"
+    },
+    {
+      "id": "APBR",
+      "name": "APB response",
+      "category": "custom",
+      "active": "Response -> requester",
+      "signals": "o_apb_pready, o_apb_prdata, o_apb_pslverr, o_apb_preadychk, o_apb_prdatachk, o_apb_pslverrchk"
+    }
+  ],
+  "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

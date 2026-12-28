@@ -137,7 +137,7 @@ task automatic t_pin_sweep_out;
       wr(A_GPIO_SRAW, 32'h400);
     end
     apb_xfer(1'b0, A_GPIO_VERSION, 32'h0, 4'h0, 3'b100, 10'h0, v, e);
-    ck("C8", e === 1'b0 && v === 32'h0002_0000, $sformatf("read with PPROT[2] = 1: err %b data 0x%08h", e, v));
+    ck("C8", e === 1'b0 && v === 32'h0002_0001, $sformatf("read with PPROT[2] = 1: err %b data 0x%08h", e, v));
     // ---- lock: key bits, then every protected field (last: only reset releases the lock) ----
     if (P_LOCK_EN != 0) begin
       for (k = 0; k < 32; k = k + 1) begin

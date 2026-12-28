@@ -47,6 +47,22 @@ task automatic us_load(input integer r, input integer b, input [31:0] d);
   end
 endtask
 
+// The model follows an upset of a safe setting: at a safety level the alarm of the parity check forces
+// the safe level, and SVA-005 then compares the pads with the settings after the upset. It runs in
+// parallel with the deposit and changes the model at the event of the deposit, before the next edge.
+task automatic us_model(input integer r, input [31:0] d);
+  begin
+    @(dep_ev);
+    case (r)
+      4: sh_safe_en  = d;
+      5: sh_safe_oe  = d;
+      6: sh_safe_val = d;
+      default: ;
+    endcase
+    chg_cyc = cyc;
+  end
+endtask
+
 task automatic t_upset_sweep;
   integer r, b, ps;
   reg [31:0] v;
@@ -72,7 +88,7 @@ task automatic t_upset_sweep;
           for (b = 0; b < 32; b = b + 1) if (us_mask(r, 1'b0) & (32'h1 << b)) begin
             if (!fault_is("F23_flip_lost") || ps != 1 || r != 4 || b != 5) begin
               us_val[r] = us_val[r] ^ (32'h1 << b);
-              us_load(r, b, us_val[r]);
+              fork us_load(r, b, us_val[r]); us_model(r, us_val[r]); join
             end
             cyc_n(3);
             rd(A_GPIO_SRAW, v);
@@ -103,7 +119,8 @@ task automatic t_upset_sweep;
       cyc_n(6); wr(A_GPIO_SRAW, 32'hFFF);
       for (r = 0; r < 7; r = r + 1)
         for (b = 0; b < 32; b = b + 1) if (us_mask(r, 1'b1) & (32'h1 << b)) begin
-          us_load(r, b, us_val[r] ^ (32'h1 << b)); cyc_n(3);
+          fork us_load(r, b, us_val[r] ^ (32'h1 << b)); us_model(32'd0, 32'h0); join
+          cyc_n(3);
           rd(us_addr(r), v);
           ck("C4", v === us_val[r], $sformatf("locked register 0x%04h, flip of bit %0d: reads 0x%08h, expected 0x%08h", us_addr(r), b, v, us_val[r]));
           rd(A_GPIO_SRAW, v);
@@ -115,12 +132,12 @@ task automatic t_upset_sweep;
         for (b = 0; b < 32; b = b + 1) if (us_mask(r, 1'b1) & (32'h1 << b)) begin
           us_val[r] = us_val[r] ^ (32'h1 << b);
           alt = {us_val[3], us_val[2]};
-          case (r)
+          fork us_model(r, us_val[r]); case (r)
             0:       dep(8'd15, us_val[0]);
             1:       dep(8'd16, us_val[1]);
             2, 3:    dep(8'd17, alt);
             default: dep(8'd14 + r, us_val[r]);
-          endcase
+          endcase join
           cyc_n(3);
           rd(A_GPIO_SRAW, v);
           ck("C6", v[4] === 1'b1, $sformatf("lock copy of 0x%04h, flip of bit %0d: gpio_sraw 0x%08h, lck_viol expected", us_addr(r), b, v));

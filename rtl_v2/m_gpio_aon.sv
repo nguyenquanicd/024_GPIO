@@ -3,15 +3,15 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-23
- * Description  : GPIO 2.0 always-on input path (spec M01): pad synchronizer, two-sample glitch
+ * Date         : 2026-12-28
+ * Description  : GPIO 2.0 always-on input path (spec M01): two-sample glitch
  *                filter with a valid flag, optional debounce (pins of PARA_DBNC_PINS) and
  *                optional wake-up detector with sticky status and a toggle-handshake clear.
- *                Runs on CLK-AON; the settings from CLK-APB are quasi-static (CDC-005) and the
- *                clear mask has one synchronizer per bit and is used one cycle after the
- *                synchronized request toggle changes (CDC-004). The level path (pad and debounce
- *                setting synchronizers, filter, debounce) has its own reset i_rst_n_lvl, which
- *                falls at least one AON cycle after i_rst_n_aon, so the valid flag always falls
+ *                Runs on CLK-AON. All inputs come from the synchronizer banks of the top: the
+ *                settings are quasi-static (CDC-005) and the clear mask is used one cycle after
+ *                the synchronized request toggle changes (CDC-004). The level path (filter,
+ *                debounce and its bank) has its own reset i_rst_n_lvl, which falls at least one
+ *                AON cycle after i_rst_n_aon, so the valid flag always falls
  *                before the levels and rises after them (DEC-031).
  */
 `timescale 1ns/1ps
@@ -33,15 +33,19 @@ module m_gpio_aon #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_WAKE_EN = 1,
+  // Parameter Description: doubled synchronizer results and the agreement logic present (SM-11).
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_DUAL_EN = 0,
   // Parameter Description: flops per synchronizer (FEAT-024).
   // Parameter values: 2 or 3; default is 2.
   // Parameter unit: count
   parameter logic [31:0] PARA_SYNC_STAGES = 2,
-  localparam logic [31:0] LPARA_SYNC_TYPE = (PARA_SYNC_STAGES == 32'd3) ? 32'd3 : 32'd2,
   localparam logic [31:0] LPARA_PRESC_W = 20,
   localparam logic [31:0] LPARA_LEN_W = 4,
   localparam logic [31:0] LPARA_DB_W = PARA_PIN_NUM + LPARA_PRESC_W + LPARA_LEN_W,
-  localparam logic [31:0] LPARA_CFG_W = LPARA_DB_W + 3 * PARA_PIN_NUM + 1,
+  localparam logic [31:0] LPARA_LVL_W = LPARA_DB_W + PARA_PIN_NUM,
+  localparam logic [31:0] LPARA_CFG_W = 4 * PARA_PIN_NUM + 1,
   localparam logic [31:0] LPARA_PIN_MASK = (PARA_PIN_NUM >= 32'd32) ? 32'hFFFF_FFFF
                                          : ((32'd1 << PARA_PIN_NUM) - 32'd1),
   localparam logic [31:0] LPARA_DBNC_PINS = PARA_DBNC_PINS & LPARA_PIN_MASK,
@@ -54,20 +58,17 @@ module m_gpio_aon #(
   // Level path reset: i_rst_n_aon delayed in CLK-AON, both edges synchronous to i_clk_aon
   input  wire                     i_rst_n_lvl,
 
-  // Pad inputs
-  input  wire  [PARA_PIN_NUM-1:0] i_pad_in,
+  // Synchronized level bundle {debounce length, prescale, debounce enable, pad level}
+  // with the result of the second synchronizers
+  input  wire  [LPARA_LVL_W-1:0]  i_lvl_sync,
+  input  wire  [LPARA_LVL_W-1:0]  i_lvl_sync_r,
 
-  // Debounce and wake settings (CLK-APB, quasi-static)
-  input  wire  [PARA_PIN_NUM-1:0] i_dbnc_en,
-  input  wire  [19:0]             i_dbnc_presc,
-  input  wire  [3:0]              i_dbnc_len,
-  input  wire  [PARA_PIN_NUM-1:0] i_wake_en,
-  input  wire  [PARA_PIN_NUM-1:0] i_wake_fall,
-  input  wire  [PARA_PIN_NUM-1:0] i_wake_both,
+  // Synchronized wake bundle {clear mask, clear request, both, fall, enable}
+  // with the result of the second synchronizers
+  input  wire  [LPARA_CFG_W-1:0]  i_cfg_sync,
+  input  wire  [LPARA_CFG_W-1:0]  i_cfg_sync_r,
 
   // Wake status clear handshake
-  input  wire                     i_clr_req_tgl,
-  input  wire  [PARA_PIN_NUM-1:0] i_clr_mask,
   output logic                    o_clr_ack_tgl,
 
   // Handshake reset: asserted by a reset of either domain, released in CLK-AON
@@ -82,9 +83,9 @@ module m_gpio_aon #(
 );
 
   // Internal signal declarations
+  logic [LPARA_LVL_W-1:0]  w_lvl_bus;
+  logic [LPARA_CFG_W-1:0]  w_cfg_bus;
   logic [PARA_PIN_NUM-1:0] w_pad_sync;
-  logic [LPARA_CFG_W-1:0]  w_cfg_async;
-  logic [LPARA_CFG_W-1:0]  w_cfg_sync;
   logic [PARA_PIN_NUM-1:0] w_dbnc_en_s;
   logic [19:0]             w_presc_s;
   logic [3:0]              w_len_s;
@@ -92,6 +93,7 @@ module m_gpio_aon #(
   logic [PARA_PIN_NUM-1:0] w_wake_fall_s;
   logic [PARA_PIN_NUM-1:0] w_wake_both_s;
   logic                    w_clr_req_s;
+  logic [PARA_PIN_NUM-1:0] w_mask_s;
   logic [PARA_PIN_NUM-1:0] reg_pad_d;
   logic [PARA_PIN_NUM-1:0] w_lvl_flt_nxt;
   logic [PARA_PIN_NUM-1:0] reg_lvl_flt;
@@ -101,18 +103,48 @@ module m_gpio_aon #(
   logic                    reg_vld;
   logic [PARA_PIN_NUM-1:0] w_lvl_out;
 
-  // Setting bundle: all CLK-APB settings and the clear request toggle cross with one
-  // synchronizer per bit; they are quasi-static or a single toggle (CDC-004, CDC-005).
-  assign w_cfg_async   = {i_clr_req_tgl, i_wake_both, i_wake_fall, i_wake_en, i_dbnc_len,
-                          i_dbnc_presc, i_dbnc_en};
-  // Field split of the synchronized setting bundle, in the packing order above.
-  assign w_dbnc_en_s   = w_cfg_sync[PARA_PIN_NUM-1:0];
-  assign w_presc_s     = w_cfg_sync[PARA_PIN_NUM +: LPARA_PRESC_W];
-  assign w_len_s       = w_cfg_sync[PARA_PIN_NUM + LPARA_PRESC_W +: LPARA_LEN_W];
-  assign w_wake_en_s   = w_cfg_sync[PARA_PIN_NUM + LPARA_PRESC_W + LPARA_LEN_W +: PARA_PIN_NUM];
-  assign w_wake_fall_s = w_cfg_sync[2 * PARA_PIN_NUM + LPARA_PRESC_W + LPARA_LEN_W +: PARA_PIN_NUM];
-  assign w_wake_both_s = w_cfg_sync[3 * PARA_PIN_NUM + LPARA_PRESC_W + LPARA_LEN_W +: PARA_PIN_NUM];
-  assign w_clr_req_s   = w_cfg_sync[LPARA_CFG_W-1];
+  // Agreement of the doubled synchronizers (SM-11): a bit changes only when both results agree,
+  // otherwise it keeps its old value. The later of the two decides, so the latency is never
+  // longer than the worst case of one synchronizer.
+  if (PARA_DUAL_EN == 32'd1) begin : gen_agree
+    logic [LPARA_LVL_W-1:0] reg_lvl_old;
+    logic [LPARA_CFG_W-1:0] reg_cfg_old;
+
+    // Majority of the two results and the old value.
+    assign w_lvl_bus = (i_lvl_sync & i_lvl_sync_r) | ((i_lvl_sync | i_lvl_sync_r) & reg_lvl_old);
+    assign w_cfg_bus = (i_cfg_sync & i_cfg_sync_r) | ((i_cfg_sync | i_cfg_sync_r) & reg_cfg_old);
+
+    // Old values, each in the reset of its bundle.
+    always_ff @(posedge i_clk_aon, negedge i_rst_n_lvl) begin : p_ff_lvl_old
+      if (!i_rst_n_lvl)
+        reg_lvl_old <= '0;
+      else
+        reg_lvl_old <= w_lvl_bus;
+    end
+    // Old values of the wake-up settings.
+    always_ff @(posedge i_clk_aon, negedge i_rst_n_aon) begin : p_ff_cfg_old
+      if (!i_rst_n_aon)
+        reg_cfg_old <= '0;
+      else
+        reg_cfg_old <= w_cfg_bus;
+    end
+  end
+  else begin : gen_no_agree
+    // One synchronizer per bit.
+    assign w_lvl_bus = i_lvl_sync;
+    assign w_cfg_bus = i_cfg_sync;
+  end
+
+  // Field split of the synchronized bundles, in the packing order of the ports.
+  assign w_pad_sync    = w_lvl_bus[PARA_PIN_NUM-1:0];
+  assign w_dbnc_en_s   = w_lvl_bus[PARA_PIN_NUM +: PARA_PIN_NUM];
+  assign w_presc_s     = w_lvl_bus[2 * PARA_PIN_NUM +: LPARA_PRESC_W];
+  assign w_len_s       = w_lvl_bus[2 * PARA_PIN_NUM + LPARA_PRESC_W +: LPARA_LEN_W];
+  assign w_wake_en_s   = w_cfg_bus[PARA_PIN_NUM-1:0];
+  assign w_wake_fall_s = w_cfg_bus[PARA_PIN_NUM +: PARA_PIN_NUM];
+  assign w_wake_both_s = w_cfg_bus[2 * PARA_PIN_NUM +: PARA_PIN_NUM];
+  assign w_clr_req_s   = w_cfg_bus[3 * PARA_PIN_NUM];
+  assign w_mask_s      = w_cfg_bus[3 * PARA_PIN_NUM + 1 +: PARA_PIN_NUM];
 
   // Outputs: the selected filtered or debounced level and the valid flag.
   assign o_lvl_aon = w_lvl_out;
@@ -166,46 +198,6 @@ module m_gpio_aon #(
       reg_init_d <= reg_lvl_init;
       reg_vld    <= reg_init_d & reg_lvl_init;
     end
-  end
-
-  // Pad synchronizers u_sync_pad: one library synchronizer cell per pin (CDC-002).
-  for (genvar gen_idx = 0; gen_idx < PARA_PIN_NUM; gen_idx++) begin : gen_sync_pad
-    m_vlsit_afifo_cell_sync #(
-      .PARA_AFIFO_CELL_RST_VAL (32'd0),
-      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-    ) u_sync_pad (
-      .i_clk_dst   (i_clk_aon),
-      .i_rst_n_dst (i_rst_n_lvl),
-      .i_d         (i_pad_in[gen_idx]),
-      .o_q         (w_pad_sync[gen_idx])
-    );
-  end
-
-  // Setting synchronizers u_sync_cfg: one library synchronizer cell per setting bit. The debounce
-  // settings (the low LPARA_DB_W bits) belong to the level path and use its reset; the wake
-  // settings and the clear request toggle use the reset of the wake detector.
-  for (genvar gen_idx = 0; gen_idx < LPARA_DB_W; gen_idx++) begin : gen_sync_db
-    m_vlsit_afifo_cell_sync #(
-      .PARA_AFIFO_CELL_RST_VAL (32'd0),
-      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-    ) u_sync_cfg (
-      .i_clk_dst   (i_clk_aon),
-      .i_rst_n_dst (i_rst_n_lvl),
-      .i_d         (w_cfg_async[gen_idx]),
-      .o_q         (w_cfg_sync[gen_idx])
-    );
-  end
-
-  for (genvar gen_idx = LPARA_DB_W; gen_idx < LPARA_CFG_W; gen_idx++) begin : gen_sync_cfg
-    m_vlsit_afifo_cell_sync #(
-      .PARA_AFIFO_CELL_RST_VAL (32'd0),
-      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-    ) u_sync_cfg (
-      .i_clk_dst   (i_clk_aon),
-      .i_rst_n_dst (i_rst_n_aon),
-      .i_d         (w_cfg_async[gen_idx]),
-      .o_q         (w_cfg_sync[gen_idx])
-    );
   end
 
   // Debounce: a shared down-counting tick prescaler (tick every presc + 1 AON cycles) and, per
@@ -312,25 +304,11 @@ module m_gpio_aon #(
     logic                    reg_req_d2;
     logic                    reg_ack_tgl;
     logic [3:0]              reg_rdy_dly;
-    logic [PARA_PIN_NUM-1:0] w_mask_s;
     logic                    w_clr;
     logic [PARA_PIN_NUM-1:0] w_rise;
     logic [PARA_PIN_NUM-1:0] w_fall;
     logic [PARA_PIN_NUM-1:0] w_set;
     logic [PARA_PIN_NUM-1:0] w_sts_nxt;
-
-    // Mask synchronizers u_sync_mask: one library synchronizer cell per pin (CDC-004).
-    for (genvar gen_idx = 0; gen_idx < PARA_PIN_NUM; gen_idx++) begin : gen_sync_mask
-      m_vlsit_afifo_cell_sync #(
-        .PARA_AFIFO_CELL_RST_VAL (32'd0),
-        .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
-      ) u_sync_mask (
-        .i_clk_dst   (i_clk_aon),
-        .i_rst_n_dst (i_rst_n_aon),
-        .i_d         (i_clr_mask[gen_idx]),
-        .o_q         (w_mask_s[gen_idx])
-      );
-    end
 
     // Clear pulse one cycle after a toggle change, edges of the output level and the wake set.
     assign w_clr     = reg_req_d ^ reg_req_d2;

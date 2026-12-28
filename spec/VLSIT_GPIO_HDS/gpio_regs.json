@@ -5,7 +5,7 @@
  "event_sideband": 1,
  "ip_version": {
   "major": 2,
-  "minor": 0
+  "minor": 1
  },
  "registers": [
   {
@@ -24,8 +24,8 @@
      "name": "ver_minor",
      "bits": "[15:0]",
      "type": "ro",
-     "reset": "0x0000",
-     "description": "Minor version number of the IP. It changes for backward-compatible additions within one major version.\n\nUsage: Read after reset together with ver_major; software never writes this field.\n\nValues:\n0x0 minor version 0 (reset value).\n\nUnit: none.\n\nLimits: 16-bit unsigned value."
+     "reset": "0x0001",
+     "description": "Minor version number of the IP. It changes for backward-compatible additions within one major version.\n\nUsage: Read after reset together with ver_major; software never writes this field.\n\nValues:\n0x1 minor version 1, adds the safety registers 0x190 to 0x1A0 and gpio_hwcfg.asil_lvl (reset value).\n\nUnit: none.\n\nLimits: 16-bit unsigned value."
     }
    ]
   },
@@ -161,8 +161,15 @@
      "description": "Synchronizer depth, derived from PARA_SYNC_STAGES. With 1 every synchronizer has three flops and the readback, event and wake-status latencies grow by one cycle.\n\nUsage: Read at initialization to compute the input latencies of section 10.2.\n\nValues:\n0x0 two-flop synchronizers (default configuration);\n0x1 three-flop synchronizers.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "asil_lvl",
+     "bits": "[29:28]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Safety level of the configuration, equal to PARA_ASIL_TARGET. With 0 the registers gpio_sfty_* have no effect.\n\nUsage: Read at initialization before the safety registers are used.\n\nValues:\n0x0 no additional safety mechanisms (default configuration);\n0x1 mechanisms for ASIL B;\n0x2 mechanisms for ASIL D.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:28]",
+     "bits": "[31:30]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -2934,6 +2941,202 @@
     {
      "name": "reserved",
      "bits": "[31:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_sfty_pin",
+   "offset": "0x190",
+   "description": "GPIO safety pin register. Selects the pins that the filtered safety checks watch.",
+   "fields": [
+    {
+     "name": "pin",
+     "bits": "[31:0]",
+     "type": "rwi",
+     "reset": "0x00000000",
+     "description": "Safety pin selection. A pin with 1 can raise the alarms sync_apb, sync_aon, mon_pad, mon_alt and ochk of gpio_sfty_sts; the lockstep compares cover all pins. Requires PARA_ASIL_TARGET above 0. Bit i controls or reports pin i; the values below apply per bit.\n\nUsage: Write as the next access after the key in gpio_sfty_key; without the key the register returns to its old value after 2 cycles.\n\nValues:\n0x0 pin is not watched by the filtered checks (reset value);\n0x1 pin is watched.\n\nUnit: none.\n\nLimits: bits at and above PARA_PIN_NUM have no effect; they store the written value."
+    }
+   ]
+  },
+  {
+   "name": "gpio_sfty_sts",
+   "offset": "0x194",
+   "description": "GPIO safety status register. Reports the alarm of each detector and the state of the safety logic.",
+   "fields": [
+    {
+     "name": "dcls_apb",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the lockstep compare of the CLK-APB logic. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "dcls_aon",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the lockstep compare of the CLK-AON logic. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "rst_apb",
+     "bits": "[2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the compare of the two CLK-APB reset synchronizers. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "rst_aon",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the compare of the two CLK-AON reset synchronizers. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "sync_apb",
+     "bits": "[4]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the compare of the doubled synchronizers into CLK-APB. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "sync_aon",
+     "bits": "[5]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the compare of the doubled synchronizers into CLK-AON. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "mon_pad",
+     "bits": "[6]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the pad output monitor. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "mon_alt",
+     "bits": "[7]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the alternate input monitor, level 2 only. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "safe_dup",
+     "bits": "[8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the compare of the two safe-state paths, level 2 only. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "ochk",
+     "bits": "[9]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the output loopback check on a pin of gpio_sfty_pin. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "cchk",
+     "bits": "[10]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the configuration parity check. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "par",
+     "bits": "[11]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Alarm of the APB request parity check; alarm outputs only, no safe level. It stays set until software clears it.\n\nUsage: Read in the alarm handler, then clear with gpio_sfty_clr.\n\nValues:\n0x0 no alarm (reset value);\n0x1 alarm.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[15:12]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "run_apb",
+     "bits": "[16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Lockstep compare of the CLK-APB logic is running. It starts 8 cycles after the reset release.\n\nUsage: Read once after reset; a 0 later than 16 APB cycles after the reset release means that the compare does not work.\n\nValues:\n0x0 compare off (reset value);\n0x1 compare running.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "run_aon",
+     "bits": "[17]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Lockstep compare of the CLK-AON logic is running, synchronized to CLK-APB.\n\nUsage: Read after reset; it becomes 1 at most 16 AON cycles after the reset release.\n\nValues:\n0x0 compare off (reset value);\n0x1 compare running.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "busy",
+     "bits": "[18]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "A clear or an injection for a detector of CLK-AON is still crossing to that domain.\n\nUsage: Wait for 0 before the next write of gpio_sfty_clr or gpio_sfty_inj for the bits 1, 3 and 5.\n\nValues:\n0x0 idle (reset value);\n0x1 crossing in progress; a new request for the same bit is ignored.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:19]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_sfty_clr",
+   "offset": "0x198",
+   "description": "GPIO safety clear register. Clears alarm bits of gpio_sfty_sts.",
+   "fields": [
+    {
+     "name": "clr",
+     "bits": "[11:0]",
+     "type": "wo",
+     "reset": "0x000",
+     "description": "Alarm clear, one bit for each alarm bit of gpio_sfty_sts. An alarm that is raised in the same cycle wins. After a real lockstep alarm the two copies can stay different and raise the alarm again; then the domain needs a reset. Reads return 0.\n\nUsage: Write as the next access after the key in gpio_sfty_key; without the key the write has no effect.\n\nValues:\n0x000 no change (reset value);\n0x001 to 0xFFF clear the alarm bits written with 1.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:12]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "gpio_sfty_key",
+   "offset": "0x19C",
+   "description": "GPIO safety key register. Arms the next write of a safety register.",
+   "fields": [
+    {
+     "name": "key",
+     "bits": "[31:0]",
+     "type": "wo",
+     "reset": "0x00000000",
+     "description": "Safety key. Writing 0x5AFEC0DE arms the next access; it must be the write of gpio_sfty_pin, gpio_sfty_clr or gpio_sfty_inj, any other access disarms. Reads return 0.\n\nUsage: Write immediately before each write of the three registers. Requires PARA_ASIL_TARGET above 0.\n\nValues:\n0x5AFEC0DE arm the next access;\n0x00000000 to 0xFFFFFFFF any other value disarms.\n\nUnit: none.\n\nLimits: only the listed key arms."
+    }
+   ]
+  },
+  {
+   "name": "gpio_sfty_inj",
+   "offset": "0x1A0",
+   "description": "GPIO safety injection register. Injects one error into one detector for a test in silicon.",
+   "fields": [
+    {
+     "name": "det",
+     "bits": "[3:0]",
+     "type": "wo",
+     "reset": "0x0",
+     "description": "Detector number, equal to the bit number of its alarm in gpio_sfty_sts. A write after the key injects one error; the alarm and the safe level of the pins with gpio_safe_en = 1 are real. Reads return 0.\n\nUsage: Write as the next access after the key, before the pins are in use; read gpio_sfty_sts, then clear the alarm. For 0x9 a pin must have gpio_sfty_pin and gpio_ochk_en at 1 and drive its GPIO level; for 0xB the next APB access is answered with an error.\n\nValues:\n0x0 lockstep compare of the CLK-APB logic;\n0x1 lockstep compare of the CLK-AON logic;\n0x2 compare of the two CLK-APB reset synchronizers;\n0x3 compare of the two CLK-AON reset synchronizers;\n0x4 compare of the doubled synchronizers into CLK-APB;\n0x5 compare of the doubled synchronizers into CLK-AON;\n0x6 pad output monitor;\n0x7 alternate input monitor, level 2 only;\n0x8 compare of the two safe-state paths, level 2 only;\n0x9 output loopback check on a pin of gpio_sfty_pin;\n0xB APB request parity check; alarm outputs only, no safe level;\n0xA no effect; use gpio_cchk_ctrl.inj;\n0xC to 0xF no effect.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:4]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
