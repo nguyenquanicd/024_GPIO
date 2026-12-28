@@ -25,6 +25,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MF-01 | Sticky alarm bit per detector, without an enable | Always | REQ-FUNC-032 |
 | MF-02 | Two alarm wires from separate flops | Always | REQ-FUNC-032 |
 | MF-03 | Alarm of the always-on detectors without CLK-APB | Always | REQ-FUNC-032 |
+| MF-04 | Alarm of a dead compare without the alarm flops | Always | REQ-FUNC-029, REQ-FUNC-032 |
 
 ## 3. Functions
 
@@ -34,6 +35,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-02 | Request the safe level | alarm of any detector except the bus parity | `o_force_p` = 1, `o_force_n` = 0 | 1 | REQ-FUNC-032 |
 | MFN-03 | Clear | `i_clr` bit | the bit ends, unless an error arrives in the same cycle | 1; CLK-AON bits after the handshake | REQ-FUNC-032 |
 | MFN-04 | Carry a request to CLK-AON | `i_clr` or `i_inj` of an always-on detector | one-cycle pulse in CLK-AON; `o_busy` until the acknowledge | 2 x (`PARA_SYNC_STAGES` + 1) | REQ-FUNC-033 |
+| MFN-05 | Report a dead compare | `i_dead_apb` or `i_dead_aon` | alarm wires, safe level and the bits `rst_apb`, `rst_aon` of the status, also while the alarm flops are in reset | 0; status of CLK-AON after a synchronizer | REQ-FUNC-029 |
 
 ## 4. Architecture
 
@@ -44,8 +46,8 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Alarm bits APB | function | Two flops per detector of CLK-APB, one for each wire | 2 per detector | `i_err_apb`, `i_clr` | Outputs |
 | Alarm bits AON | function | Two flops per detector of CLK-AON | 2 per detector | `i_err_aon`, Request handshake | Outputs, u_sync_sts |
 | Request handshake | function | Level request per bit until the acknowledge returns | 6 requests, 6 acknowledges | `i_clr`, `i_inj` | `o_inj_aon`, `o_busy` |
-| Outputs | function | OR of the positive bits, AND of the negative bits | none | alarm bits | alarm wires, `o_force_*` |
-| u_sync_sts | instance (`m_vlsit_afifo_cell_sync`) | Alarm bits, acknowledges and compare state into CLK-APB | `PARA_SYNC_STAGES` flops per bit | CLK-AON bits | `o_alarm_sts` |
+| Outputs | function | OR of the positive bits, AND of the negative bits, each with the two watchdog levels | none | alarm bits, `i_dead_apb`, `i_dead_aon` | alarm wires, `o_force_*` |
+| u_sync_sts | instance (`m_vlsit_afifo_cell_sync`) | Alarm bits, acknowledges, compare state and watchdog level into CLK-APB | `PARA_SYNC_STAGES` flops per bit | CLK-AON bits | `o_alarm_sts` |
 | u_sync_ctl | instance (`m_vlsit_afifo_cell_sync`) | Requests and watched pins into CLK-AON | `PARA_SYNC_STAGES` flops per bit | Request handshake, `i_sfty_pin` | CLK-AON logic |
 
 ### 4.2 Block diagram
@@ -324,7 +326,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
       "name": "Errors of CLK-AON",
       "category": "custom",
       "active": "detectors -> Alarm bits AON",
-      "signals": "i_err_aon, i_run_aon"
+      "signals": "i_err_aon, i_run_aon, i_dead_apb, i_dead_aon"
     },
     {
       "id": "ALM",
@@ -361,6 +363,8 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | i_err_apb | input | LPARA_DET_NUM | level | CLK-APB | N/A: input | Errors of the detectors of CLK-APB; the bits 1, 3 and 5 are not used | detectors, u_core, u_pad, alarm ports |
 | i_err_aon | input | LPARA_AON_NUM + 1 | level | CLK-AON | N/A: input | Errors of the detectors of CLK-AON {wake synchronizers, level synchronizers, resets, lockstep} and its compare state | detectors, u_core, u_pad, alarm ports |
 | i_run_aon | input | 1 | level | CLK-AON | N/A: input | Errors of the detectors of CLK-AON {wake synchronizers, level synchronizers, resets, lockstep} and its compare state | detectors, u_core, u_pad, alarm ports |
+| i_dead_apb | input | 1 | level | CLK-APB | N/A: input | The compare of CLK-APB does not run; flop with the main reset | u_dcls_core |
+| i_dead_aon | input | 1 | level | CLK-AON | N/A: input | The compare of CLK-AON does not run; flop with the main reset | u_dcls_aon |
 | i_clr | input | LPARA_DET_NUM | level | CLK-APB | N/A: input | Clear and injection requests of software, one bit per detector | detectors, u_core, u_pad, alarm ports |
 | i_inj | input | LPARA_DET_NUM | pulse | CLK-APB | N/A: input | Clear and injection requests of software, one bit per detector | detectors, u_core, u_pad, alarm ports |
 | o_inj_aon | output | LPARA_AON_NUM | pulse | CLK-AON | 0 | Clear and injection requests of software, one bit per detector | detectors, u_core, u_pad, alarm ports |
@@ -408,13 +412,14 @@ Area: below 1 kGE without the synchronizers of the watched pins.
 
 ## 11. Reset, errors and corner cases
 
-After reset there is no alarm. The negative wires reset to 1, and their synchronizers too, so a reset of one domain shows no alarm in the status. A reset of a domain clears the alarm bits of this domain.
+After reset there is no alarm. The negative wires reset to 1, and their synchronizers too, so a reset of one domain shows no alarm in the status. A reset of a domain clears the alarm bits of this domain. The alarm flops have the reset of the lockstep copy; when this reset sticks, the watchdog levels raise the alarm without them (DEC-043).
 
 ## 12. Verification notes
 
 | Item | Method | Check |
 |---|---|---|
 | MFN-01 to MFN-04 | simulation | `t_sfty_ctrl`: every detector with and without key, clear, status; `t_sfty_quiet`: alarm in sleep |
+| MFN-05 | simulation | `t_sfty_fault`: stuck reset of each copy |
 | One wire stuck | planted fault | F25: both wires held idle; C4 of `t_sfty_ctrl` fails |
 
 ## 13. Open items

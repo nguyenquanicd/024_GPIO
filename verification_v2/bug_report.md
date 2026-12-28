@@ -4,9 +4,9 @@
 |---|---|
 | Document | `024_GPIO/verification_v2/bug_report.md` |
 | IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
-| Version | 0.5 |
-| Date | 2026-12-27 |
-| Status | BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
+| Version | 0.6 |
+| Date | 2026-12-28 |
+| Status | All 18 bugs are closed. BUG-015 to BUG-018 decided (Fix RTL) and applied on 2026-12-28; BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
 | Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
 | Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
 
@@ -40,19 +40,23 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-012 | The levels to CLK-APB pass a multiplexer in front of the synchronizers | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-013 | An AON reset alone gives a false rising event on a high pin with debounce on | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-014 | An AON reset alone can give a false event when the valid flag and the level arrive in different APB cycles | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-015 | A fault of the safe-state event is not detected at the safety levels | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-016 | A stuck reset of a lockstep copy switches the checks of its domain off without an alarm | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-017 | A fault of the loopback error event is not detected at the safety levels | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-018 | The loopback test injection is too deep for the frequency target at 32 pins | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 14 |
+| Bugs | 18 |
 | Critical | 0 |
 | High | 0 |
-| Medium | 7 |
+| Medium | 11 |
 | Low | 7 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 14 |
-| Closed | 14 |
+| Engineer confirmed | 18 |
+| Closed | 18 |
 
 ---
 
@@ -536,6 +540,150 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 
 ---
 
+### BUG-015 A fault of the safe-state event is not detected at the safety levels
+
+| Field | Value |
+|---|---|
+| ID | BUG-015 |
+| Title | A fault of the safe-state event is not detected at the safety levels |
+| Level | top |
+| Found by | fault injection campaign on the gate netlist of the safety levels, 2026-12-28 |
+| Testcase | `t_sfty_fault` fault 13 (added with the fix) |
+| Seed | 1 and 2 |
+| Log | `verification_v2/logs/fault_injection.csv` |
+| Reproduction | `PARA_ASIL_TARGET` = 1 or 2; event flop in `u_pad` stuck or flipped |
+| Symptom | the system interrupt of the safe state is lost or false, no alarm |
+| Expected | Spec says: REQ-FUNC-027: a difference of the register-clock logic raises the alarm `dcls_apb` |
+| Root-cause analysis | the event pulse was made once in `u_pad` and given to both lockstep copies, so both copies saw the same wrong value (`m_gpio_pad.sv:202`, `m_gpio_top.sv:772` of commit `45d5a25`) |
+| Evidence | undetected faults with the first wrong output `o_int_sys` |
+| Classification | RTL defect |
+| Confidence | FACT: named fault sites of the netlist, reproduced again after the fix |
+| Severity | Medium: `PARA_ASIL_TARGET` 1 and 2 only, needs a random hardware fault; level 0 has no such check |
+| Proposed action | Fix RTL |
+| Conclusion | Fixed in the RTL and confirmed on 2026-12-28: regression 548 of 548 runs, 29 of 29 planted faults detected, fault injection repeated on the new netlist without this gap (`dv_spec.md` 6.5). |
+| Spec says | REQ-FUNC-027: a difference of the register-clock logic raises the alarm `dcls_apb` |
+| RTL does | see root-cause analysis |
+| Test does | the directed tests before 2026-12-28 did not force this place |
+| Candidates | A RTL |
+| Impact | lost or false safe-state interrupt (SG-04) |
+| Options | Fix RTL / Update document / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-28 |
+| Resolution | The edge detector is in `m_gpio_ctrl.sv`, so each copy makes the event (DEC-042). |
+| Status | Closed |
+
+---
+
+### BUG-016 A stuck reset of a lockstep copy switches the checks of its domain off without an alarm
+
+| Field | Value |
+|---|---|
+| ID | BUG-016 |
+| Title | A stuck reset of a lockstep copy switches the checks of its domain off without an alarm |
+| Level | top |
+| Found by | fault injection campaign on the gate netlist of the safety levels, 2026-12-28 |
+| Testcase | `t_sfty_fault` faults 10 to 12 (added with the fix) |
+| Seed | 1 and 2 |
+| Log | `verification_v2/logs/fault_injection.csv` |
+| Reproduction | `PARA_ASIL_TARGET` = 1 or 2; reset synchronizer of a copy held at 0 |
+| Symptom | no alarm; only `gpio_sfty_sts.run_apb` or `run_aon` reads 0 |
+| Expected | Spec says: REQ-FUNC-029: a difference of the two resets of a domain raises `rst_apb` or `rst_aon` |
+| Root-cause analysis | the compare, the reset compare and the alarm flops all had the reset that is stuck (`m_gpio_dcls.sv:188` of commit `45d5a25`) |
+| Evidence | coverage of the reset synchronizers of the copies 53.3 percent for permanent faults |
+| Classification | RTL defect |
+| Confidence | FACT: named fault sites of the netlist, reproduced again after the fix |
+| Severity | Medium: `PARA_ASIL_TARGET` 1 and 2 only, needs a random hardware fault; level 0 has no such check |
+| Proposed action | Fix RTL |
+| Conclusion | Fixed in the RTL and confirmed on 2026-12-28: regression 548 of 548 runs, 29 of 29 planted faults detected, fault injection repeated on the new netlist without this gap (`dv_spec.md` 6.5). |
+| Spec says | REQ-FUNC-029: a difference of the two resets of a domain raises `rst_apb` or `rst_aon` |
+| RTL does | see root-cause analysis |
+| Test does | the directed tests before 2026-12-28 did not force this place |
+| Candidates | A RTL |
+| Impact | a second fault in the main logic stays without an alarm (latent fault, all goals) |
+| Options | Fix RTL / Update document / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-28 |
+| Resolution | A watchdog with the main reset in `m_gpio_dcls.sv` drives the alarm wires and the safe level past the alarm flops (DEC-043). Before: `t_sfty_fault` fails with 15 errors on the RTL of commit `45d5a25` at both levels. After: it passes in the four safety configurations; SFD-004 is proven for 2 and 3 flops; coverage 100 percent (14 of 14 per level). |
+| Status | Closed |
+
+---
+
+### BUG-017 A fault of the loopback error event is not detected at the safety levels
+
+| Field | Value |
+|---|---|
+| ID | BUG-017 |
+| Title | A fault of the loopback error event is not detected at the safety levels |
+| Level | top |
+| Found by | fault injection campaign on the gate netlist of the safety levels, 2026-12-28 |
+| Testcase | none: the place is a net that the simulator cannot force; netlist fault injection |
+| Seed | 1 and 2 |
+| Log | `verification_v2/logs/fault_injection.csv` |
+| Reproduction | `PARA_ASIL_TARGET` = 1 or 2; gate of the OR of all loopback errors stuck at 1 |
+| Symptom | false loopback interrupt at `o_int_sys`, no alarm |
+| Expected | Spec says: REQ-FUNC-027: a difference of the register-clock logic raises the alarm `dcls_apb` |
+| Root-cause analysis | the OR of the pin errors was made once in `u_pad` and given to both lockstep copies (`m_gpio_pad.sv:425` of commit `45d5a25`) |
+| Evidence | undetected stuck-at-1 fault with the first wrong output `o_int_sys`, found again after the fix of BUG-015 |
+| Classification | RTL defect |
+| Confidence | FACT: named fault sites of the netlist, reproduced again after the fix |
+| Severity | Medium: `PARA_ASIL_TARGET` 1 and 2 only, needs a random hardware fault; level 0 has no such check |
+| Proposed action | Fix RTL |
+| Conclusion | Fixed in the RTL and confirmed on 2026-12-28: regression 548 of 548 runs, 29 of 29 planted faults detected, fault injection repeated on the new netlist without this gap (`dv_spec.md` 6.5). |
+| Spec says | REQ-FUNC-027: a difference of the register-clock logic raises the alarm `dcls_apb` |
+| RTL does | see root-cause analysis |
+| Test does | the directed tests before 2026-12-28 did not force this place |
+| Candidates | A RTL |
+| Impact | false loopback interrupt (SG-04) |
+| Options | Fix RTL / Update document / Ignore (waive) |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-28 |
+| Resolution | The OR is in `m_gpio_core.sv`, so each copy makes it (DEC-042). |
+| Status | Closed |
+
+---
+
+### BUG-018 The loopback test injection is too deep for the frequency target at 32 pins
+
+| Field | Value |
+|---|---|
+| ID | BUG-018 |
+| Title | The loopback test injection is too deep for the frequency target at 32 pins |
+| Level | top |
+| Found by | measurement of the combinational depth, yosys generic gates, 2026-12-28 |
+| Testcase | none: a timing estimate, the function is correct |
+| Seed | not applicable |
+| Log | synthesis log of the working session, not in the repository |
+| Reproduction | synthesis to generic gates with `PARA_ASIL_TARGET` = 2 and `PARA_PIN_NUM` = 32, then the longest topological path |
+| Symptom | 47 levels from an alarm flop (`reg_apb_p`) to a mismatch counter of the last pin (`reg_ochk_cnt`); 46 levels before BUG-015 to BUG-017 were fixed |
+| Expected | Spec says: section 13.1 FREQ-001: at most 30 levels on CLK-APB at 500 MHz |
+| Root-cause analysis | `m_gpio_pad.sv:425` before the fix: the lowest watched pin under check is found with `w_cand & (~w_cand + 1)`. The `+ 1` is a carry chain over all pins, and it stands behind the safe level and the pad enable in the same cycle |
+| Evidence | path list of the synthesis log: levels 13 to 44 are the carry chain. At 8 pins the longest path of the IP is 25 levels, so the measurements at the default pin count did not show it |
+| Classification | RTL defect |
+| Confidence | FACT for the level count of the generic netlist; INFERENCE for the timing, because no target library and no STA were used |
+| Severity | Medium: levels 1 and 2 with many pins only; a synthesis tool with timing constraints can restructure the chain |
+| Proposed action | Fix RTL |
+| Conclusion | Fixed in the RTL and confirmed on 2026-12-29: the longest path of the whole IP is 30 levels (level 2, 32 pins, same synthesis script), exactly the limit, with no margin, and it is still the path of this report. The new pad module is formally equivalent to the previous one at 1, 2, 7 and 32 pins (level 2). Regression 548 of 548 runs, 29 of 29 planted faults detected, 32 of 32 formal results of the safety logic as expected, and the fault detection of the pad logic is unchanged (`dv_spec.md` 6.5). Level 1 at 32 pins was not measured. |
+| Spec says | section 13.1 FREQ-001: at most 30 levels |
+| RTL does | see root-cause analysis |
+| Test does | no functional test can show it |
+| Candidates | A RTL |
+| Impact | 500 MHz can be missed at 32 pins with a safety level; the function is not affected |
+| Options | Fix RTL: select the lowest group of 4 pins and then the lowest pin in it, same function / Ignore (waive): rely on the timing optimization of synthesis |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-28 |
+| Resolution | `m_gpio_pad.sv` selects the lowest pin in two stages, first the lowest group of 4 pins with a candidate, then the lowest pin in this group; no carry chain (DEC-044). |
+| Status | Closed |
+
+---
+
 ## 4. Testbench corrections made during bring-up (not DUT defects)
 
 Each correction was made after checking the specification; none relaxes a requirement of the specification.
@@ -557,6 +705,7 @@ Each correction was made after checking the specification; none relaxes a requir
 | T13 | SVA-005 failed in t_opt_cross in the PREADY cycle of a write to a safe state register | checker error: the reference value changed next to the old mask, and DEC-023 lets the new value act in the PREADY cycle, before the model is updated | values and mask change together, and SVA-005 pauses during a write of `gpio_safe_en`, `gpio_safe_oe` or `gpio_safe_val` (`verification_v2/tb/tb_model.svh`); the final value is checked by C1 and by SVA-005 after the write. F10 is still detected by SVA-005 |
 | T14 | t_upset_sweep C1 failed for flips of bits 8 to 31 on 8 pins | test error: the check covers the present pins only (M05 4.1, `i_reg_*` is PARA_PIN_NUM wide) | the sweep flips the bits of the present pins |
 | T15 | t_clk_ratio C5 failed in CFG-SAFE16 for pin 15 | test error: pins boot as outputs (PARA_OE_BOOT) | the test turns all outputs off first |
+| T16 | t_capture_dma C2 failed in CFG-ASILD32: the DMA request rose at edge 8, limit 7 | test error: with `PARA_SYNC_STAGES` = 3 each latency is one cycle longer per crossing (REQ-PARAM-006) | the limit has the extra cycle (`verification_v2/tests/t_capture_dma.svh:72`) |
 
 ---
 

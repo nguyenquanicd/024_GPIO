@@ -126,6 +126,7 @@ All: engine `pdr`, unbounded.
 | SFD-001 | REQ-FUNC-028 | none | The reset of the copy is released exactly 2 cycles after the main reset, for every release of the two reset synchronizers | `as_sfd_dist` | OP-022 | SFD_S2, SFD_S3 |
 | SFD-002 | REQ-FUNC-028 | none | No compare error without a fault and no reset error | `as_sfd_quiet`, `as_sfd_rst` | OP-022 | SFD_S2, SFD_S3 |
 | SFD-003 | REQ-FUNC-028 | none | A wrong output bit of the copy is reported at the next clock edge | `as_sfd_find` | OP-022 | SFD_S2, SFD_S3 |
+| SFD-004 | REQ-FUNC-029 | none | The compare watchdog is quiet without a fault for every release of the two reset synchronizers, and a stuck reset of the copy is reported at most 18 cycles later (added 2026-12-28 with the fix of BUG-016) | `as_sfd_dead`, `as_sfd_stuck`, cover `c_sfd_stuck` | OP-022 | SFD_S2, SFD_S3 |
 | SFP-001 | REQ-FUNC-034 | none | The first safe path alone gives the safe level | `as_sfp_path1` | REQ-FUNC-023 | SFP |
 | SFP-002 | REQ-FUNC-034 | none | The second safe path gives the safe level whatever the first one does | `as_sfp_path2` | REQ-FUNC-034 | SFP |
 | SFP-003 | REQ-FUNC-034 | none | With neither path active the pad follows the pad multiplexer | `as_sfp_off` | REQ-FUNC-021 | SFP |
@@ -157,7 +158,7 @@ Every assertion PROVEN and every cover COVERED in every run of its configuration
 | Q-003 | Apply the RTL fix of BUG-009, the property changes of revision 3 (section 12) and the specification update | apply, do not apply | "Approve and apply" (user, 2026-12-26) | approved without changes |
 | Q-004 | Apply the RTL fixes of BUG-010 to BUG-012, the two longer bounds and the property changes of revision 4 (section 12) | approve, do not approve | "yes" (user, 2026-12-26) | approved without changes |
 | Q-005 | Apply the RTL fixes of BUG-013 and BUG-014 with their tests and proofs (revision 5, section 12) | approve, do not approve | "Apply the fixes" (user, 2026-12-27) | approved without changes |
-| Q-006 | Review the property code of revision 6 (safety level: SFS, SFD, SFP, WAKE_S2D, VLD_S2D) | approve, approve with changes | none yet | The proofs themselves are step 7 of the approved RTL change plan (user, 2026-12-28); the property code was not shown separately |
+| Q-006 | Review the property code of revision 6 (safety level: SFS, SFD with SFD-004, SFP, WAKE_S2D, VLD_S2D) | approve, approve with changes | none yet | The proofs themselves are step 7 of the approved RTL change plan (user, 2026-12-28); the property code was not shown separately |
 
 ## 12. Approval record
 

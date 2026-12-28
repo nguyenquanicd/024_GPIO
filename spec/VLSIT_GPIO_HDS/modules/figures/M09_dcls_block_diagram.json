@@ -192,7 +192,7 @@
       "name": "Errors and state",
       "category": "custom",
       "active": "Compare -> u_alarm",
-      "signals": "o_cmp_err, o_rst_err, o_run"
+      "signals": "o_cmp_err, o_rst_err, o_run, o_dead"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",

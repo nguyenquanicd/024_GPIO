@@ -5,7 +5,7 @@
 // |---|---|
 // | Test ID, priority, objective | TC-26, P1. Real faults in the main logic, the copies, the synchronizers, the resets, the pad logic and at the pads, each found by its detector; safe level through either path alone. Target defects: detector blind to a real fault although its injection works, wrong filter, safe level that needs both paths. |
 // | Specification trace and setup | SM-01 to SM-13, SM-17; FI-01 to FI-07; change plan step 5. CFG-ASILB, CFG-ASILD, CFG-ASILD32, CFG-ASILB1. |
-// | Software / transaction sequence | Watched pins = all; outputs 0; force one net or flop, wait for the alarm, read the detectors, remove the fault, reset, repeat for every fault; pad stuck against the driver; one path of the safe state disabled, request without a clock, check the pads, for both paths. |
+// | Software / transaction sequence | Watched pins = all; outputs 0; force one net or flop, wait for the alarm, read the detectors, remove the fault, reset, repeat for every fault; pad stuck against the driver; reset of each copy stuck, start counter of a compare held, false safe-state event (BUG-015, BUG-016); one path of the safe state disabled, request without a clock, check the pads, for both paths. |
 // | Verification method | Forces of tb_sfty.svh, pad model, alarm lines; detection time printed. |
 // | Check inventory | C1 no alarm before the fault, and every fault raises the alarm within the limit. C2 the expected detector bit is set. C3 the alarm stays after the fault has gone. C4 the pads take the safe level. C5 with one safe path dead the request alone still sets the safe level without a clock (level 2). C6 both resets end the alarm. |
 // | Replay and evidence | python scripts/run_tb.py run --test t_sfty_fault --cfg CFG-ASILD --branch synthesis --seed 1 --vcd |
@@ -24,6 +24,7 @@ task automatic sf_one(input integer id, input [11:0] exp, input string nm);
     wr(A_GPIO_SAFE_VAL, PINMASK); wr(A_GPIO_SAFE_OE, PINMASK); wr(A_GPIO_SAFE_EN, PINMASK);
     wr(A_GPIO_OCHK_CFG, 32'h0000_0A00);     // 10 cycles: longer than the synchronized read-back
     wr(A_GPIO_OCHK_EN, PINMASK); 
+    wr(A_GPIO_SEN, (id == 13) ? 32'hFFF : 32'h0);   // the event shows at o_int_sys
     wr(A_GPIO_CCHK_CTRL, (id != 9));        // the selection is also a checked setting: its own check is off here
     aon_n(3 * SYNC + 8); cyc_n(20);
     rd(A_GPIO_SFTY_STS, v);
@@ -78,6 +79,10 @@ task automatic t_sfty_fault;
       sf_one(9, (P_ASIL_TARGET >= 2) ? 12'h0C0 : 12'h040, "pin selection in the pad logic");
       alt0_out = 32'h0; alt0_oe = 32'h0;
     end
+    sf_one(10,  12'h004, "reset net of the copy, CLK-APB");
+    sf_one(11,  12'h008, "reset net of the copy, CLK-AON");
+    sf_one(12,  12'h004, "compare start counter");
+    sf_one(13,  12'h001, "safe-state event");
     sf_one(100, 12'h200, "pad stuck against the driver");
     sf_one(101, 12'h400, "flipped configuration flop");
     sf_one(102, 12'h800, "select wire of the bus");

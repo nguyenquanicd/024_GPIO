@@ -929,7 +929,7 @@
             <mxRectangle width="470" height="58" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="i2__r15__c4" value="u_ctrl -&gt; u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_cfg_upd; u_pad -&gt; u_ctrl: i_safe_evt, i_ochk_evt, i_cfg_err_evt; top -&gt; u_ctrl: i_par_err_evt" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
+        <mxCell id="i2__r15__c4" value="u_ctrl -&gt; u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_cfg_upd; u_pad -&gt; u_ctrl: i_safe_req_s, i_ochk_evt (OR of o_ochk_set in u_core), i_cfg_err_evt; top -&gt; u_ctrl: i_par_err_evt" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;fillColor=none;strokeColor=#000000;strokeWidth=1;overflow=hidden;pointerEvents=1;align=left;verticalAlign=middle;spacing=4;fontSize=18;fontColor=#000000;" vertex="1" parent="i2__r15" vlsit_native_table="1">
           <mxGeometry x="970" width="1430" height="58" as="geometry">
             <mxRectangle width="1430" height="58" as="alternateBounds" />
           </mxGeometry>

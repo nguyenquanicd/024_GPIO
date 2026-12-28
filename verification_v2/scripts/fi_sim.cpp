@@ -1,4 +1,4 @@
-// fi_sim.cpp - bit-parallel fault simulation of a gate netlist (dv_spec 6.8).  Built and run by run_fi.py.
+// fi_sim.cpp - bit-parallel fault simulation of a gate netlist (dv_spec 6.5).  Built and run by run_fi.py.
 //   fi_sim <netlist.txt> <file.vcd> <faults.txt> <result.csv> <part> <parts>
 // Lane 0 of each 64-bit word is the fault-free design, lanes 1 to 63 carry one fault each.  The port
 // activity of an Icarus VCD drives the inputs: at each time the clocks first, then the other inputs, so

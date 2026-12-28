@@ -386,7 +386,7 @@
       "name": "GPIO pad values and safety links",
       "category": "custom",
       "active": "u_ctrl <-> u_pad",
-      "signals": "u_ctrl -> u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_cfg_upd; u_pad -> u_ctrl: i_safe_evt, i_ochk_evt, i_cfg_err_evt; top -> u_ctrl: i_par_err_evt"
+      "signals": "u_ctrl -> u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_cfg_upd; u_pad -> u_ctrl: i_safe_req_s, i_ochk_evt (OR of o_ochk_set in u_core), i_cfg_err_evt; top -> u_ctrl: i_par_err_evt"
     },
     {
       "id": "EVI",

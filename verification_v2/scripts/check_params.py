@@ -44,7 +44,7 @@ def check(a, kind, name, par, k):
     r = subprocess.run(["iverilog", "-g2012", "-s", rt.TOP, "-o", str(d / "e.vvp"), "-DVLSIT_SYNTHESIS",
                         *[f"-I{i}" for i in incs], *[f"-P{rt.TOP}.{rt.tb_param(n)}=32'd{v}" for n, v in par.items()], *src],
                        capture_output=True, text=True, timeout=300)
-    crash = r.returncode > 0x7FFFFFFF
+    crash = r.returncode > 0x7FFFFFFF or "failed assertion" in r.stderr   # system fault or internal assertion
     if crash:                      # Icarus itself crashes on ports of 0 bits: check module alone
         r = subprocess.run(["iverilog", "-g2012", "-s", "gpio_param_chk", "-o", str(d / "e.vvp"),
                             *[f"-Pgpio_param_chk.{n}=32'd{v}" for n, v in par.items() if n in a.chk_par],

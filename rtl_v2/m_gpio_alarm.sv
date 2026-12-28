@@ -27,10 +27,11 @@ module m_gpio_alarm #(
   localparam logic [31:0] LPARA_AON_NUM = 3,
   localparam logic [31:0] LPARA_REQ_NUM = 2 * LPARA_AON_NUM,
   localparam logic [31:0] LPARA_BIT_DCLS_AON = 1,
+  localparam logic [31:0] LPARA_BIT_RST_APB = 2,
   localparam logic [31:0] LPARA_BIT_RST_AON = 3,
   localparam logic [31:0] LPARA_BIT_SYNC_AON = 5,
   localparam logic [31:0] LPARA_BIT_PAR = 11,
-  localparam logic [31:0] LPARA_STS_W = 2 * LPARA_AON_NUM + LPARA_REQ_NUM + 32'd1,
+  localparam logic [31:0] LPARA_STS_W = 2 * LPARA_AON_NUM + LPARA_REQ_NUM + 32'd2,
   localparam logic [31:0] LPARA_STS_RST = ((32'd1 << LPARA_AON_NUM) - 32'd1) << LPARA_AON_NUM,
   localparam logic [31:0] LPARA_CTL_W = LPARA_REQ_NUM + PARA_PIN_NUM
 ) (
@@ -47,6 +48,10 @@ module m_gpio_alarm #(
   // lockstep} and its compare state
   input  wire  [LPARA_AON_NUM:0]   i_err_aon,
   input  wire                      i_run_aon,
+
+  // Compare not started in time: flops with the reset of the main logic
+  input  wire                      i_dead_apb,
+  input  wire                      i_dead_aon,
 
   // Clear and injection requests of software, one bit per detector
   input  wire  [LPARA_DET_NUM-1:0] i_clr,
@@ -81,6 +86,7 @@ module m_gpio_alarm #(
   logic [LPARA_AON_NUM-1:0] w_aon_p_s;
   logic [LPARA_AON_NUM-1:0] w_aon_n_s;
   logic [LPARA_AON_NUM-1:0] w_aon_sts_s;
+  logic                     w_dead_aon_s;
   logic [LPARA_REQ_NUM-1:0] w_req_new;
   logic [LPARA_REQ_NUM-1:0] reg_req;
   logic [LPARA_REQ_NUM-1:0] w_req_s;
@@ -135,18 +141,24 @@ module m_gpio_alarm #(
       reg_aon_n <= (reg_aon_n | w_req_pls[LPARA_AON_NUM-1:0]) & ~w_err_aon;
   end
 
-  // Alarm outputs, and the safe level request without the bus parity (alarm only).
-  assign o_safety_alarm_p = (|reg_apb_p) | (|reg_aon_p);
-  assign o_safety_alarm_n = (&reg_apb_n) & (&reg_aon_n);
-  assign o_force_p        = (|reg_apb_p[LPARA_BIT_PAR-1:0]) | (|reg_aon_p);
-  assign o_force_n        = (&reg_apb_n[LPARA_BIT_PAR-1:0]) & (&reg_aon_n);
-  assign o_force_s        = (|reg_apb_p[LPARA_BIT_PAR-1:0]) | (|w_aon_sts_s);
+  // Alarm outputs, and the safe level request without the bus parity (alarm only). A dead compare
+  // acts directly, because its cause can hold the alarm flops in reset.
+  assign o_safety_alarm_p = (|reg_apb_p) | (|reg_aon_p) | i_dead_apb | i_dead_aon;
+  assign o_safety_alarm_n = (&reg_apb_n) & (&reg_aon_n) & ~i_dead_apb & ~i_dead_aon;
+  assign o_force_p        = (|reg_apb_p[LPARA_BIT_PAR-1:0]) | (|reg_aon_p) | i_dead_apb | i_dead_aon;
+  assign o_force_s        = (|reg_apb_p[LPARA_BIT_PAR-1:0]) | (|w_aon_sts_s) | i_dead_apb;
+  // The request on the negative wire.
+  assign o_force_n        = (&reg_apb_n[LPARA_BIT_PAR-1:0]) & (&reg_aon_n)
+                          & ~i_dead_apb & ~i_dead_aon;
 
   // Status: an alarm on either wire of a detector; the bits of CLK-AON are synchronized.
-  assign w_aon_sts_s = w_aon_p_s | ~w_aon_n_s;
+  // A dead compare shows in the reset bit of its domain.
+  assign w_aon_sts_s = w_aon_p_s | ~w_aon_n_s | {1'b0, w_dead_aon_s, 1'b0};
   // Status bits in the order of gpio_sfty_sts.
   always_comb begin : p_com_sts
     o_alarm_sts                          = reg_apb_p | ~reg_apb_n;
+    o_alarm_sts[LPARA_BIT_RST_APB[3:0]]  = reg_apb_p[LPARA_BIT_RST_APB[3:0]]
+                                         | ~reg_apb_n[LPARA_BIT_RST_APB[3:0]] | i_dead_apb;
     o_alarm_sts[LPARA_BIT_DCLS_AON[3:0]] = w_aon_sts_s[0];
     o_alarm_sts[LPARA_BIT_RST_AON[3:0]]  = w_aon_sts_s[1];
     o_alarm_sts[LPARA_BIT_SYNC_AON[3:0]] = w_aon_sts_s[2];
@@ -180,8 +192,8 @@ module m_gpio_alarm #(
 
   // Synchronizers into CLK-APB: alarm bits, acknowledges and the compare state. The negative wires
   // reset to 1, their value without an alarm, so a reset of CLK-APB shows no alarm.
-  assign w_sts_a = {i_run_aon, reg_req_d, reg_aon_n, reg_aon_p};
-  assign {o_run_aon_s, w_ack_s, w_aon_n_s, w_aon_p_s} = w_sts_s;
+  assign w_sts_a = {i_dead_aon, i_run_aon, reg_req_d, reg_aon_n, reg_aon_p};
+  assign {w_dead_aon_s, o_run_aon_s, w_ack_s, w_aon_n_s, w_aon_p_s} = w_sts_s;
   for (genvar gen_idx = 0; gen_idx < LPARA_STS_W; gen_idx++) begin : gen_sync_sts
     m_vlsit_afifo_cell_sync #(
       .PARA_AFIFO_CELL_RST_VAL ({31'd0, LPARA_STS_RST[gen_idx]}),

@@ -142,7 +142,7 @@ module m_gpio_top #(
   localparam logic [31:0] LPARA_OCHK_EN = (PARA_ASIL_TARGET != 32'd0) ? 32'd1 : PARA_OCHK_EN,
   localparam logic [31:0] LPARA_PAR_EN = (PARA_ASIL_TARGET != 32'd0) ? 32'd1 : PARA_APB_PAR_EN,
   localparam logic [31:0] LPARA_CCHK_EN = (PARA_ASIL_TARGET != 32'd0) ? 32'd1 : PARA_CFG_CHK_EN,
-  localparam logic [31:0] LPARA_CIN_W = 2 * PARA_PIN_NUM + 2 * LPARA_SYNC_W + 84,
+  localparam logic [31:0] LPARA_CIN_W = 2 * PARA_PIN_NUM + 2 * LPARA_SYNC_W + 82,
   localparam logic [31:0] LPARA_COUT_W = LPARA_SYNC_W + LPARA_LVLCFG_W + LPARA_WKCFG_W + 18 * PARA_PIN_NUM + 89,
   localparam logic [31:0] LPARA_REQ_W = (PARA_ASIL_TARGET >= 32'd2) ? 32'd11 : 32'd21,
   localparam logic [31:0] LPARA_RSP_W = (PARA_ASIL_TARGET >= 32'd2) ? 32'd40 : 32'd0,
@@ -303,9 +303,7 @@ module m_gpio_top #(
   logic [7:0]                        w_cfg_upd;
   logic                              w_safe_req_s;
   logic                              w_safe_hold;
-  logic                              w_safe_evt;
   logic [PARA_PIN_NUM-1:0]           w_ochk_set;
-  logic                              w_ochk_evt;
   logic                              w_cfg_err_evt;
 
   // Reset synchronizers: asynchronous assertion, synchronous release per clock domain; the
@@ -476,9 +474,7 @@ module m_gpio_top #(
     .o_cfg_upd          (w_cfg_upd),
     .i_safe_req_s       (w_safe_req_s),
     .i_safe_hold        (w_safe_hold),
-    .i_safe_evt         (w_safe_evt),
     .i_ochk_set         (w_ochk_set),
-    .i_ochk_evt         (w_ochk_evt),
     .i_cfg_err_evt      (w_cfg_err_evt),
     .i_alarm_sts        (w_alarm_sts),
     .i_run_apb          (w_run_apb),
@@ -605,7 +601,6 @@ module m_gpio_top #(
     .i_safe_rel_we   (w_safe_rel_we),
     .o_safe_req_s    (w_safe_req_s),
     .o_safe_hold     (w_safe_hold),
-    .o_safe_evt      (w_safe_evt),
     .i_force_p       (w_force_p),
     .i_force_n       (w_force_n),
     .i_force_s       (w_force_s),
@@ -626,7 +621,6 @@ module m_gpio_top #(
     .i_ochk_presc    (w_ochk_presc),
     .i_ochk_len      (w_ochk_len),
     .o_ochk_set      (w_ochk_set),
-    .o_ochk_evt      (w_ochk_evt),
     .i_cchk_en       (w_cchk_en),
     .i_cchk_inj      (w_cchk_inj),
     .i_reg_oe        (w_reg_oe),
@@ -664,6 +658,8 @@ module m_gpio_top #(
     logic                              w_err_dcls_aon;
     logic                              w_err_rst_aon;
     logic                              w_run_aon_a;
+    logic                              w_dead_apb;
+    logic                              w_dead_aon;
     logic                              w_err_mon_pad;
     logic                              w_err_mon_alt;
     logic [LPARA_DET_NUM-1:0]          w_err_apb;
@@ -686,9 +682,7 @@ module m_gpio_top #(
     logic [LPARA_SYNC_W-1:0]           w_sync_r_d;
     logic                              w_safe_req_s_d;
     logic                              w_safe_hold_d;
-    logic                              w_safe_evt_d;
     logic [PARA_PIN_NUM-1:0]           w_ochk_set_d;
-    logic                              w_ochk_evt_d;
     logic                              w_cfg_err_evt_d;
     logic [LPARA_DET_NUM-1:0]          w_alarm_sts_d;
     logic                              w_run_apb_d;
@@ -769,14 +763,14 @@ module m_gpio_top #(
     assign w_cin  = {
         i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot,
         i_ctrl_protect_en, i_ctrl_slverr_en, w_pad_dir, w_apb_s, w_apb_r, w_safe_req_s,
-        w_safe_hold, w_safe_evt, w_ochk_set, w_ochk_evt, w_cfg_err_evt, w_alarm_sts,
+        w_safe_hold, w_ochk_set, w_cfg_err_evt, w_alarm_sts,
         w_run_apb, w_run_aon, w_busy, i_dma_cap_ack, i_dout_trig, i_dma_out_ack,
         i_dma_pin_ack};
     // The same bundle two cycles later, for the core copy.
     assign {
         w_apb_penable_d, w_apb_pwrite_d, w_apb_paddr_d, w_apb_pwdata_d, w_apb_pstrb_d,
         w_apb_pprot_d, w_ctrl_protect_en_d, w_ctrl_slverr_en_d, w_pad_dir_d, w_sync_d,
-        w_sync_r_d, w_safe_req_s_d, w_safe_hold_d, w_safe_evt_d, w_ochk_set_d, w_ochk_evt_d,
+        w_sync_r_d, w_safe_req_s_d, w_safe_hold_d, w_ochk_set_d,
         w_cfg_err_evt_d, w_alarm_sts_d, w_run_apb_d, w_run_aon_d, w_busy_d, w_dma_cap_ack_d,
         w_dout_trig_d, w_dma_out_ack_d, w_dma_pin_ack_d} = w_cin_d;
     // Output bundle of the main core.
@@ -895,6 +889,7 @@ module m_gpio_top #(
       .i_inj_cmp       (w_sfty_inj[0]),
       .i_inj_rst       (w_sfty_inj[2]),
       .o_run           (w_run_apb),
+      .o_dead          (w_dead_apb),
       .o_cmp_err       (w_err_dcls_apb),
       .o_rst_err       (w_err_rst_apb)
     );
@@ -944,9 +939,7 @@ module m_gpio_top #(
       .i_sync_r           (w_sync_r_d),
       .i_safe_req_s       (w_safe_req_s_d),
       .i_safe_hold        (w_safe_hold_d),
-      .i_safe_evt         (w_safe_evt_d),
       .i_ochk_set         (w_ochk_set_d),
-      .i_ochk_evt         (w_ochk_evt_d),
       .i_cfg_err_evt      (w_cfg_err_evt_d),
       .i_alarm_sts        (w_alarm_sts_d),
       .i_run_apb          (w_run_apb_d),
@@ -1021,6 +1014,7 @@ module m_gpio_top #(
       .i_inj_cmp       (w_inj_aon[0]),
       .i_inj_rst       (w_inj_aon[1]),
       .o_run           (w_run_aon_a),
+      .o_dead          (w_dead_aon),
       .o_cmp_err       (w_err_dcls_aon),
       .o_rst_err       (w_err_rst_aon)
     );
@@ -1118,6 +1112,8 @@ module m_gpio_top #(
       .i_err_apb        (w_err_apb),
       .i_err_aon        ({w_err_sync_wk, w_err_sync_lvl, w_err_rst_aon, w_err_dcls_aon}),
       .i_run_aon        (w_run_aon_a),
+      .i_dead_apb       (w_dead_apb),
+      .i_dead_aon       (w_dead_aon),
       .i_clr            (w_sfty_clr),
       .i_inj            (w_sfty_inj),
       .o_inj_aon        (w_inj_aon),

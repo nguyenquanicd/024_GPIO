@@ -26,6 +26,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MF-02 | Compare of all outputs in every cycle | from 8 cycles after the reset | REQ-FUNC-027, REQ-FUNC-028 |
 | MF-03 | Compare of the two reset synchronizers | Always | REQ-FUNC-029 |
 | MF-04 | Filtered compare for outputs that fall without a clock | `PARA_FILT_W` above 0 | REQ-FUNC-028 |
+| MF-05 | Watchdog of the compare, with the reset of the main logic | Always | REQ-FUNC-029 |
 
 ## 3. Functions
 
@@ -36,6 +37,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-03 | Report a difference | `i_out_c` differs from `i_out_m` of two cycles before | `o_cmp_err` pulse | 1 after the compare | REQ-FUNC-027 |
 | MFN-04 | Report a reset difference | the resets differ in 4 cycles in a row | `o_rst_err` pulse | 5 | REQ-FUNC-029 |
 | MFN-05 | Test the checks | `i_inj_cmp`, `i_inj_rst` | one error pulse; the copies are not changed | 1 and 5 | REQ-FUNC-033 |
+| MFN-06 | Report a compare that does not run | no `o_run` for 16 cycles while the main reset is released, for example a stuck reset of the copy | `o_dead` = 1 until the compare runs, and `o_rst_err` when the copy is out of reset | 16 (at most 18 after the fault) | REQ-FUNC-029 |
 
 ## 4. Architecture
 
@@ -44,7 +46,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
 | Copy interface | function | Two flops per input bit; releases the copy two cycles after the main logic; only the reset synchronizer of the copy asserts its reset; bypassed in scan mode | 2 x `PARA_IN_W` + 3 flops | `i_in`, `i_rst_n_m`, `i_rst_n_c` | `o_in_d`, `o_rst_n_copy`, Compare |
-| Compare | function | Two flops per main output, compare with the copy, start counter, filter of the lowest `PARA_FILT_W` bits, compare of the two reset synchronizers with a filter of 4 cycles, test injection | 2 x `PARA_OUT_W`, counters | `i_out_m`, `i_out_c`, Copy interface | `o_cmp_err`, `o_rst_err`, `o_run` |
+| Compare | function | Two flops per main output, compare with the copy, start counter, filter of the lowest `PARA_FILT_W` bits, compare of the two reset synchronizers with a filter of 4 cycles, test injection, watchdog counter with the reset of the main logic | 2 x `PARA_OUT_W`, counters, 5 watchdog flops | `i_out_m`, `i_out_c`, Copy interface | `o_cmp_err`, `o_rst_err`, `o_run`, `o_dead` |
 
 ### 4.2 Block diagram
 
@@ -245,7 +247,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
       "name": "Errors and state",
       "category": "custom",
       "active": "Compare -> u_alarm",
-      "signals": "o_cmp_err, o_rst_err, o_run"
+      "signals": "o_cmp_err, o_rst_err, o_run, o_dead"
     }
   ],
   "legend_note": "Dashed blocks are function blocks written directly in the module RTL; solid blocks are child module instances.",
@@ -273,6 +275,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | i_inj_cmp | input | 1 | pulse | i_clk_cmp | N/A: input | Test request of the output compare | main logic, copy, u_alarm |
 | i_inj_rst | input | 1 | pulse | i_clk_cmp | N/A: input | Test request of the reset compare | main logic, copy, u_alarm |
 | o_run | output | 1 | level | i_clk_cmp | 0 | The output compare is running | main logic, copy, u_alarm |
+| o_dead | output | 1 | level | i_clk_cmp | 0 | The compare did not start or stopped for 16 cycles; flop with the reset i_rst_n_m | u_alarm |
 | o_cmp_err | output | 1 | level | i_clk_cmp | 0 | The outputs differ | main logic, copy, u_alarm |
 | o_rst_err | output | 1 | level | i_clk_cmp | 0 | The two resets differ | main logic, copy, u_alarm |
 
@@ -310,13 +313,14 @@ Area: 2 flops per input bit and 2 flops plus one XOR per output bit; the largest
 
 ## 11. Reset, errors and corner cases
 
-Flops of the delay line that have no value before the first clock reset to 0. The compare starts 8 cycles after the release, when all delays hold values. After a real difference the two copies can stay different, so the alarm comes back until the domain is reset.
+Flops of the delay line that have no value before the first clock reset to 0. The compare starts 8 cycles after the release, when all delays hold values. After a real difference the two copies can stay different, so the alarm comes back until the domain is reset. A normal release starts the compare before the 16 cycles of the watchdog end, for every release order of the two synchronizers (SFD-004, DEC-043). The watchdog needs its clock and has no injection.
 
 ## 12. Verification notes
 
 | Item | Method | Check |
 |---|---|---|
 | MFN-01 to MFN-04 | formal | SFD-001 to SFD-003 with 2 and 3 flops: exact distance, no false error, every flipped output found |
+| MFN-06 | formal, simulation | SFD-004: quiet without a fault for every release order, a stuck reset found within 18 cycles; `t_sfty_fault`: stuck reset of each copy, start counter held |
 | MFN-05 | simulation | `t_sfty_ctrl` |
 | Coverage | fault injection | Campaigns FI-01 and FI-02 |
 

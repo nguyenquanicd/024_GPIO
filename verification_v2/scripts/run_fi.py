@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run_fi.py - fault injection campaign FI-01 to FI-07 (safety analysis chapter 10, dv_spec 6.8).
+"""run_fi.py - fault injection campaign FI-01 to FI-07 (safety analysis chapter 10, dv_spec 6.5).
 
   run_fi.py --build-dir DIR [--gxx PATH] [--jobs N] [--num 380] [--cfgs CFG-ASILB,CFG-ASILD]
 For each configuration:

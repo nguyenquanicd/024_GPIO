@@ -40,9 +40,9 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-02 | Pass alternate signals | Change of `i_alt0_out`, `i_alt0_oe`, `i_alt1_out`, `i_alt1_oe` | Pads follow | 0 (combinational) | REQ-FUNC-021 |
 | MFN-03 | Alternate input | Change of `i_pad_in` or of the selection | `o_alt0_in`, `o_alt1_in` show the pad or `i_alt_idle` | 0 (combinational) | REQ-FUNC-022 |
 | MFN-04 | Safe override | `i_safe_req` = 1 or hold = 1 | Safe pins show `i_safe_oe`, `i_safe_val` | 0 (combinational) | REQ-FUNC-023 |
-| MFN-05 | Safe event and hold | Rising edge of the synchronized request | `o_safe_evt` pulse; hold set when `i_safe_latch` = 1 | PARA_SYNC_STAGES + 1 | REQ-FUNC-024 |
+| MFN-05 | Safe hold | Rising edge of the synchronized request | hold set when `i_safe_latch` = 1 | PARA_SYNC_STAGES + 1 | REQ-FUNC-024 |
 | MFN-06 | Safe release | `i_safe_rel_we` with the synchronized request 0 | Hold cleared | 1 | REQ-FUNC-024 |
-| MFN-07 | Loopback check | Mismatch on `i_ochk_len` consecutive ticks | `o_ochk_set` bit and `o_ochk_evt` pulse | len x (presc + 1) + 1 | REQ-FUNC-025 |
+| MFN-07 | Loopback check | Mismatch on `i_ochk_len` consecutive ticks | `o_ochk_set` bit, one cycle; the event of all pins is formed in u_core (DEC-042) | len x (presc + 1) + 1 | REQ-FUNC-025 |
 | MFN-08 | Configuration check | Parity of a protected value differs from its stored parity outside its update window | `o_cfg_err_evt` pulse | 1 | REQ-FUNC-026 |
 | MFN-09 | Safe level on an alarm | `i_force_p` = 1 | Pins with `i_safe_en` = 1 go to their safe state | 0 (combinational) | REQ-FUNC-032 |
 | MFN-10 | Second safe path | `i_safe_req` = 1, hold of the second path, or `i_force_n` = 0 | Pins with `i_safe_en_r` = 1 go to the safe state of the copy settings, also when the first path fails | 0 (combinational) | REQ-FUNC-034 |
@@ -55,11 +55,11 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
 | u_sync_safe | child instance (`m_vlsit_afifo_cell_sync`) | Synchronizes `i_safe_req` to CLK-APB with PARA_SYNC_STAGES flops (CDC-008) | PARA_SYNC_STAGES flops | `i_safe_req` (port) | `w_safe_req_s` (Safe control) |
-| Safe control | function | Edge detect of the synchronized request, hold flag with latch and release, clockless active term `w_safe_act` = (`i_safe_req` OR `reg_safe_hold`) AND PARA_SAFE_EN | `reg_safe_req_d`, `reg_safe_hold` | `w_safe_req_s`, `i_safe_req`, `i_safe_latch`, `i_safe_rel_we` | `w_safe_act` (Pad mux); `o_safe_req_s`, `o_safe_hold`, `o_safe_evt` (port) |
+| Safe control | function | Edge detect of the synchronized request, hold flag with latch and release, clockless active term `w_safe_act` = (`i_safe_req` OR `reg_safe_hold`) AND PARA_SAFE_EN | `reg_safe_req_d`, `reg_safe_hold` | `w_safe_req_s`, `i_safe_req`, `i_safe_latch`, `i_safe_rel_we` | `w_safe_act` (Pad mux); `o_safe_req_s`, `o_safe_hold` (port) |
 | Safe path 2 | function | Second synchronizer of `i_safe_req`, hold flag and active term from the settings of the lockstep copy and `i_force_n`, in the reset of the copy; compare with Safe control; present with PARA_ASIL_TARGET = 2 | hold flag, synchronizer, filter | `i_safe_req`, `i_safe_*_r`, `i_rst_n_r`, `i_force_n`, Safe control | Pad mux, `o_safe_hold_r`, `o_dup_err` |
 | Pad mux | function | Selection copy `reg_alt_sel` (reset value {`PARA_ALT_BOOT_HI`, `PARA_ALT_BOOT_LO`} cut to 2 x PARA_PIN_NUM bits, loads `i_alt_sel_nxt` every cycle); per pin 3-way source mux, then the safe override per pin with `i_safe_en` | `reg_alt_sel` (2 x PARA_PIN_NUM) | `i_gpio_out`, `i_gpio_oe`, alternate inputs, `w_safe_act`, `i_safe_en`, `i_safe_oe`, `i_safe_val` | `o_pad_out`, `o_pad_oe` (port); `reg_alt_sel` (Alt input gate, Config check); `w_chk_ok`, `w_drv_out`, `w_drv_oe` (Loopback check): the driven value from `i_gpio_*` and the safe state with `w_safe_req_s` or the hold flag, CLK-APB flops only (TOP DEC-030) |
 | Alt input gate | function | Per pin and function: `o_altK_in` = selected ? `i_pad_in` : `i_alt_idle` | none | `reg_alt_sel`, `i_pad_in`, `i_alt_idle` | `o_alt0_in`, `o_alt1_in` (port) |
-| Loopback check | function | Tick prescaler, per-pin mismatch counter restarted by any change of the driven value or of the enable, report at `i_ochk_len` (0 treated as 1), saturating | `reg_ochk_presc_cnt` (8 bits), `reg_ochk_cnt` (4 x PARA_PIN_NUM), `reg_drv_d` (2 x PARA_PIN_NUM) | `w_chk_ok`, `w_drv_out`, `w_drv_oe`, `i_pad_sync`, `i_ochk_en`, `i_ochk_presc`, `i_ochk_len` | `o_ochk_set`, `o_ochk_evt` (port) |
+| Loopback check | function | Tick prescaler, per-pin mismatch counter restarted by any change of the driven value or of the enable, report at `i_ochk_len` (0 treated as 1), saturating; at safety level 1 and 2 the test injection acts on the lowest watched pin under check, found in two stages: lowest group of 4 pins, then lowest pin in it (TOP DEC-044) | `reg_ochk_presc_cnt` (8 bits), `reg_ochk_cnt` (4 x PARA_PIN_NUM), `reg_drv_d` (2 x PARA_PIN_NUM) | `w_chk_ok`, `w_drv_out`, `w_drv_oe`, `i_pad_sync`, `i_ochk_en`, `i_ochk_presc`, `i_ochk_len` | `o_ochk_set` (port) |
 | Config check | function | Parity of 8 protected values (`i_reg_oe`, `i_reg_od`, `reg_alt_sel` low and high half, `i_reg_safe_en`, `i_reg_safe_oe`, `i_reg_safe_val`, `i_reg_safe_ctrl`); stored parity reloads while the check is off, during the 3-cycle window that starts with `i_cfg_upd[k]` (registered in `m_gpio_ctrl`, high in the first cycle with the new value, DEC-017) and in the cycle after a mismatch, so one corruption gives one `o_cfg_err_evt` pulse (DEC-016); injection inverts entry 0 on a rising edge of `i_cchk_inj` | `reg_par` (8), `reg_upd_win` (8 x 2-bit counters), `reg_inj_d` | `i_cchk_en`, `i_cchk_inj`, protected values, `i_cfg_upd`, `reg_alt_sel` | `o_cfg_err_evt` (port) |
 
 Each disabled option keeps its ports; its function block is in a generate branch whose other branch ties the outputs to 0 (safe, loopback, configuration check) or makes the pads equal the GPIO values (`PARA_ALT_NUM` = 0), so every register has a load in every build (R-100 of the RTL rules).
@@ -405,7 +405,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "name": "Safe status and event",
       "category": "custom",
       "active": "u_pad -> u_csr, u_ctrl",
-      "signals": "o_safe_req_s, o_safe_hold, o_safe_evt"
+      "signals": "o_safe_req_s, o_safe_hold"
     },
     {
       "id": "SRC",
@@ -461,7 +461,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "name": "Loopback result",
       "category": "custom",
       "active": "u_pad -> u_csr, u_ctrl",
-      "signals": "o_ochk_set, o_ochk_evt, o_ochk_alm"
+      "signals": "o_ochk_set, o_ochk_alm"
     },
     {
       "id": "SSY",
@@ -567,7 +567,6 @@ Each disabled option keeps its ports; its function block is in a generate branch
 | i_safe_rel_we | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Write of 1 to `gpio_safe_rel.rel` | u_csr write event |
 | o_safe_req_s | output | 1 | level | CLK-APB | 0 | `gpio_safe_sts.req` | u_csr |
 | o_safe_hold | output | 1 | level | CLK-APB | 0 | `gpio_safe_sts.hold` | u_csr |
-| o_safe_evt | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Set of `gpio_sraw.safe` | u_ctrl Interrupts |
 | i_force_p | input | 1 | level | CLK-APB and CLK-AON | 0 | Safe level request of the alarm block, 1 = active; direct from flops | u_alarm |
 | i_force_n | input | 1 | level | CLK-APB and CLK-AON | 1 | Safe level request, 0 = active; second path | u_alarm |
 | i_force_s | input | 1 | level | CLK-APB | 0 | Safe level request synchronous to CLK-APB, for the loopback check | u_alarm |
@@ -588,7 +587,6 @@ Each disabled option keeps its ports; its function block is in a generate branch
 | i_ochk_presc | input | 8 | static | CLK-APB | 0 | `gpio_ochk_cfg.presc` | u_csr |
 | i_ochk_len | input | 4 | static | CLK-APB | 0 | `gpio_ochk_cfg.len` | u_csr |
 | o_ochk_set | output | PARA_PIN_NUM | pulse (1 cycle) | CLK-APB | 0 | Hardware set of `gpio_ochk_sts` bits | u_csr hardware load |
-| o_ochk_evt | output | 1 | pulse (1 cycle) | CLK-APB | 0 | Set of `gpio_sraw.ochk` | u_ctrl Interrupts |
 | i_cchk_en | input | 1 | static | CLK-APB | 0 | `gpio_cchk_ctrl.en` | u_csr |
 | i_cchk_inj | input | 1 | static | CLK-APB | 0 | `gpio_cchk_ctrl.inj` | u_csr |
 | i_reg_oe | input | PARA_PIN_NUM | static | CLK-APB | 0 | `gpio_oe.oe` field | u_csr |

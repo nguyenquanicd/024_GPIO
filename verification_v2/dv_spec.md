@@ -31,7 +31,7 @@ In scope:
 - The RTL of `rtl_v2/filelist.f`, top module `m_gpio_top`, in the six configurations of specification section 8: CFG-FULL, CFG-BASE, CFG-MCU32, CFG-MIN1, CFG-CAM16 and CFG-SAFE16, and in the verification-only configuration CFG-ALL32 (32 pins, every option; not in specification section 8); three build branches: synthesis (`VLSIT_SYNTHESIS`, library cells of `000_Common/rtl_cells`), metastable (behavioural synchronizer models with randomized resolution) and netlist (generic gates from Yosys, no delays; CFG-FULL and CFG-SAFE16).
 - The safety level of the same RTL (`PARA_ASIL_TARGET` = 1 or 2): CFG-ASILB, CFG-ASILD, CFG-ASILD32 (32 pins, 3 synchronizer stages, options switched on only by the level) and CFG-ASILB1 (1 pin, other options off), with four more test files, fault injection on a gate netlist and four more formal wrappers or runs.
 - The verification assets: one SystemVerilog module testbench (`tb/`), 24 test files (`tests/`), two passive checkers with 48 assertions, a register reference model, fault-injection overrides, the runner `scripts/run_tb.py`.
-- The results of the regression and the fault qualification run on 2026-12-27, after the fixes of BUG-013 and BUG-014 (false event after an AON reset alone).
+- The results of the regression and the fault qualification run on 2026-12-28 and 2026-12-29, after the fixes of BUG-015 to BUG-017 (detection gaps of the safety levels) and BUG-018 (depth of the loopback test injection).
 - An AON reset alone still repeats the event pulse of a level trigger that stays active and of a pattern that still matches, because both go inactive with the valid flag and return with it. The specification does not state this case; no testcase checks it.
 
 Out of scope (each with the reason and where the gap is recorded):
@@ -102,7 +102,7 @@ Out of scope (each with the reason and where the gap is recorded):
 - **The tools judge, not the author.** A run passes only on the conditions of 8.4, evaluated by `scripts/run_tb.py:126`; the CSV summary is written by the script.
 - **Fail before, pass after.** Each bug of `bug_report.md` names the check that fails before and passes after the fix (8.6).
 - **Evidence is kept.** Each log starts with the exact command, date and exit code (`scripts/run_tb.py:123`); waveforms of one run per test are in `waveforms_tc/`.
-- **Time and resource budget.** The longest run is t_dbnc_presc on CFG-FULL in the synthesis branch (21 ms of simulated time, several minutes); the whole regression (270 runs) took about 35 minutes on a 12-thread machine shared with other jobs, a third of it for the synthesis of the two netlists; build products go to a folder outside the repository (`--build-dir`).
+- **Time and resource budget.** The longest run is t_dbnc_presc on CFG-FULL in the synthesis branch (21 ms of simulated time, several minutes); the whole regression (548 runs) took about 3 hours on a heavily loaded 12-thread machine (270 runs without the safety level took about 35 minutes); build products go to a folder outside the repository (`--build-dir`).
 
 ### 2.4 Method allocation
 
@@ -120,7 +120,7 @@ Out of scope (each with the reason and where the gap is recorded):
 | Alternate function and safe state (REQ-FUNC-021..024) | - | t_alt_safe, t_opt_cross | tb_model.svh | SVA-005 | Measured |
 | Output check and loopback (REQ-FUNC-025) | - | t_ochk_loopback | - | - | Measured |
 | APB parity (REQ-IF-006, 007) | - | t_apb_parity | - | SVA-006, SVA-007, APB-30 | Measured |
-| Safety level (REQ-FUNC-027..034, REQ-PARAM-007) | - | t_sfty_ctrl, t_sfty_fault, t_sfty_quiet, t_sfty_load; all tests of the other groups run at the level too | gate netlist against the RTL | alarm monitor of tb_sfty.svh; formal SFS, SFD, SFP | see section 10 |
+| Safety level (REQ-FUNC-027..034, REQ-PARAM-007) | - | t_sfty_ctrl, t_sfty_fault, t_sfty_quiet, t_sfty_load; all tests of the other groups run at the level too | gate netlist against the RTL | alarm monitor of tb_sfty.svh; formal SFS, SFD, SFP | Measured |
 | Boot and capability registers (REQ-PARAM-004..006) | - | t_boot_caps | tb_model.svh | - | Measured |
 | Reset and event ordering (REQ-RESET-001, 002) | - | t_reset_events | tb_model.svh | APB-21 | Measured |
 | Illegal parameters (TEST-016, REQ-PARAM-003) | `scripts/check_params.py` | - | - | gpio_param_chk.sv | Measured |
@@ -163,10 +163,10 @@ python "$env:USERPROFILE/.claude/skills/vlsit-rtl-generator/scripts/vlsit_verify
 | REQ-FUNC-020, 026 | t_lock_cfgchk, t_pin_sweep_out (020), t_upset_recovery (026), t_upset_sweep, t_opt_cross (020) | C1-C10; SVA-003 | XCOV-003 | pass |
 | REQ-FUNC-021..024 | t_alt_safe, t_pin_sweep_out (021..023), t_opt_cross | C1-C8; SVA-005 | COV-003, XCOV-001, XCOV-003 | pass |
 | REQ-FUNC-025 | t_ochk_loopback, t_pin_sweep_out | C1-C7 | none | pass |
-| REQ-FUNC-027..029, 031 | t_sfty_fault, t_sfty_quiet, t_sfty_load | C1-C5; alarm monitor; SFD-001..003; fault injection | none | see section 10 |
-| REQ-FUNC-030 | t_sfty_fault, t_sfty_quiet | alarm monitor; SFS-001, SFS-002 | none | see section 10 |
-| REQ-FUNC-032, REQ-FUNC-033, REQ-PARAM-007 | t_sfty_ctrl, t_sfty_fault | key, clear, injection, alarm lines, safe level | none | see section 10 |
-| REQ-FUNC-034 | t_sfty_fault | safe level through each path; SFP-001..003 | none | see section 10 |
+| REQ-FUNC-027..029, 031 | t_sfty_fault, t_sfty_quiet, t_sfty_load | C1-C5; alarm monitor; SFD-001..004; fault injection | none | pass |
+| REQ-FUNC-030 | t_sfty_fault, t_sfty_quiet | alarm monitor; SFS-001, SFS-002 | none | pass |
+| REQ-FUNC-032, REQ-FUNC-033, REQ-PARAM-007 | t_sfty_ctrl, t_sfty_fault | key, clear, injection, alarm lines, safe level | none | pass |
+| REQ-FUNC-034 | t_sfty_fault | safe level through each path; SFP-001..003 | none | pass |
 | REQ-PARAM-001, 002, 004..006 | t_reg_apb_access, t_boot_caps, t_sys_irq_counters | C11, C12; INV-003, INV-004 | none | pass |
 | REQ-PARAM-003 | `scripts/check_params.py` (elaboration, no simulation) | messages of gpio_param_chk.sv | none | pass |
 | REQ-CLK-001 | t_clk_ratio, t_cnt_long | C1-C8 | none | pass (simulation only, no CDC tool) |
@@ -658,7 +658,7 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 | full (CFG-FULL) | all 24 | 1 synthesis + 3 metastable | about 12 minutes | every change |
 | subsets | CFG-SAFE16: 19 tests; CFG-MCU32: 15; CFG-ALL32: 15; CFG-CAM16: 4; CFG-BASE and CFG-MIN1: 4 each | 1 synthesis + 1 metastable (CFG-MCU32: 3) | about 6 minutes | every change |
 | netlist | CFG-FULL: 16 tests; CFG-SAFE16: 6 (tests that load no flop) | 1 | about 7 minutes (synthesis included) | every change |
-| parameters | `scripts/check_params.py`: 19 legal and 32 illegal configurations | none (no simulation) | about 5 minutes | after a change of parameters |
+| parameters | `scripts/check_params.py`: 23 legal and 34 illegal configurations | none (no simulation) | about 5 minutes | after a change of parameters |
 | faults | 25 faults | 1 | about 5 minutes | after any checker or test change |
 
 | Branch | Applies? | Command | Seeds | Defects it can expose |
@@ -669,6 +669,60 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 | X-propagation | no separate run - not available in Icarus; the gates of the netlist branch pass an X on, and the checks compare with `===` | - | - | X hidden by if/case |
 
 ---
+
+### 6.5 Fault injection on the gate netlist
+
+`scripts/run_fi.py` builds a generic gate netlist of CFG-ASILB and CFG-ASILD, compares it with the RTL on the port activity of `t_sfty_load` (seeds 1 and 2, no difference and no alarm without a fault), and then injects one fault per run: stuck-at-0 and stuck-at-1 for permanent faults, one flipped flop for transient faults. Up to 380 random faults per block and type are used. A fault counts when an output of the IP becomes wrong; it is detected when an alarm wire changes. The inputs do not react to a fault, which can only lower the coverage. A stuck cell inside a redundant block (LSA, PMON, ...) counts through the alarm that it raises; a stuck cell that only silences a compare has no effect here and is a latent fault, like those of the alarm block.
+
+Campaign of 2026-12-29 on the RTL with the fixes of BUG-015 to BUG-018. Each cell: detected of effective faults (coverage in percent; lower limit at 95 percent confidence).
+
+| Block | Content | ASIL B permanent | ASIL B transient | ASIL D permanent | ASIL D transient |
+|---|---|---|---|---|---|
+| ALM | alarm block (latent faults) | 107 of 171 (62.6; 55.1) | 148 of 148 (100.0; 97.5) | 107 of 171 (62.6; 55.1) | 148 of 148 (100.0; 97.5) |
+| AONL | always-on logic | 245 of 245 (100.0; 98.5) | 101 of 101 (100.0; 96.3) | 245 of 245 (100.0; 98.5) | 100 of 100 (100.0; 96.3) |
+| AONS | synchronizers to CLK-AON | 133 of 133 (100.0; 97.2) | 4 of 5 (80.0; 37.5) | 133 of 133 (100.0; 97.2) | 4 of 5 (80.0; 37.5) |
+| AONS2 | their second synchronizers | 257 of 257 (100.0; 98.5) | 0 of 1 (0.0; 0.0) | 257 of 257 (100.0; 98.5) | 0 of 1 (0.0; 0.0) |
+| CAP | capture | 331 of 331 (100.0; 98.8) | 81 of 81 (100.0; 95.5) | 331 of 331 (100.0; 98.8) | 81 of 81 (100.0; 95.5) |
+| CSR | registers | 234 of 234 (100.0; 98.4) | 137 of 137 (100.0; 97.3) | 234 of 234 (100.0; 98.4) | 137 of 137 (100.0; 97.3) |
+| CTRLL | pin control | 203 of 203 (100.0; 98.1) | 133 of 133 (100.0; 97.2) | 205 of 205 (100.0; 98.2) | 133 of 133 (100.0; 97.2) |
+| CTRLS | synchronizers to CLK-APB | 154 of 154 (100.0; 97.6) | 4 of 4 (100.0; 51.0) | 154 of 154 (100.0; 97.6) | 4 of 4 (100.0; 51.0) |
+| CTRLS2 | their second synchronizers | 106 of 106 (100.0; 96.5) | no fault with an effect | 106 of 106 (100.0; 96.5) | no fault with an effect |
+| LSA | lockstep copy, CLK-APB | 230 of 230 (100.0; 98.4) | 129 of 129 (100.0; 97.1) | 237 of 237 (100.0; 98.4) | 129 of 129 (100.0; 97.1) |
+| LSAC | lockstep compare, CLK-APB | 266 of 266 (100.0; 98.6) | 274 of 274 (100.0; 98.6) | 283 of 283 (100.0; 98.7) | 289 of 289 (100.0; 98.7) |
+| LSN | lockstep copy, CLK-AON | 239 of 239 (100.0; 98.4) | 105 of 105 (100.0; 96.5) | 239 of 239 (100.0; 98.4) | 105 of 105 (100.0; 96.5) |
+| LSNC | lockstep compare, CLK-AON | 272 of 272 (100.0; 98.6) | 41 of 41 (100.0; 91.4) | 272 of 272 (100.0; 98.6) | 41 of 41 (100.0; 91.4) |
+| PADL | pad logic | 127 of 143 (88.8; 82.6) | 105 of 108 (97.2; 92.2) | 155 of 164 (94.5; 89.9) | 108 of 108 (100.0; 96.6) |
+| PMON | pad monitor | 237 of 237 (100.0; 98.4) | 15 of 15 (100.0; 79.6) | 209 of 209 (100.0; 98.2) | 12 of 12 (100.0; 75.8) |
+| RSTS | reset synchronizers | 16 of 16 (100.0; 80.6) | 72 of 72 (100.0; 94.9) | 16 of 16 (100.0; 80.6) | 72 of 72 (100.0; 94.9) |
+| RSTS2 | reset synchronizers of the copies | 15 of 15 (100.0; 79.6) | 72 of 72 (100.0; 94.9) | 15 of 15 (100.0; 79.6) | 72 of 72 (100.0; 94.9) |
+| SAFE2 | second safe path | not present | not present | 13 of 13 (100.0; 77.2) | 36 of 37 (97.3; 86.2) |
+| TOPL | bus logic | 223 of 226 (98.7; 96.2) | 15 of 19 (79.0; 56.7) | 228 of 228 (100.0; 98.3) | 26 of 26 (100.0; 87.1) |
+| TOPL2 | second bus logic | not present | not present | 223 of 223 (100.0; 98.3) | 32 of 32 (100.0; 89.3) |
+
+The sample of the pad logic (PADL) moves by several percent when the netlist changes, because other gates are drawn. Therefore every gate and flop of this block was tested on 2026-12-29 with both stuck-at faults, at one random time per seed, on the netlist before and after the fix of BUG-018 (a script of the working session, not in the repository):
+
+| Pad logic, permanent faults | ASIL B before | ASIL B after | ASIL D before | ASIL D after |
+|---|---|---|---|---|
+| Detected of effective faults | 1697 of 1793 (94.6 %) | 1681 of 1777 (94.6 %) | 2124 of 2192 (96.9 %) | 2113 of 2181 (96.9 %) |
+| Weighted with the gate area | 90.1 % | 90.0 % | 94.3 % | 94.2 % |
+| Undetected: alternate inputs / direct readback / short pad error | 64 / 32 / 0 | 64 / 32 / 0 | 0 / 32 / 36 | 0 / 32 / 36 |
+
+The fix does not change the undetected faults. The area-weighted value at ASIL B is at the 90 percent that the safety analysis assumes for SM-09, with no margin.
+
+Undetected faults outside the alarm block, all of them:
+
+| Place | Level | Effect | Assessment |
+|---|---|---|---|
+| Direct readback flops of the pads | B, D | wrong `gpio_in` value for pins with `gpio_sync_en` = 0 | known limit: safety inputs use `gpio_sync_en` = 1 (AOU-09) |
+| Gates of `o_alt0_in`, `o_alt1_in` | B | wrong alternate input | the check of this path (SM-17) exists at level 2 only |
+| Bus response gates and flops | B | wrong PREADY, PSLVERR or PRDATA | the second bus logic (SM-12) exists at level 2 only |
+| Flop of `u_sync_safe` or of its second synchronizer, flop of the pad settings | B, D | pads wrong for 2 to 252 ns, then correct again | transient, shorter than the 10 ms fault tolerant time |
+| Gates of the safe selection of a pin (36 faults of 18 gates in the complete test) | D | pad output or enable wrong for 8 to 52 ns in total, in several short intervals | the pad monitor reports a difference that lasts 4 cycles of CLK-APB; the safe requests of this test last 1 to 9 cycles. From the RTL of the monitor, a longer difference on a watched pin is reported (not simulated separately); shorter ones are far below the 10 ms fault tolerant time |
+| One flop of `u_sync_lvl` or of its second synchronizer | B, D | one pin event early or late | the flip meets a real edge of the pin (traced for the second synchronizer: pin edge 19 ns before the flip); it acts like a synchronizer that resolves one cycle late |
+
+The alarm block shows about 63 percent for permanent faults: an alarm that cannot be raised is a latent fault. Software finds it with the error injection of `gpio_sfty_inj` (SM-10, SM-16), which this campaign does not run. The watchdog of the lockstep compare has no error injection (DEC-043).
+
+Limits: generic gates without delays; one stimulus with two seeds; blocks with few effective faults have a low confidence limit, for example the transient faults of the synchronizers.
 
 ## 7. How to write a test
 
@@ -801,7 +855,7 @@ The runner prints one PASS or FAIL line per run with the first failure, writes `
 
 | Oracle part | Qualification (without the DUT where possible) | Result and date |
 |---|---|---|
-| test checks C1..Cn | 25 faults of `faults/fault_table.csv` on outputs and stimulus | 25 of 25 detected, 24 by the expected check, F09 by C2 (pin 0 is open-drain, outside SVA-003); 2026-12-27 |
+| test checks C1..Cn | 29 faults of `faults/fault_table.csv` on outputs and stimulus | 29 of 29 detected, 28 by the expected check, F09 by C2 (pin 0 is open-drain, outside SVA-003); 2026-12-28 |
 | gpio_apb_chk.sv | F01 (PSLVERR stuck 0) | detected by APB-19 and APB-22 |
 | gpio_spec_chk.sv | F02 (SVA-002), F09b (SVA-003), F10 (SVA-005), F12 (SVA-007), F14 (INV-001) | each detected by the expected assertion |
 | tb_model.svh | F13 (boot OE lost) | detected by C1 of t_boot_caps |
@@ -840,7 +894,7 @@ No fix has been made. For each bug, `bug_report.md` names the check that fails o
 | gpio_apb_chk (tb/gpio_apb_chk.sv) | APB5 | instance u_apb_chk in tb_gpio_top (no bind) | APB_PAR_EN | APB-01..APB-30 | REQ-IF-001, 006, 007 | checks off while rst_n === 0, except APB-21 | hit and fail counter per assertion, table at end of test |
 | gpio_spec_chk (tb/gpio_spec_chk.sv) | GPIO outputs, DMA | instance u_spec_chk in tb_gpio_top (no bind) | all option parameters | SVA-001a x4, SVA-001b, SVA-002..007 (8), INV-001..004 | REQ-IF-002, 006, 007, REQ-FUNC-003, 008, 016, 020, 023, REQ-PARAM-001, 002 | checks off in reset | as above |
 
-Hit count over the 270 regression runs (from the logs, `logs/t_*.log`; the netlist branch has no internal probes: SVA-004 and SVA-006 see constants there, so their hits in that branch prove nothing): every one of the 48 assertions has a non-zero hit count; the lowest are APB-22 (20), SVA-001a pin0 (30), SVA-001a pin1 (30). No assertion fails; INV-002 has 20383 hits. An assertion required by a test and unexercised in that run fails the run (R-025); no run reports an unexercised required assertion.
+Hit count over the 548 regression runs (from the logs, `logs/t_*.log`; the netlist branch has no internal probes: SVA-004 and SVA-006 see constants there, so their hits in that branch prove nothing): every one of the 48 assertions has a non-zero hit count; the lowest are APB-22 Partial PSTRB write -> PSLVERR (32), APB-24 PPROT[1] with protect_en -> PSLVERR (64), SVA-007 PRDATACHK[0] inverted on injected read (122). No assertion fails; INV-002 has 39516 hits. An assertion required by a test and unexercised in that run fails the run (R-025); no run reports an unexercised required assertion.
 
 ### 8.9 Scoreboard and reference model (R-302)
 
@@ -855,34 +909,34 @@ Hit count over the 270 regression runs (from the logs, `logs/t_*.log`; the netli
 
 | Test (build options) | Scenario IDs | Purpose | Checks listed in the header | Requirements | Environment parts | Disturbance or injection | Waveform | Result and date |
 |---|---|---|---|---|---|---|---|---|
-| t_reg_apb_access (all cfgs) | TEST-001, TEST-015 | reset values, access types, APB errors | C1-C12 | REQ-REG-001/002, REQ-IF-001, REQ-PARAM-001/002/004/005, REQ-RESET-001 | BFM, model, APB checker | F01 | waveforms_tc | pass, 20 runs, 2026-12-26 |
-| t_out_drive_atomic (FULL, BASE, MIN1, MCU32) | TEST-002, TEST-003 | output, atomics, open-drain | C1-C7 | REQ-FUNC-001..004 | BFM, model, pads | F02 | waveforms_tc | pass, 13 runs, 2026-12-26 |
-| t_irq_trigger_types (FULL, SAFE16, BASE, MIN1, MCU32) | TEST-004, TEST-009 | five trigger types, enables, events | C1-C10 | REQ-FUNC-006..009, 014 | monitors | F03 | waveforms_tc | pass, 15 runs, 2026-12-26 |
-| t_sys_irq_counters (FULL, SAFE16, MCU32) | TEST-005, TEST-006 | system interrupts, edge counters | C1-C10 | REQ-FUNC-010, 011, REQ-PARAM-004 | monitors | F04 | waveforms_tc | pass, 10 runs, 2026-12-26 |
-| t_glitch_debounce_wake (FULL, SAFE16, MCU32) | TEST-003, 007, 008 | glitch filter, debounce, wake | C1-C9 | REQ-CLK-003, REQ-FUNC-005, 012, 013 | pad bounce | F05 | waveforms_tc | pass, 11 runs, 2026-12-26 |
-| t_pattern_match (FULL, MCU32) | TEST-010 | pattern match | C1-C6 | REQ-FUNC-010, 015 | pads | F06 | waveforms_tc | pass, 9 runs, 2026-12-26 |
-| t_capture_dma (FULL, CAM16, ALL32) | TEST-011 | capture FIFO, overflow, DMA | C1-C10 | REQ-FUNC-016, 017, REQ-IF-002, 003 | capture responder, SVA-004 probe | F07 | waveforms_tc | pass, 9 runs, 2026-12-26 |
-| t_dout_pin_dma (FULL, CAM16, ALL32) | TEST-012, TEST-013 | output stream, pin DMA | C1-C7 | REQ-FUNC-018, 019, REQ-IF-002, 004, 005 | output and pin responders | F08 | waveforms_tc | pass, 9 runs, 2026-12-26 |
-| t_lock_cfgchk (FULL, SAFE16, MCU32, ALL32) | TEST-014, TEST-026 | lock, configuration check | C1-C10 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 12 runs, 2026-12-26 |
-| t_alt_safe (FULL, SAFE16, MCU32, ALL32) | TEST-020, TEST-023 | alternate function, safe state | C1-C8 | REQ-FUNC-021..024 | safe probe, clock stop | F10 | waveforms_tc | pass, 14 runs, 2026-12-26 |
-| t_ochk_loopback (FULL, ALL32) | TEST-024 | output check, loopback | C1-C7 | REQ-FUNC-010, 025 | pad stuck-at | F11 | waveforms_tc | pass, 7 runs, 2026-12-26 |
-| t_apb_parity (FULL, SAFE16, ALL32) | TEST-025 | APB parity | C1-C7 | REQ-IF-006, 007 | BFM parity injection | F12 | waveforms_tc | pass, 10 runs, 2026-12-26 |
-| t_boot_caps (FULL, SAFE16, MCU32, ALL32) | TEST-021, TEST-022 | boot state, capability registers | C1-C8 | REQ-PARAM-004..006, REQ-REG-002 | model | F13 | waveforms_tc (SAFE16) | pass, 14 runs, 2026-12-26 |
-| t_reset_events (all cfgs) | TEST-015 | reset values and event ordering; wake clear in and after the wait time of an APB-only reset (DEC-029, DEC-030); AON-only reset with debounce and wake detection on (BUG-013) and next to an APB edge (BUG-014, effective in the metastable branch) | C1-C11 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 20 runs, 2026-12-27 |
-| t_pin_sweep_in (FULL, SAFE16, MCU32) | TEST-004, 006..009, 022 | interrupt, event, counter, wake-up and debounce, one pin at a time | C1-C9 | REQ-FUNC-006..009, 011..014, REQ-PARAM-004 | pads, monitors | F15 | waveforms_tc (testbench signals only) | pass, 11 runs, 2026-12-26 |
-| t_pin_sweep_out (FULL, SAFE16, MCU32, ALL32) | TEST-002, 014, 020, 023..025 | atomic writes, alternate, safe state, output check, lock, parity address, one pin or bit at a time | C1-C8 | REQ-FUNC-002, 020..025, REQ-IF-006 | model, pad stuck-at, BFM parity injection | F16 | waveforms_tc (testbench signals only) | pass, 13 runs, 2026-12-26 |
-| t_cnt_carry (FULL, SAFE16, MCU32, ALL32) | TEST-006 | carry into every bit of every event counter, stopped carry, wrap, clear per bit | C1-C6 | REQ-FUNC-011, REQ-PARAM-004 | deposits, pads | F17 | waveforms_tc (testbench signals only) | pass, 12 runs, 2026-12-26 |
-| t_upset_recovery (FULL, SAFE16, ALL32) | TEST-026 | flipped bit in each protected register, unused requester state, scan bypass of the resets | C1-C6 | REQ-FUNC-026, REQ-IF-002, REQ-RESET-001, REQ-DFT-001 | deposits, DMA responders, clock stop | F18 | waveforms_tc (testbench signals only) | pass, 8 runs, 2026-12-26 |
-| t_dbnc_presc (FULL, SAFE16) | TEST-007 | long debounce ticks: prescale values 2^10 to 2^19 and the maximum, length 2, pulse between two ticks; full range on CFG-FULL in the synthesis branch, up to 2^15 in the other runs | C1-C6 | REQ-FUNC-012, 013 | AON cycle distance at `o_int_wake` | F19 | waveforms_tc (testbench signals only, idle time left out) | pass, 6 runs, 2026-12-26 |
-| t_opt_cross (FULL, SAFE16, MCU32, ALL32) | TEST-002, 014, 020, 023 | random options on all pins at once: source, output enable, open-drain, safe state, lock; 36 rounds | C1-C8 | REQ-FUNC-001, 003, 008, 011, 013, 014, 020..024 | model, pads | F20 | waveforms_tc (testbench signals only) | pass, 14 runs, 2026-12-26 |
-| t_set_clear_race (FULL, SAFE16, ALL32) | TEST-004, 005, 008, 024 | hardware event and software clear moved past each other cycle by cycle until both fall in the same cycle | C1-C7 | REQ-FUNC-008, 010, 013, 025 | pads, DMA responders | F21 | waveforms_tc (testbench signals only) | pass, 8 runs, 2026-12-26 |
-| t_cnt_long (FULL, SAFE16, MCU32) | TEST-006 | long count of real edges, no loaded value | C1-C5 | REQ-FUNC-011, REQ-CLK-001, REQ-PARAM-004 | pads | F22 | waveforms_tc (testbench signals only, last edges) | pass, 10 runs, 2026-12-26 |
-| t_upset_sweep (FULL, SAFE16, ALL32) | TEST-014, 026 | every protected bit, stored parity, lock copy and lock state flipped one at a time | C1-C8 | REQ-FUNC-020, 026 | deposits | F23 | waveforms_tc (testbench signals only) | pass, 8 runs, 2026-12-26 |
-| t_clk_ratio (FULL, SAFE16) | TEST-008, TEST-017 (simulation part) | seven clock pairs from ratio 1 to 1017, three phases; two wake clears back to back and at the specified distance | C1-C8 | REQ-CLK-001, REQ-FUNC-005, 008, 011, 013, 014 | pads, monitors | F24 | waveforms_tc (testbench signals only) | pass, 7 runs, 2026-12-26 |
-| t_sfty_ctrl (ASILB, ASILD, ASILD32, ASILB1) | TC-25 | key, watched pins, status, clear, one injected error per detector | see the test header | REQ-FUNC-032, 033, REQ-PARAM-007 | tb_sfty.svh | F25 | waveforms_tc | in progress on 2026-12-28: results follow after the full regression |
-| t_sfty_fault (ASILB, ASILD, ASILD32, ASILB1) | TC-26 | real faults in the main logic, copies, synchronizers, resets and pad logic | see the test header | REQ-FUNC-027..032, 034 | tb_sfty.svh | F26 | waveforms_tc | in progress on 2026-12-28: results follow after the full regression |
-| t_sfty_quiet (ASILB, ASILD, ASILD32, ASILB1) | TC-27 | no alarm under random pin and register activity, resets of one domain, stopped clock | see the test header | REQ-FUNC-027..031 | tb_sfty.svh | F27 | waveforms_tc | in progress on 2026-12-28: results follow after the full regression |
-| t_sfty_load (ASILB, ASILD, ASILD32, ASILB1) | TC-28 | mixed load of every function with all checks on; its port activity drives the fault injection | see the test header | REQ-FUNC-027..031 | tb_sfty.svh | F28 | waveforms_tc | in progress on 2026-12-28: results follow after the full regression |
+| t_reg_apb_access (all cfgs) | TEST-001, TEST-015 | reset values, access types, APB errors | C1-C12 | REQ-REG-001/002, REQ-IF-001, REQ-PARAM-001/002/004/005, REQ-RESET-001 | BFM, model, APB checker | F01 | waveforms_tc | pass, 32 runs, 2026-12-28 |
+| t_out_drive_atomic (FULL, BASE, MIN1, MCU32) | TEST-002, TEST-003 | output, atomics, open-drain | C1-C7 | REQ-FUNC-001..004 | BFM, model, pads | F02 | waveforms_tc | pass, 23 runs, 2026-12-28 |
+| t_irq_trigger_types (FULL, SAFE16, BASE, MIN1, MCU32) | TEST-004, TEST-009 | five trigger types, enables, events | C1-C10 | REQ-FUNC-006..009, 014 | monitors | F03 | waveforms_tc | pass, 25 runs, 2026-12-28 |
+| t_sys_irq_counters (FULL, SAFE16, MCU32) | TEST-005, TEST-006 | system interrupts, edge counters | C1-C10 | REQ-FUNC-010, 011, REQ-PARAM-004 | monitors | F04 | waveforms_tc | pass, 18 runs, 2026-12-28 |
+| t_glitch_debounce_wake (FULL, SAFE16, MCU32) | TEST-003, 007, 008 | glitch filter, debounce, wake | C1-C9 | REQ-CLK-003, REQ-FUNC-005, 012, 013 | pad bounce | F05 | waveforms_tc | pass, 19 runs, 2026-12-28 |
+| t_pattern_match (FULL, MCU32) | TEST-010 | pattern match | C1-C6 | REQ-FUNC-010, 015 | pads | F06 | waveforms_tc | pass, 17 runs, 2026-12-28 |
+| t_capture_dma (FULL, CAM16, ALL32) | TEST-011 | capture FIFO, overflow, DMA | C1-C10 | REQ-FUNC-016, 017, REQ-IF-002, 003 | capture responder, SVA-004 probe | F07 | waveforms_tc | pass, 19 runs, 2026-12-28 |
+| t_dout_pin_dma (FULL, CAM16, ALL32) | TEST-012, TEST-013 | output stream, pin DMA | C1-C7 | REQ-FUNC-018, 019, REQ-IF-002, 004, 005 | output and pin responders | F08 | waveforms_tc | pass, 19 runs, 2026-12-28 |
+| t_lock_cfgchk (FULL, SAFE16, MCU32, ALL32) | TEST-014, TEST-026 | lock, configuration check | C1-C10 | REQ-FUNC-020, 026 | model | F09, F09b | waveforms_tc | pass, 22 runs, 2026-12-28 |
+| t_alt_safe (FULL, SAFE16, MCU32, ALL32) | TEST-020, TEST-023 | alternate function, safe state | C1-C8 | REQ-FUNC-021..024 | safe probe, clock stop | F10 | waveforms_tc | pass, 24 runs, 2026-12-28 |
+| t_ochk_loopback (FULL, ALL32) | TEST-024 | output check, loopback | C1-C7 | REQ-FUNC-010, 025 | pad stuck-at | F11 | waveforms_tc | pass, 17 runs, 2026-12-28 |
+| t_apb_parity (FULL, SAFE16, ALL32) | TEST-025 | APB parity | C1-C7 | REQ-IF-006, 007 | BFM parity injection | F12 | waveforms_tc | pass, 20 runs, 2026-12-28 |
+| t_boot_caps (FULL, SAFE16, MCU32, ALL32) | TEST-021, TEST-022 | boot state, capability registers | C1-C8 | REQ-PARAM-004..006, REQ-REG-002 | model | F13 | waveforms_tc (SAFE16) | pass, 24 runs, 2026-12-28 |
+| t_reset_events (all cfgs) | TEST-015 | reset values and event ordering; wake clear in and after the wait time of an APB-only reset (DEC-029, DEC-030); AON-only reset with debounce and wake detection on (BUG-013) and next to an APB edge (BUG-014, effective in the metastable branch) | C1-C11 | REQ-FUNC-013, REQ-RESET-001, 002 | model | F14 | waveforms_tc | pass, 32 runs, 2026-12-28 |
+| t_pin_sweep_in (FULL, SAFE16, MCU32) | TEST-004, 006..009, 022 | interrupt, event, counter, wake-up and debounce, one pin at a time | C1-C9 | REQ-FUNC-006..009, 011..014, REQ-PARAM-004 | pads, monitors | F15 | waveforms_tc (testbench signals only) | pass, 19 runs, 2026-12-28 |
+| t_pin_sweep_out (FULL, SAFE16, MCU32, ALL32) | TEST-002, 014, 020, 023..025 | atomic writes, alternate, safe state, output check, lock, parity address, one pin or bit at a time | C1-C8 | REQ-FUNC-002, 020..025, REQ-IF-006 | model, pad stuck-at, BFM parity injection | F16 | waveforms_tc (testbench signals only) | pass, 23 runs, 2026-12-28 |
+| t_cnt_carry (FULL, SAFE16, MCU32, ALL32) | TEST-006 | carry into every bit of every event counter, stopped carry, wrap, clear per bit | C1-C6 | REQ-FUNC-011, REQ-PARAM-004 | deposits, pads | F17 | waveforms_tc (testbench signals only) | pass, 22 runs, 2026-12-28 |
+| t_upset_recovery (FULL, SAFE16, ALL32) | TEST-026 | flipped bit in each protected register, unused requester state, scan bypass of the resets | C1-C6 | REQ-FUNC-026, REQ-IF-002, REQ-RESET-001, REQ-DFT-001 | deposits, DMA responders, clock stop | F18 | waveforms_tc (testbench signals only) | pass, 18 runs, 2026-12-28 |
+| t_dbnc_presc (FULL, SAFE16) | TEST-007 | long debounce ticks: prescale values 2^10 to 2^19 and the maximum, length 2, pulse between two ticks; full range on CFG-FULL in the synthesis branch, up to 2^15 in the other runs | C1-C6 | REQ-FUNC-012, 013 | AON cycle distance at `o_int_wake` | F19 | waveforms_tc (testbench signals only, idle time left out) | pass, 14 runs, 2026-12-28 |
+| t_opt_cross (FULL, SAFE16, MCU32, ALL32) | TEST-002, 014, 020, 023 | random options on all pins at once: source, output enable, open-drain, safe state, lock; 36 rounds | C1-C8 | REQ-FUNC-001, 003, 008, 011, 013, 014, 020..024 | model, pads | F20 | waveforms_tc (testbench signals only) | pass, 24 runs, 2026-12-28 |
+| t_set_clear_race (FULL, SAFE16, ALL32) | TEST-004, 005, 008, 024 | hardware event and software clear moved past each other cycle by cycle until both fall in the same cycle | C1-C7 | REQ-FUNC-008, 010, 013, 025 | pads, DMA responders | F21 | waveforms_tc (testbench signals only) | pass, 18 runs, 2026-12-28 |
+| t_cnt_long (FULL, SAFE16, MCU32) | TEST-006 | long count of real edges, no loaded value | C1-C5 | REQ-FUNC-011, REQ-CLK-001, REQ-PARAM-004 | pads | F22 | waveforms_tc (testbench signals only, last edges) | pass, 18 runs, 2026-12-28 |
+| t_upset_sweep (FULL, SAFE16, ALL32) | TEST-014, 026 | every protected bit, stored parity, lock copy and lock state flipped one at a time | C1-C8 | REQ-FUNC-020, 026 | deposits | F23 | waveforms_tc (testbench signals only) | pass, 18 runs, 2026-12-28 |
+| t_clk_ratio (FULL, SAFE16) | TEST-008, TEST-017 (simulation part) | seven clock pairs from ratio 1 to 1017, three phases; two wake clears back to back and at the specified distance | C1-C8 | REQ-CLK-001, REQ-FUNC-005, 008, 011, 013, 014 | pads, monitors | F24 | waveforms_tc (testbench signals only) | pass, 15 runs, 2026-12-28 |
+| t_sfty_ctrl (ASILB, ASILD, ASILD32, ASILB1) | TC-25 | key, watched pins, status, clear, one injected error per detector | see the test header | REQ-FUNC-032, 033, REQ-PARAM-007 | tb_sfty.svh | F25 | waveforms_tc | pass, 12 runs, 2026-12-28 |
+| t_sfty_fault (ASILB, ASILD, ASILD32, ASILB1) | TC-26 | real faults in the main logic, copies, synchronizers, resets and pad logic; stuck reset of each copy, stopped compare, false safe-state event (BUG-015, BUG-016) | see the test header | REQ-FUNC-027..032, 034 | tb_sfty.svh | F26 | waveforms_tc | pass, 12 runs, 2026-12-28 |
+| t_sfty_quiet (ASILB, ASILD, ASILD32, ASILB1) | TC-27 | no alarm under random pin and register activity, resets of one domain, stopped clock | see the test header | REQ-FUNC-027..031 | tb_sfty.svh | F27 | waveforms_tc | pass, 12 runs, 2026-12-28 |
+| t_sfty_load (ASILB, ASILD, ASILD32, ASILB1) | TC-28 | mixed load of every function with all checks on; its port activity drives the fault injection | see the test header | REQ-FUNC-027..031 | tb_sfty.svh | F28 | waveforms_tc | pass, 12 runs, 2026-12-28 |
 
 ---
 
@@ -890,13 +944,15 @@ Hit count over the 270 regression runs (from the logs, `logs/t_*.log`; the netli
 
 ### 10.1 Summary
 
-From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-26:
+From `logs/regression_summary.csv`, `faults/fault_table.csv` and `logs/param_check.csv`, 2026-12-28:
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Regression, seven configurations: 85 synthesis, 163 metastable and 22 netlist runs | 2026-12-27 | 270 runs (89044 checks evaluated) | 270 | 0 | 0 |
-| Parameter check (Icarus elaboration, Verilator lint) | 2026-12-24 | 19 legal and 32 illegal configurations | 51 as expected | 0 | 0 |
-| Fault qualification (synthesis, seed 1) | 2026-12-26 | 25 faults | 25 detected | 0 survived | 0 |
+| Regression, 11 configurations: 168 synthesis, 358 metastable and 22 netlist runs; 278 of the runs with a safety level | 2026-12-28 | 548 runs (158854 checks evaluated) | 548 | 0 | 0 |
+| Parameter check (Icarus elaboration, Verilator lint) | 2026-12-28 | 23 legal and 34 illegal configurations | 57 as expected | 0 | 0 |
+| Fault qualification (synthesis, seed 1) | 2026-12-28 | 29 faults | 29 detected | 0 survived | 0 |
+
+For `PARA_PIN_NUM` = 0 Icarus stops in an internal assertion of its own on ports of 0 bits before it prints the parameter message, so `check_params.py` takes the result of `gpio_param_chk` alone for this row.
 
 ### 10.2 Failing tests
 
@@ -907,6 +963,8 @@ From `logs/regression_summary.csv` and `faults/fault_table.csv`, 2026-12-26:
 ---
 
 ## 11. Coverage and assertion status
+
+The coverage results below are from 2026-12-27, before the safety level was added. The modules and signals of `PARA_ASIL_TARGET` 1 and 2 are not measured yet.
 
 Goal (user, 2026-12-23): 95 percent for every total and every module. **Reached**; 88 toggle points and 2 line points are excluded with approval, and the goal is also reached without the exclusions (99.8 percent toggle, 99.9 percent lines). `coverage_report.md` has the table per module and per bin.
 

@@ -53,6 +53,7 @@ module m_gpio_pad #(
   parameter logic [31:0] PARA_SYNC_STAGES = 2,
   localparam logic [31:0] LPARA_SYNC_TYPE = (PARA_SYNC_STAGES == 32'd3) ? 32'd3 : 32'd2,
   localparam logic [31:0] LPARA_SEL_W = 2 * PARA_PIN_NUM,
+  localparam logic [31:0] LPARA_GRP_NUM = (PARA_PIN_NUM + 32'd3) / 32'd4,
   localparam logic [31:0] LPARA_SEL_ALT0 = 1,
   localparam logic [31:0] LPARA_SEL_ALT1 = 2,
   localparam logic [31:0] LPARA_CHK_NUM = 8,
@@ -90,7 +91,6 @@ module m_gpio_pad #(
   input  wire                     i_safe_rel_we,
   output logic                    o_safe_req_s,
   output logic                    o_safe_hold,
-  output logic                    o_safe_evt,
 
   // Safe level request of the alarm block: both polarities, and synchronous to CLK-APB
   input  wire                     i_force_p,
@@ -119,7 +119,6 @@ module m_gpio_pad #(
   input  wire  [7:0]              i_ochk_presc,
   input  wire  [3:0]              i_ochk_len,
   output logic [PARA_PIN_NUM-1:0] o_ochk_set,
-  output logic                    o_ochk_evt,
 
   // Configuration check
   input  wire                     i_cchk_en,
@@ -179,7 +178,6 @@ module m_gpio_pad #(
     logic w_safe_req_s;
     logic reg_safe_req_d;
     logic reg_safe_hold;
-    logic reg_safe_evt;
     logic w_safe_rise;
 
     // Rising edge of the synchronized request and the clockless active term: the request, the hold
@@ -189,18 +187,13 @@ module m_gpio_pad #(
     assign w_safe_act_s = w_safe_req_s | reg_safe_hold | i_force_s;
     assign o_safe_req_s = w_safe_req_s;
     assign o_safe_hold  = reg_safe_hold;
-    assign o_safe_evt   = reg_safe_evt;
 
-    // Request delay and event pulse flops.
+    // Request delay flop.
     always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_safe_req
-      if (!i_rst_n_apb) begin
+      if (!i_rst_n_apb)
         reg_safe_req_d <= 1'b0;
-        reg_safe_evt   <= 1'b0;
-      end
-      else begin
+      else
         reg_safe_req_d <= w_safe_req_s;
-        reg_safe_evt   <= w_safe_rise;
-      end
     end
 
     // Hold flag: set on a latched rising edge, cleared by a release write while the
@@ -233,7 +226,6 @@ module m_gpio_pad #(
     assign w_safe_act_s = 1'b0;
     assign o_safe_req_s = 1'b0;
     assign o_safe_hold  = 1'b0;
-    assign o_safe_evt   = 1'b0;
   end
 
   // Second safe path (SM-13), after the first one: its own request synchronizer, hold flag and
@@ -422,18 +414,44 @@ module m_gpio_pad #(
     assign w_tick     = (reg_ochk_presc_cnt == 8'd0);
     assign w_len_eff  = (i_ochk_len == 4'd0) ? 4'd1 : i_ochk_len;
     assign o_ochk_set = reg_ochk_set;
-    assign o_ochk_evt = |reg_ochk_set;
 
     // Loopback alarm of the watched pins, and the injection: the compared level of the lowest
     // watched pin under check is inverted until the check reports it.
     if (PARA_ASIL_TARGET != 32'd0) begin : gen_alm
-      logic                    reg_ochk_inj;
-      logic [PARA_PIN_NUM-1:0] w_cand;
+      logic                     reg_ochk_inj;
+      logic [PARA_PIN_NUM-1:0]  w_cand;
+      logic [PARA_PIN_NUM-1:0]  w_low;
+      logic [LPARA_GRP_NUM-1:0] w_below;
 
-      // Watched pins under check and the lowest one of them.
+      // Watched pins under check, and the injection into the lowest one of them.
       assign w_cand     = i_sfty_pin & i_ochk_en & w_chk_ok;
-      assign w_inj_pin  = {PARA_PIN_NUM{reg_ochk_inj}} & w_cand & (~w_cand + PARA_PIN_NUM'(1'b1));
+      assign w_inj_pin  = {PARA_PIN_NUM{reg_ochk_inj}} & w_low;
       assign o_ochk_alm = |(reg_ochk_set & i_sfty_pin);
+
+      // Lowest candidate in two stages, no carry chain over the pins (BUG-018).
+      // Stage 1: a candidate exists in a group of 4 pins below this group.
+      for (genvar gi = 0; gi < LPARA_GRP_NUM; gi = gi + 1) begin : gen_grp
+        if (gi == 0) begin : gen_first
+          // No group below the first one.
+          assign w_below[gi] = 1'b0;
+        end
+        else begin : gen_upper
+          // Any candidate in the groups below.
+          assign w_below[gi] = |w_cand[gi*4-1:0];
+        end
+      end
+
+      // Stage 2: the lowest candidate inside the group.
+      for (genvar gi = 0; gi < PARA_PIN_NUM; gi = gi + 1) begin : gen_low
+        if (gi == (gi/4)*4) begin : gen_first
+          // First pin of the group.
+          assign w_low[gi] = w_cand[gi] & ~w_below[gi/4];
+        end
+        else begin : gen_upper
+          // Other pins of the group: no candidate below them in the group.
+          assign w_low[gi] = w_cand[gi] & ~w_below[gi/4] & ~(|w_cand[gi-1:(gi/4)*4]);
+        end
+      end
 
       // Pending injection.
       always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_ochk_inj
@@ -509,7 +527,6 @@ module m_gpio_pad #(
   else begin : gen_no_ochk
     // Loopback check removed: no reports.
     assign o_ochk_set = '0;
-    assign o_ochk_evt = 1'b0;
     assign o_ochk_alm = 1'b0;
   end
 

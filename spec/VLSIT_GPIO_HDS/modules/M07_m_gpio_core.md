@@ -350,9 +350,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | o_cfg_upd | output | 8 | level | CLK-APB | 0 | Pad values, selection and settings to u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
 | i_safe_req_s | input | 1 | level | CLK-APB | N/A: input | Status and events of u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
 | i_safe_hold | input | 1 | level | CLK-APB | N/A: input | Status and events of u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
-| i_safe_evt | input | 1 | pulse | CLK-APB | N/A: input | Status and events of u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
 | i_ochk_set | input | PARA_PIN_NUM | level | CLK-APB | N/A: input | Status and events of u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
-| i_ochk_evt | input | 1 | pulse | CLK-APB | N/A: input | Status and events of u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
 | i_cfg_err_evt | input | 1 | pulse | CLK-APB | N/A: input | Status and events of u_pad | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
 | i_alarm_sts | input | LPARA_DET_NUM | level | CLK-APB | N/A: input | Safety: alarm status, watched pins, clear and injection pulses per detector | TOP 5.2: u_bus, u_pad, u_sync_apb or port |
 | i_run_apb | input | 1 | level | CLK-APB | N/A: input | Safety: alarm status, watched pins, clear and injection pulses per detector | TOP 5.2: u_bus, u_pad, u_sync_apb or port |

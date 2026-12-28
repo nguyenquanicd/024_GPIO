@@ -334,7 +334,7 @@
       "name": "Safe status and event",
       "category": "custom",
       "active": "u_pad -> u_csr, u_ctrl",
-      "signals": "o_safe_req_s, o_safe_hold, o_safe_evt"
+      "signals": "o_safe_req_s, o_safe_hold"
     },
     {
       "id": "SRC",
@@ -390,7 +390,7 @@
       "name": "Loopback result",
       "category": "custom",
       "active": "u_pad -> u_csr, u_ctrl",
-      "signals": "o_ochk_set, o_ochk_evt, o_ochk_alm"
+      "signals": "o_ochk_set, o_ochk_alm"
     },
     {
       "id": "SSY",

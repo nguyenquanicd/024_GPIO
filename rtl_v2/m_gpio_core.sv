@@ -225,9 +225,7 @@ module m_gpio_core #(
   // Status and events of u_pad
   input  wire                       i_safe_req_s,
   input  wire                       i_safe_hold,
-  input  wire                       i_safe_evt,
   input  wire  [PARA_PIN_NUM-1:0]   i_ochk_set,
-  input  wire                       i_ochk_evt,
   input  wire                       i_cfg_err_evt,
 
   // Safety: alarm status, watched pins, clear and injection pulses per detector
@@ -277,6 +275,7 @@ module m_gpio_core #(
   logic                          w_cap_ovf;
   logic                          w_cap_err;
   logic [31:0]                   w_ochk_set32;
+  logic                          w_ochk_evt;
 
   // Internal signal declarations: CSR ports (generated from the port list of u_csr)
   logic w_reg_rd_en;
@@ -1002,6 +1001,8 @@ module m_gpio_core #(
   assign w_gpio_safe_sts_req  = i_safe_req_s;
   assign w_gpio_safe_sts_hold = i_safe_hold;
   assign w_ochk_set32         = 32'(i_ochk_set);
+  // Loopback error event of all pins, formed here so that the lockstep copy checks it (SM-07).
+  assign w_ochk_evt           = |i_ochk_set;
 
   // Loopback mismatch reports of u_pad as hardware sets of gpio_ochk_sts (one bit per pin).
   assign w_hw_we_gpio_ochk_sts_p0    = w_ochk_set32[0];
@@ -1754,8 +1755,8 @@ module m_gpio_core #(
     .o_safe_oe     (o_safe_oe),
     .o_safe_val    (o_safe_val),
     .o_cfg_upd     (o_cfg_upd),
-    .i_safe_evt    (i_safe_evt),
-    .i_ochk_evt    (i_ochk_evt),
+    .i_safe_req_s  (i_safe_req_s),
+    .i_ochk_evt    (w_ochk_evt),
     .i_cfg_err_evt (i_cfg_err_evt),
     .i_par_err_evt (i_par_err_evt),
     .o_int_gpio    (o_int_gpio),

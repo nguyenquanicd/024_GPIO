@@ -269,7 +269,7 @@
       "name": "Errors of CLK-AON",
       "category": "custom",
       "active": "detectors -> Alarm bits AON",
-      "signals": "i_err_aon, i_run_aon"
+      "signals": "i_err_aon, i_run_aon, i_dead_apb, i_dead_aon"
     },
     {
       "id": "ALM",

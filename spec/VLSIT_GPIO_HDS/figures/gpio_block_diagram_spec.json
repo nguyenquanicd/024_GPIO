@@ -417,7 +417,7 @@
       "name": "GPIO pad values, lock-filtered settings and pad levels",
       "category": "custom",
       "active": "u_ctrl -> u_pad",
-      "signals": "u_ctrl -> u_pad: w_gpio_out, w_gpio_oe, w_alt_sel_nxt, w_safe_en, w_safe_oe, w_safe_val, w_pad_sync, w_cfg_upd; u_pad -> u_ctrl: w_safe_evt, w_ochk_evt, w_cfg_err_evt; u_csr fields of u_pad pass beside u_ctrl (gpio_alt_idle, gpio_safe_ctrl, gpio_safe_rel, gpio_ochk_en, gpio_ochk_cfg, gpio_ochk_sts, gpio_cchk_ctrl)"
+      "signals": "u_ctrl -> u_pad: w_gpio_out, w_gpio_oe, w_alt_sel_nxt, w_safe_en, w_safe_oe, w_safe_val, w_pad_sync, w_cfg_upd; u_pad -> u_ctrl: w_safe_req_s, w_ochk_set, w_cfg_err_evt; u_csr fields of u_pad pass beside u_ctrl (gpio_alt_idle, gpio_safe_ctrl, gpio_safe_rel, gpio_ochk_en, gpio_ochk_cfg, gpio_ochk_sts, gpio_cchk_ctrl)"
     },
     {
       "id": "CPY",
@@ -431,7 +431,7 @@
       "name": "Lockstep and reset errors",
       "category": "custom",
       "active": "u_dcls_core, u_dcls_aon -> u_alarm",
-      "signals": "o_cmp_err, o_rst_err, o_run"
+      "signals": "o_cmp_err, o_rst_err, o_run, o_dead"
     },
     {
       "id": "PMON",

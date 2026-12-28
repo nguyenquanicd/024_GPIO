@@ -193,8 +193,8 @@ module m_gpio_ctrl #(
   output logic [PARA_PIN_NUM-1:0]       o_safe_val,
   output logic [7:0]                    o_cfg_upd,
 
-  // Safety events
-  input  wire                           i_safe_evt,
+  // Synchronized safe request, and safety events
+  input  wire                           i_safe_req_s,
   input  wire                           i_ochk_evt,
   input  wire                           i_cfg_err_evt,
   input  wire                           i_par_err_evt,
@@ -799,6 +799,7 @@ module m_gpio_ctrl #(
   logic [31:0]                  w_irq_sts32;
   logic [LPARA_SYS_NUM+31:0]    reg_inj_d;
   logic [LPARA_SYS_NUM-1:0]     w_sys_evt;
+  logic                         w_safe_evt;
   logic [LPARA_SYS_NUM-1:0]     w_sys_set;
   logic [LPARA_SYS_NUM-1:0]     w_ssts;
   logic [PARA_PIN_NUM-1:0]      reg_int_pin;
@@ -1480,6 +1481,32 @@ module m_gpio_ctrl #(
     assign o_evt_pin = '0;
   end
 
+  // Safe-state event: one pulse for each rising edge of the synchronized request. It is made here,
+  // so the lockstep copy checks it (SM-07).
+  if (PARA_SAFE_EN == 32'd1) begin : gen_safe_evt
+    logic reg_safe_req_d;
+    logic reg_safe_evt;
+
+    // Request delay and event pulse flops.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_safe_evt
+      if (!i_rst_n_apb) begin
+        reg_safe_req_d <= 1'b0;
+        reg_safe_evt   <= 1'b0;
+      end
+      else begin
+        reg_safe_req_d <= i_safe_req_s;
+        reg_safe_evt   <= i_safe_req_s & ~reg_safe_req_d;
+      end
+    end
+
+    // Event to the system interrupts.
+    assign w_safe_evt = reg_safe_evt;
+  end
+  else begin : gen_no_safe_evt
+    // Safe state removed: no event.
+    assign w_safe_evt = 1'b0;
+  end
+
   // Pin interrupts: raw set by a detected event or an injection rising edge, only for pins of
   // LPARA_IRQ_PINS; status = raw AND enable; registered per-pin outputs (MFN-04).
   assign w_raw_set32 = (32'(w_evt & i_gpio_det_en_det[PARA_PIN_NUM-1:0])
@@ -1492,7 +1519,7 @@ module m_gpio_ctrl #(
   assign w_sys_evt = {i_cfg_err_evt,
                       i_par_err_evt,
                       i_ochk_evt,
-                      i_safe_evt,
+                      w_safe_evt,
                       w_dout_mis,
                       w_pd_miss,
                       w_lck_viol,

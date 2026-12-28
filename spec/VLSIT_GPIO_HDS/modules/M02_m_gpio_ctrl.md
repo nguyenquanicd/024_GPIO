@@ -54,7 +54,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-11 | Lock | Key write then lock-set write | `gpio_lock_sts`; locked bits restored and pads unchanged on violation | 1 | REQ-FUNC-020 |
 | MFN-12 | Wake clear request | Write event of `gpio_wake_clr` | Request toggle with mask | 1 | REQ-FUNC-013 |
 | MFN-13 | Boot load | First cycle after RST-APB release (`reg_boot_pend` = 1) | `gpio_oe`, `gpio_out`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1` loaded with the boot values; pads unchanged | 1 | REQ-PARAM-005 |
-| MFN-14 | Safety events | `i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt` | `gpio_sraw.safe`, `.ochk`, `.par_err`, `.cfg_err` | 1 | REQ-FUNC-024 to REQ-FUNC-026, REQ-IF-006 |
+| MFN-14 | Safety events | rising edge of `i_safe_req_s`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt` | `gpio_sraw.safe`, `.ochk`, `.par_err`, `.cfg_err` | 1 | REQ-FUNC-024 to REQ-FUNC-026, REQ-IF-006 |
 | MFN-15 | Safety key | Write of 0x5AFEC0DE to `gpio_sfty_key` | The next access may write `gpio_sfty_pin`, `gpio_sfty_clr` or `gpio_sfty_inj`; any access disarms the key | 1 after the write event | REQ-FUNC-033 |
 | MFN-16 | Refuse a write without the key | Write event of `gpio_sfty_pin` while the key is not armed | Old selection loaded back, no request | 2 | REQ-FUNC-033 |
 
@@ -65,7 +65,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
 | Event detect | function | Keeps the previous synchronized level; while valid, forms rising, falling, both-edge and level events per the trigger type; the first valid cycle loads the previous level without an event; drives `o_evt_pin` (registered) for enabled pins, with one pulse per edge or level activation (DEC-025); pins outside `LPARA_IRQ_PINS` give no interrupt event | `reg_lvl_d` (PARA_PIN_NUM), `reg_lvl_evt_d` (PARA_PIN_NUM), `reg_evt_pin` (PARA_PIN_NUM) | u_sync_lvl, trigger fields | Interrupts, Count and match, DMA control, `o_evt_pin` |
-| Interrupts | function | Pin raw set from detected events (detect enable) and injection rising edges; status = raw AND enable; registered `o_int_pin` and OR into `o_int_gpio`; system raw set from capture, match, lock, missed-trigger and safety events (`i_safe_evt`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt`) and injection, limited to the bits of present options by `LPARA_SYS_PRES` (DEC-026), `o_int_sys`; raw, injection and `o_int_pin` logic exist only for pins of `LPARA_IRQ_PINS` | `reg_inj_d` (32 + 12), `reg_int_pin` (PARA_PIN_NUM), `reg_int_sys` (1) | Event detect, Count and match, DMA control, Output and lock, `i_cap_ovf`, `i_cap_err` | u_csr hardware loads, `o_int_*` |
+| Interrupts | function | Pin raw set from detected events (detect enable) and injection rising edges; status = raw AND enable; registered `o_int_pin` and OR into `o_int_gpio`; system raw set from capture, match, lock, missed-trigger and safety events (rising edge of `i_safe_req_s`, `i_ochk_evt`, `i_par_err_evt`, `i_cfg_err_evt`) and injection, limited to the bits of present options by `LPARA_SYS_PRES` (DEC-026), `o_int_sys`; raw, injection and `o_int_pin` logic exist only for pins of `LPARA_IRQ_PINS` | `reg_inj_d` (32 + 12), `reg_int_pin` (PARA_PIN_NUM), `reg_int_sys` (1), `reg_safe_req_d` (1), `reg_safe_evt` (1) | Event detect, Count and match, DMA control, Output and lock, `i_cap_ovf`, `i_cap_err` | u_csr hardware loads, `o_int_*` |
 | Wake clear | function | On a write event of `gpio_wake_clr` with no request in flight, stores the mask and toggles the request; a write event before the synchronized acknowledge toggle returns is ignored and not kept (TOP DEC-028), and so is a write event while the synchronized clear ready flag is 0 after a reset of either domain (TOP DEC-029) | `reg_clr_mask` (PARA_PIN_NUM), `reg_req_tgl` (1) | synchronized acknowledge and ready, write events | `o_clr_req_tgl`, `o_clr_mask` |
 | Count and match | function | Per-pin 32-bit increment loaded into `gpio_ecnt_i` for pins of `LPARA_CNT_PINS` only (other counters get no load enable); per unit, masked compare with AND or OR and a registered match with rising-edge event | `reg_pm_match` (PARA_PM_NUM) | Event detect, count and pattern fields | u_csr hardware loads and status, Interrupts |
 | DMA control | function | Output DMA pending flag (free running or per trigger) and pin DMA pending flags from the selected pin edge; flags a trigger or edge that finds the flag set | `reg_dout_pend` (1), `reg_pd_pend` (PARA_PDMA_NUM) | Event detect, `i_dout_trig`, DMA fields, u_hs_dma | u_hs_dma, Interrupts |
@@ -494,7 +494,7 @@ Priority: a hardware set of a raw bit wins over a same-cycle software clear (one
       "name": "GPIO pad values and safety links",
       "category": "custom",
       "active": "u_ctrl <-> u_pad",
-      "signals": "u_ctrl -> u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_pad_sync, o_cfg_upd; u_pad -> u_ctrl: i_safe_evt, i_ochk_evt, i_cfg_err_evt; top -> u_ctrl: i_par_err_evt"
+      "signals": "u_ctrl -> u_pad: o_gpio_out, o_gpio_oe, o_alt_sel_nxt, o_safe_en, o_safe_oe, o_safe_val, o_pad_sync, o_cfg_upd; u_pad -> u_ctrl: i_safe_req_s, i_ochk_evt (OR of o_ochk_set in u_core), i_cfg_err_evt; top -> u_ctrl: i_par_err_evt"
     },
     {
       "id": "LV",
@@ -615,8 +615,8 @@ The rows after the first block connect the register block; their names are the g
 | o_sfty_pin | output | PARA_PIN_NUM | level | CLK-APB | 0 | Watched pins | u_mon, u_sync_apb, u_alarm, u_pad |
 | o_sfty_clr | output | 12 | pulse (1 cycle) | CLK-APB | 0 | Clear request per detector | u_alarm `i_clr` |
 | o_sfty_inj | output | 12 | pulse (1 cycle) | CLK-APB | 0 | Injection request per detector | u_alarm `i_inj` and the detectors |
-| i_safe_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Safe request event | u_pad `o_safe_evt` |
-| i_ochk_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Loopback mismatch event | u_pad `o_ochk_evt` |
+| i_safe_req_s | input | 1 | level | CLK-APB | 0 | Synchronized safe request; its rising edge makes the event of `gpio_sraw.safe` (DEC-042) | u_pad `o_safe_req_s` |
+| i_ochk_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Loopback mismatch event | u_core: OR of `i_ochk_set` (DEC-042) |
 | i_cfg_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Configuration error event | u_pad `o_cfg_err_evt` |
 | i_par_err_evt | input | 1 | pulse (1 cycle) | CLK-APB | 0 | APB parity error event | u_bus `o_par_err_evt` |
 | o_int_gpio | output | 1 | level | CLK-APB | 0 | Combined pin interrupt | top `o_int_gpio` |

@@ -50,8 +50,10 @@ module m_gpio_dcls #(
   input  wire                   i_inj_cmp,
   input  wire                   i_inj_rst,
 
-  // Compare running, output difference and reset difference
+  // Compare running, compare not started in time (level, not reset by the copy), output difference
+  // and reset difference
   output logic                  o_run,
+  output logic                  o_dead,
   output logic                  o_cmp_err,
   output logic                  o_rst_err
 );
@@ -66,6 +68,7 @@ module m_gpio_dcls #(
   logic                   reg_rel;
   logic [3:0]             reg_start_cnt;
   logic                   w_run;
+  logic [4:0]             reg_dead_cnt;
   logic [1:0]             reg_rst_cnt;
   logic                   w_rst_diff;
   logic                   w_filt_err;
@@ -138,6 +141,23 @@ module m_gpio_dcls #(
       reg_start_cnt <= reg_start_cnt + 4'd1;
   end
 
+  // Watchdog of the compare: a stuck reset of the copy holds the compare and the alarm flops in
+  // reset, so this counter has the reset of the main logic. It counts the cycles without a running
+  // compare and stops at 16; the compare starts 8 cycles after a normal release.
+  assign o_dead = reg_dead_cnt[4];
+  // Cycle counter without a running compare.
+  always_ff @(posedge i_clk_cmp, negedge i_rst_n_m) begin : p_ff_dead
+    if (!i_rst_n_m)
+      reg_dead_cnt <= '0;
+    else begin
+      casez ({w_run, reg_dead_cnt[4]})
+        2'b1?:   reg_dead_cnt <= '0;
+        2'b00:   reg_dead_cnt <= reg_dead_cnt + 5'd1;
+        default: reg_dead_cnt <= reg_dead_cnt;
+      endcase
+    end
+  end
+
   // Differences of the outputs and of the two reset synchronizers. An injection inverts the
   // reset compare until its filter reports it.
   assign w_diff     = reg_out_d2 ^ i_out_c;
@@ -184,7 +204,8 @@ module m_gpio_dcls #(
     end
   end
 
-  // Registered results; an injection acts here only and changes no state of the two copies.
+  // Registered results; an injection acts here only and changes no state of the two copies. The
+  // watchdog level lasts longer than the release of the copy, so it also sets the sticky alarm.
   always_ff @(posedge i_clk_cmp, negedge i_rst_n_c) begin : p_ff_err
     if (!i_rst_n_c) begin
       reg_cmp_err <= 1'b0;
@@ -194,7 +215,7 @@ module m_gpio_dcls #(
     else begin
       reg_cmp_err <= w_run & ((|(w_diff[PARA_FILT_W +: LPARA_CMP_W]
                                  ^ {{(LPARA_CMP_W-1){1'b0}}, i_inj_cmp})) | w_filt_err);
-      reg_rst_err <= w_rst_hit;
+      reg_rst_err <= w_rst_hit | reg_dead_cnt[4];
       reg_inj_rst <= i_inj_rst | (reg_inj_rst & ~w_rst_hit);
     end
   end

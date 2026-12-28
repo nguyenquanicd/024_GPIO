@@ -99,6 +99,8 @@ generate
     if (SYNC == 2) begin : g_c2
       `TB_SF(4, dut.u_rst_sync_apb.`TB_RCELL2, 2'b00)                           // reset synchronizers, main logic
       `TB_SF(5, dut.u_rst_sync_aon.`TB_RCELL2, 2'b00)
+      `TB_SF(10, dut.gen_sfty.u_dont_touch_rst_sync_apb_r.`TB_RCELL2, 2'b00)    // reset synchronizers of the copies
+      `TB_SF(11, dut.gen_sfty.u_dont_touch_rst_sync_aon_r.`TB_RCELL2, 2'b00)
       `TB_SF(6, dut.u_sync_apb.gen_bit[0].u_sync.`TB_CELL2, 2'b11)              // one synchronizer of pin 0
       `TB_SF(7, dut.u_sync_lvl.gen_bit[0].u_sync.`TB_CELL2, 2'b11)
       if (P_WAKE_EN != 0) begin : g_wk2
@@ -107,6 +109,8 @@ generate
     end else begin : g_c3
       `TB_SF(4, dut.u_rst_sync_apb.`TB_RCELL3, 3'b000)
       `TB_SF(5, dut.u_rst_sync_aon.`TB_RCELL3, 3'b000)
+      `TB_SF(10, dut.gen_sfty.u_dont_touch_rst_sync_apb_r.`TB_RCELL3, 3'b000)
+      `TB_SF(11, dut.gen_sfty.u_dont_touch_rst_sync_aon_r.`TB_RCELL3, 3'b000)
       `TB_SF(6, dut.u_sync_apb.gen_bit[0].u_sync.`TB_CELL3, 3'b111)
       `TB_SF(7, dut.u_sync_lvl.gen_bit[0].u_sync.`TB_CELL3, 3'b111)
       if (P_WAKE_EN != 0) begin : g_wk3
@@ -116,6 +120,8 @@ generate
     if (P_ALT_NUM != 0) begin : g_alt
       `TB_SF(9, dut.u_pad.gen_alt.reg_alt_sel, 1)                               // selection of pin 0: function 0
     end
+    `TB_SF(12, dut.gen_sfty.u_dcls_core.reg_start_cnt, 4'd0)                    // compare never starts
+    `TB_SF(13, dut.u_core.u_ctrl.gen_safe_evt.reg_safe_evt, 1'b1)               // false safe-state event
     // one path of the safe state without its enable bits
     `TB_SF(30, dut.u_core.u_csr.reg_gpio_safe_en_en, 32'h0)
     `TB_SF(31, dut.gen_sfty.u_dont_touch_core_r.u_csr.reg_gpio_safe_en_en, 32'h0)

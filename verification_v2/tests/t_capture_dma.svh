@@ -69,8 +69,8 @@ task automatic t_capture_dma;
         // t counts the edges until the request is visible after an edge; the request
         // set at edge k is seen at edge k + 1, hence t - 1 is the edge of the rise.
         // The strobe changes 0.3 ns after an edge, so the first edge that samples it is edge 1.
-        ck("C2", cap_req === 1'b1 && (t - 1) <= 3 + 1 + dly + 1 + msync_extra,
-           $sformatf("o_dma_cap_req rose at edge %0d after the strobe edge, limit %0d (OP-011 3 + 1 + dly to the write, +1 to the request; dly %0d)", t - 1, 5 + dly + msync_extra, dly));
+        ck("C2", cap_req === 1'b1 && (t - 1) <= 3 + 1 + dly + 1 + (SYNC - 2) + msync_extra,
+           $sformatf("o_dma_cap_req rose at edge %0d after the strobe edge, limit %0d (OP-011 3 + 1 + dly to the write, +1 to the request; dly %0d)", t - 1, 5 + dly + (SYNC - 2) + msync_extra, dly));
         cyc_n(4);
         @(posedge clk_apb); #0.3; cap_strb = 1'b0;
         cyc_n(SYNC + 6 + msync_extra);

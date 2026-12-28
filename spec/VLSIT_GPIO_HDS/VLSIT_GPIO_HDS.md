@@ -16,7 +16,7 @@ csr_spec: "VLSIT_GPIO_CSR.xlsx"
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional. Every mandatory requirement has a REQ-<AREA>-<NNN> identifier and a verification method.
 >
-> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress); WF-008 redrawn to the RTL timing of the clear handshake. Update 2026-12-26: DEC-029 (clear ready flag of the wake clear handshake after a reset of either domain, BUG-009); DEC-030 (own synchronizers for the clear mask, one AON cycle more for a clear and for the clear ready flag, loopback check on the synchronized safe request, levels to CLK-APB directly from a flop; BUG-010 to BUG-012), WF-008 redrawn. Update 2026-12-27: DEC-031 (own delayed reset for the level path of `m_gpio_aon`, so an AON reset alone gives no false pin edge or wake-up; new module `m_gpio_rst_lvl`; pin events start later after an AON reset; BUG-013, BUG-014), WF-018 redrawn. Update 2026-12-28, release 2.1: DEC-032 to DEC-041 (safety levels ASIL B and ASIL D by `PARA_ASIL_TARGET`, five safety registers, alarm outputs, modules M07 to M12; with the default value 0 the behavior is the one of release 2.0).
+> **Revision history.** 2.0-draft1 (2026-12-22, Claude, AI flow): complete rewrite of the GPIO IP specification. It replaces `../GPIO_HDS_legacy_v2.8.docx` (release 1.x register map, kept for reference). The register map is not compatible with release 1.x; the version register reads 2.0. Update 2026-12-23 after the first RTL regression: DEC-022 to DEC-027 (partial strobe, register write timing, DMA request latency, level event pulse, injection of absent options, repeated lock key). Update 2026-12-25: DEC-028 (wake clear written while the previous one is in progress); WF-008 redrawn to the RTL timing of the clear handshake. Update 2026-12-26: DEC-029 (clear ready flag of the wake clear handshake after a reset of either domain, BUG-009); DEC-030 (own synchronizers for the clear mask, one AON cycle more for a clear and for the clear ready flag, loopback check on the synchronized safe request, levels to CLK-APB directly from a flop; BUG-010 to BUG-012), WF-008 redrawn. Update 2026-12-27: DEC-031 (own delayed reset for the level path of `m_gpio_aon`, so an AON reset alone gives no false pin edge or wake-up; new module `m_gpio_rst_lvl`; pin events start later after an AON reset; BUG-013, BUG-014), WF-018 redrawn. Update 2026-12-28, release 2.1: DEC-032 to DEC-041 (safety levels ASIL B and ASIL D by `PARA_ASIL_TARGET`, five safety registers, alarm outputs, modules M07 to M12; with the default value 0 the behavior is the one of release 2.0); DEC-042 and DEC-043 (safe-state and loopback events formed in both lockstep copies, watchdog of the lockstep compare; BUG-015 to BUG-017); DEC-044 (two-stage selection of the pin for the loopback test injection, BUG-018).
 
 ## Document map
 
@@ -196,7 +196,7 @@ The applications were proposed with the feature options and selected by the user
 | REQ-FUNC-026 | When `PARA_CFG_CHK_EN` = 1 and `gpio_cchk_ctrl.en` = 1, the IP shall set `gpio_sraw.cfg_err` when the parity of a protected register (`gpio_oe`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1`, `gpio_safe_en`, `gpio_safe_oe`, `gpio_safe_val`, `gpio_safe_ctrl`) differs from the parity stored at its last legal update; a rising edge of `gpio_cchk_ctrl.inj` shall invert the stored parity of `gpio_oe` once. | User 2026-12-23 | PARA_CFG_CHK_EN = 1 | Simulation with injection |
 | REQ-FUNC-027 | The register-clock logic (registers, pin control, capture) and the bus logic response shall be compared in every cycle with a copy that runs 2 cycles later; a difference shall raise the alarm `dcls_apb`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
 | REQ-FUNC-028 | The always-on logic (glitch filter, debounce, wake-up, level path reset) shall be compared in every cycle with a copy that runs 2 cycles later, also while `i_clk_apb` is stopped; a difference shall raise the alarm `dcls_aon`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
-| REQ-FUNC-029 | Each clock domain shall have a second reset synchronizer for its copy; a difference of the two for 4 cycles in a row shall raise `rst_apb` or `rst_aon`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
+| REQ-FUNC-029 | Each clock domain shall have a second reset synchronizer for its copy; a difference of the two for 4 cycles in a row shall raise `rst_apb` or `rst_aon`. A compare that does not run within 16 cycles after the release of the main reset, or that stops for 16 cycles, shall raise the same alarm by flops that have the reset of the main logic. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
 | REQ-FUNC-030 | Every data synchronizer shall exist twice. The logic shall take a new level only when both results agree; a difference of 4 cycles in a row on a bit of a pin in `gpio_sfty_pin` shall raise `sync_apb` or `sync_aon`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Formal, simulation, fault injection |
 | REQ-FUNC-031 | For the pins of `gpio_sfty_pin`, `o_pad_out` and `o_pad_oe` shall be compared with a second computation from the settings, the alternate functions and the safe request; a difference of 4 cycles in a row shall raise `mon_pad`. With level 2, `o_alt0_in` and `o_alt1_in` shall be compared as well (`mon_alt`). | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
 | REQ-FUNC-032 | Each alarm shall be sticky, shall have no enable, shall drive `o_safety_alarm_p` = 1 and `o_safety_alarm_n` = 0 from separate flops, and, except the bus parity alarm, shall force the pins with `gpio_safe_en.en` = 1 to their safe state. The alarms of the always-on domain shall need no APB clock. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
@@ -256,7 +256,7 @@ The APB domain holds the register block, the pin output logic, interrupt and eve
 | u_sync_apb, u_sync_lvl, u_sync_wake (`m_gpio_sync`) | Synchronizer banks, one or two synchronizers per bit, difference check | Asynchronous levels; synchronized levels | destination clock | 2 or 3 flops per bit and synchronizer |
 | u_dcls_core, u_dcls_aon (`m_gpio_dcls`) | Input delay, reset and compare of the copy of u_core and u_aon (level 1 and 2) | Inputs and outputs of the main logic, outputs of the copy; errors | CLK-APB or CLK-AON | 2 flops per input and output |
 | u_mon (`m_gpio_mon`) | Second computation and compare of the pad outputs and, at level 2, of the alternate inputs | Settings, alternate functions, pads; errors | CLK-APB / RST-APB | Synchronizer and filter per pin |
-| u_alarm (`m_gpio_alarm`) | Sticky alarm per detector, alarm outputs, safe level request, clear and test requests | Errors, clear, injection; alarm wires, status | CLK-APB and CLK-AON | 2 flops per detector |
+| u_alarm (`m_gpio_alarm`) | Sticky alarm per detector, alarm outputs, safe level request, clear and test requests | Errors, watchdog levels, clear, injection; alarm wires, status | CLK-APB and CLK-AON | 2 flops per detector |
 | `m_vlsit_afifo_cell_sync`, `m_vlsit_rst_sync`, `m_vlsit_tie` | Library synchronizer, reset synchronizer, tie cells | | per use | |
 
 Fixed trade-offs: (0) the alternate-function and safe-state paths are combinational through `m_gpio_pad`, so the pads leave the flop-output rule of REQ-FUNC-001 only for these two paths; (1) pin events are detected in the APB domain from AON-filtered levels, so the interrupt latency includes one crossing; (2) all register storage is in the generated CSR, so unused pin bits of a 32-bit field remain as flops (DEC-001); (3) the capture data reuse the readback path of `gpio_in`.
@@ -685,7 +685,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
       "name": "GPIO pad values, lock-filtered settings and pad levels",
       "category": "custom",
       "active": "u_ctrl -> u_pad",
-      "signals": "u_ctrl -> u_pad: w_gpio_out, w_gpio_oe, w_alt_sel_nxt, w_safe_en, w_safe_oe, w_safe_val, w_pad_sync, w_cfg_upd; u_pad -> u_ctrl: w_safe_evt, w_ochk_evt, w_cfg_err_evt; u_csr fields of u_pad pass beside u_ctrl (gpio_alt_idle, gpio_safe_ctrl, gpio_safe_rel, gpio_ochk_en, gpio_ochk_cfg, gpio_ochk_sts, gpio_cchk_ctrl)"
+      "signals": "u_ctrl -> u_pad: w_gpio_out, w_gpio_oe, w_alt_sel_nxt, w_safe_en, w_safe_oe, w_safe_val, w_pad_sync, w_cfg_upd; u_pad -> u_ctrl: w_safe_req_s, w_ochk_set, w_cfg_err_evt; u_csr fields of u_pad pass beside u_ctrl (gpio_alt_idle, gpio_safe_ctrl, gpio_safe_rel, gpio_ochk_en, gpio_ochk_cfg, gpio_ochk_sts, gpio_cchk_ctrl)"
     },
     {
       "id": "CPY",
@@ -699,7 +699,7 @@ Fixed trade-offs: (0) the alternate-function and safe-state paths are combinatio
       "name": "Lockstep and reset errors",
       "category": "custom",
       "active": "u_dcls_core, u_dcls_aon -> u_alarm",
-      "signals": "o_cmp_err, o_rst_err, o_run"
+      "signals": "o_cmp_err, o_rst_err, o_run, o_dead"
     },
     {
       "id": "PMON",
@@ -1192,7 +1192,7 @@ Purpose, owning block, clock and reset: key sequence of the configuration lock i
 | OP-019 Loopback check | `gpio_ochk_*`, synchronized pad level, driven level | tick every presc + 1 cycles; per pin count of ticks with mismatch, restart on a change of the driven value or enable, report at len | bit of `gpio_ochk_sts`, `gpio_sraw.ochk` | len x (presc + 1) cycles after the last change |
 | OP-020 APB parity | APB inputs and check bits | odd-parity check in the setup phase; on error block u_csr and answer with PSLVERR; generate response parity | APB response, `gpio_sraw.par_err`, `gpio_par_sts` | error response in the first access cycle |
 | OP-021 Configuration check | protected registers, write events, hardware loads | stored parity reloads during the 3-cycle update window of a register and whenever the check is off; outside the window a parity difference sets the error | `gpio_sraw.cfg_err` | 2 cycles after the flip (registered error pulse, then the raw bit) |
-| OP-022 Safety compare | level 1 or 2, domain out of reset for 8 cycles | outputs of the copy compared with the main outputs of 2 cycles before; reset synchronizers, doubled synchronizers and pads compared with a filter of 4 cycles | alarm bit of `gpio_sfty_sts`, alarm wires, safe level | lockstep: 2 + 2 cycles after the fault reaches an output; filtered checks: 6 to 9 cycles |
+| OP-022 Safety compare | level 1 or 2, domain out of reset for 8 cycles | outputs of the copy compared with the main outputs of 2 cycles before; reset synchronizers, doubled synchronizers and pads compared with a filter of 4 cycles; a watchdog per domain counts the cycles without a running compare | alarm bit of `gpio_sfty_sts`, alarm wires, safe level | lockstep: 2 + 2 cycles after the fault reaches an output; filtered checks: 6 to 9 cycles; compare not running: at most 18 cycles |
 | OP-023 Safety key and injection | `gpio_sfty_key` = 0x5AFEC0DE, then one write | the key arms exactly the next access; without the key the write has no effect and `gpio_sfty_pin` returns to its old value after 2 cycles | clear, pin selection or one injected error | CLK-AON detectors: after a request handshake, `gpio_sfty_sts.busy` = 1 meanwhile |
 
 ### 10.3 Cycle-level behavior
@@ -2117,6 +2117,17 @@ Simultaneous errors set their own bits; there is no precedence between bits.
 | DP-008 | u_bus parity check | APB inputs -> u_csr setup sampling | about 12 FO4: 8-input XOR per byte 6 FO4, OR of 9 error bits 3 FO4, select gating 2 FO4 | FREQ-001 input budget (40 percent, about 16 FO4) | meets target; blocks the CSR select in the setup cycle | none | REQ-IF-006 |
 | DP-009 | u_pad pad selection | selection copy and GPIO pad flops -> `o_pad_*` | about 6 FO4: 3-way mux and safe override | FREQ-001 output budget | flop outputs plus a small mux; alternate and safe paths are feedthroughs constrained by the SoC (EXC-004, EXC-005) | none | REQ-FUNC-021, REQ-FUNC-023 |
 | DP-010 | u_pad configuration check | protected register flops -> stored parity compare | about 10 FO4: 32-input XOR tree and compare | FREQ-001 | meets target | none | REQ-FUNC-026 |
+| DP-011 | u_alarm and u_pad, test injection of the loopback check (safety level 1 and 2) | alarm flops -> `o_force_s` -> pad enable -> lowest watched pin -> mismatch counter flops | measured 30 generic gate levels at 32 pins and level 2 (47 with the carry chain that selected the lowest pin before DEC-044) | FREQ-001 | meets the target with no margin at 32 pins; the lowest pin is selected in two stages (DEC-044); logic must not be added to this path | none | REQ-FUNC-033 |
+
+### 13.3 Measured area and depth
+
+Yosys with generic gates, `VLSIT_SYNTHESIS` branch, 2026-12-28. The area is in NAND2 equivalents and the depth is the longest register-to-register path in generic gate levels. Both are early estimates and not results of the target library or of STA. The level 0 row was measured before the fixes of BUG-015 to BUG-017, which do not change level 0 (formal equivalence at 8 pins). The areas of levels 1 and 2 were measured before the fix of BUG-018, which makes the pad module 12 cells smaller at 32 pins and level 2 (4 045 to 4 033); the depth at 32 pins was measured with this fix.
+
+| `PARA_ASIL_TARGET` | Area at 32 pins | Flops at 32 pins | Depth at 8 pins | Depth at 32 pins | Limit |
+|---|---|---|---|---|---|
+| 0 | 66 699 GE | 4 516 | 25 | not measured | 30 |
+| 1 (ASIL B) | 168 401 GE | 13 431 | 25 | not measured; contains the path DP-011 | 30 |
+| 2 (ASIL D) | 172 087 GE | 13 651 | 25 | 30, no margin (DP-011) | 30 |
 
 ## 14. RTL implementation contract
 
@@ -2213,7 +2224,7 @@ Block-level simulation of `m_gpio_top` in the configurations of section 4 with a
 | SVA-006 | An access with a setup-phase parity error never selects u_csr | REQ-IF-006 | verification | proven |
 | SVA-007 | Response check bits always have odd parity outside injection | REQ-IF-007 | verification | proven |
 | SVA-008 | The two synchronizers of a bit never differ long enough for an alarm without a fault, and a stuck one is reported | REQ-FUNC-030 | verification (SFS-001, SFS-002) | proven |
-| SVA-009 | The copy starts exactly 2 cycles after the main logic for every release order, and every flipped output is reported | REQ-FUNC-027, REQ-FUNC-028 | verification (SFD-001 to SFD-003) | proven |
+| SVA-009 | The copy starts exactly 2 cycles after the main logic for every release order, every flipped output is reported, and the compare watchdog is quiet without a fault and reports a stuck reset of the copy within 18 cycles | REQ-FUNC-027 to REQ-FUNC-029 | verification (SFD-001 to SFD-004) | proven |
 | SVA-010 | Each safe path alone brings a pin to its safe state; without a request neither acts | REQ-FUNC-034 | verification (SFP-001 to SFP-003) | proven |
 | COV-001 | Every trigger type x detect enable x mask | REQ-FUNC-006 to REQ-FUNC-009 | verification | 100 percent |
 | COV-002 | Every system event set and cleared | REQ-FUNC-010 | verification | 100 percent |
@@ -2338,7 +2349,7 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | REQ-FUNC-026 | m_gpio_pad | TEST-026 | Simulation | CFG-FULL |
 | REQ-FUNC-027 | m_gpio_core, m_gpio_dcls, m_gpio_top | TEST-028 to TEST-030, SVA-009 | Simulation, formal, fault injection | CFG-ASILB, CFG-ASILD |
 | REQ-FUNC-028 | m_gpio_aon, m_gpio_dcls, m_gpio_top | TEST-028 to TEST-030, SVA-009 | Simulation, formal, fault injection | CFG-ASILB, CFG-ASILD |
-| REQ-FUNC-029 | m_gpio_dcls, m_gpio_top | TEST-028, TEST-029 | Simulation, fault injection | CFG-ASILB, CFG-ASILD |
+| REQ-FUNC-029 | m_gpio_dcls, m_gpio_alarm, m_gpio_top | TEST-028, TEST-029, SVA-009 | Simulation, formal, fault injection | CFG-ASILB, CFG-ASILD |
 | REQ-FUNC-030 | m_gpio_sync, m_gpio_core | TEST-027 to TEST-030, SVA-008 | Simulation, formal, fault injection | CFG-ASILB, CFG-ASILD |
 | REQ-FUNC-031 | m_gpio_mon | TEST-027 to TEST-030 | Simulation, fault injection | CFG-ASILB, CFG-ASILD |
 | REQ-FUNC-032 | m_gpio_alarm, m_gpio_pad | TEST-027, TEST-028 | Simulation, fault injection | CFG-ASILB, CFG-ASILD |
@@ -2420,11 +2431,15 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | DEC-039 | Decision | The pad monitor uses the settings that u_pad uses, in the same cycle, and not the settings of the copy: a delayed copy of the settings gave a false alarm at each change. The lockstep compares the settings | REQ-FUNC-031, M11 | Decided by Claude 2026-12-28 (RTL) |
 | DEC-040 | Decision | The copy is released 2 cycles after the main logic by `m_gpio_dcls`, not by a delayed reset pin, so the distance is exact for each order in which the two reset synchronizers release | REQ-FUNC-027, M09 | Decided by Claude 2026-12-28 (RTL) |
 | DEC-041 | Decision | The negative alarm wires and their synchronizers reset to 1, so a reset of one domain is not shown as an alarm | REQ-FUNC-032, M12 | Decided by Claude 2026-12-28 (RTL) |
+| DEC-042 | Decision | The safe-state event and the loopback error event are formed in `m_gpio_core` from the synchronized request and the error bits of the pins, so both lockstep copies form them and a fault of an event is found. The timing of `gpio_sraw` does not change | REQ-FUNC-024, REQ-FUNC-025, REQ-FUNC-027, M02, M05, M07 | Approved by the user 2026-12-28 (BUG-015, BUG-017) |
+| DEC-043 | Decision | A watchdog in `m_gpio_dcls` has the reset of the main logic and acts on the alarm wires and the safe level without the alarm flops, because a stuck reset of the copy holds these flops in reset. It shows in `rst_apb` or `rst_aon` and has no error injection of its own | REQ-FUNC-029, REQ-FUNC-032, M09, M12 | Approved by the user 2026-12-28 (BUG-016) |
+| DEC-044 | Decision | The test injection of the loopback check finds the lowest watched pin in two stages: the lowest group of 4 pins with a candidate, then the lowest pin in this group. It has no carry chain over all pins; the selected pin is the same as before | REQ-FUNC-033, 13.2 DP-011, M05 | Approved by the user 2026-12-28 (BUG-018) |
 | OPEN-004 | Open item | The logic-depth estimate of `vlsit_logic_depth.py` for CLK-APB was 40 generic gate levels (target 30): the generic area-oriented gate mapping turned the 32-bit `+ 1` of the edge counter into a ripple chain | 13.2 DP-002 | Closed 2026-12-23 by DEC-021: 25 levels on CLK-APB and CLK-AON |
 | OPEN-001 | Open item | APB statements are not checked against the converted IHI 0024 (file not present; R-006) | Section 6.3, 11.4 | Supply the standard Markdown or accept the generator reference |
 | OPEN-002 | Open item | Waveform plan (10.3), module list for module specifications (14.2), block diagram, FSM figures and 11.2 flowchart wait for the user's confirmation (R-024, R-082) | Figures and module files | Closed 2026-12-23: plan WF-001 to WF-022 and the 4-module hierarchy confirmed by the user; all figures and module files written |
 | OPEN-003 | Open item | Waveform plan rows WF-023 to WF-028 of FEAT-017 to FEAT-023 wait for the user's confirmation (R-024) | Figures of 10.3 | Closed 2026-12-23: confirmed with the extra corner cases WF-029, WF-030 |
 | OPEN-005 | Open item | The safety operations OP-022 and OP-023 have no waveform. Proposed: WF-031 fault in the main logic, compare, alarm and safe level (error); WF-032 key, clear and injection (success); WF-033 write without the key (error) (R-024) | Figures of 10.3 | Open: the user chooses the waveforms before they are drawn |
+| OPEN-006 | Open item | The path DP-011 has 47 generic gate levels at 32 pins and safety level 2 (limit 30). The RTL before BUG-015 to BUG-017 had 46, so the path came with the safety level and not with these fixes | 13.2 DP-011, 13.3 | Closed 2026-12-29 by DEC-044 (BUG-018): 30 levels in the same measurement, exactly the limit; the frequency has to be confirmed by STA with the target library |
 
 ## 21. Glossary
 
