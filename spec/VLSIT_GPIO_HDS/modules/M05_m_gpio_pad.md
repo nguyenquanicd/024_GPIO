@@ -46,7 +46,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-08 | Configuration check | Parity of a protected value differs from its stored parity outside its update window | `o_cfg_err_evt` pulse | 1 | REQ-FUNC-026 |
 | MFN-09 | Safe level on an alarm | `i_force_p` = 1 | Pins with `i_safe_en` = 1 go to their safe state | 0 (combinational) | REQ-FUNC-032 |
 | MFN-10 | Second safe path | `i_safe_req` = 1, hold of the second path, or `i_force_n` = 0 | Pins with `i_safe_en_r` = 1 go to the safe state of the copy settings, also when the first path fails | 0 (combinational) | REQ-FUNC-034 |
-| MFN-11 | Compare of the two safe paths | The two hold flags or active terms differ, or `i_inj_dup` | `o_dup_err` pulse | 4 cycles of difference in a row + 1 | REQ-FUNC-034 |
+| MFN-11 | Compare of the two safe paths | The two hold flags or active terms differ, or `i_inj_dup` | `o_dup_err` = 1 for as long as the difference lasts; one cycle for an injection | 4 cycles of difference in a row + 1 | REQ-FUNC-034 |
 
 ## 4. Architecture
 
@@ -578,7 +578,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
 | i_safe_rel_we_r | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Release event of the copy | u_dont_touch_core_r |
 | i_inj_dup | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the compare of the two paths | u_core |
 | o_safe_hold_r | output | 1 | level | CLK-APB | 0 | Hold flag of the second path | u_mon |
-| o_dup_err | output | 1 | pulse | CLK-APB | 0 | The two safe paths differ | u_alarm |
+| o_dup_err | output | 1 | level | CLK-APB | 0 | The two safe paths differ | u_alarm |
 | i_sfty_pin | input | PARA_PIN_NUM | level | CLK-APB | 0 | Watched pins | u_core |
 | o_pad_dir | output | PARA_PIN_NUM | level | CLK-APB; async at level 0 | 0; pad at level 0 | Pad levels for the direct readback; one flop at a safety level, the pad itself at level 0 | u_core |
 | i_inj_ochk | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the loopback check | u_core |

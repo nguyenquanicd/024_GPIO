@@ -29,7 +29,7 @@ This document lets a verification engineer who has not seen the code review the 
 In scope:
 
 - The RTL of `rtl_v2/filelist.f`, top module `m_gpio_top`, in the six configurations of specification section 8: CFG-FULL, CFG-BASE, CFG-MCU32, CFG-MIN1, CFG-CAM16 and CFG-SAFE16, and in the verification-only configuration CFG-ALL32 (32 pins, every option; not in specification section 8); three build branches: synthesis (`VLSIT_SYNTHESIS`, library cells of `000_Common/rtl_cells`), metastable (behavioural synchronizer models with randomized resolution) and netlist (generic gates from Yosys, no delays; CFG-FULL and CFG-SAFE16).
-- The safety level of the same RTL (`PARA_ASIL_TARGET` = 1 or 2): CFG-ASILB, CFG-ASILD, CFG-ASILD32 (32 pins, 3 synchronizer stages, options switched on only by the level) and CFG-ASILB1 (1 pin, other options off), with four more test files, fault injection on a gate netlist and four more formal wrappers or runs.
+- The safety level of the same RTL (`PARA_ASIL_TARGET` = 1 or 2): CFG-ASILB, CFG-ASILD, CFG-ASILD32 (32 pins, 3 synchronizer stages, options switched on only by the level) and CFG-ASILB1 (1 pin, other options off), with four more test files, fault injection on a gate netlist and five more formal wrappers.
 - The verification assets: one SystemVerilog module testbench (`tb/`), 24 test files (`tests/`), two passive checkers with 48 assertions, a register reference model, fault-injection overrides, the runner `scripts/run_tb.py`.
 - The results of the regression and the fault qualification run on 2026-12-28 and 2026-12-29, after the fixes of BUG-015 to BUG-017 (detection gaps of the safety levels) and BUG-018 (depth of the loopback test injection).
 - An AON reset alone still repeats the event pulse of a level trigger that stays active and of a pattern that still matches, because both go inactive with the valid flag and return with it. The specification does not state this case; no testcase checks it.
@@ -120,7 +120,7 @@ Out of scope (each with the reason and where the gap is recorded):
 | Alternate function and safe state (REQ-FUNC-021..024) | - | t_alt_safe, t_opt_cross | tb_model.svh | SVA-005 | Measured |
 | Output check and loopback (REQ-FUNC-025) | - | t_ochk_loopback | - | - | Measured |
 | APB parity (REQ-IF-006, 007) | - | t_apb_parity | - | SVA-006, SVA-007, APB-30 | Measured |
-| Safety level (REQ-FUNC-027..034, REQ-PARAM-007) | - | t_sfty_ctrl, t_sfty_fault, t_sfty_quiet, t_sfty_load; all tests of the other groups run at the level too | gate netlist against the RTL | alarm monitor of tb_sfty.svh; formal SFS, SFD, SFP | Measured |
+| Safety level (REQ-FUNC-027..034, REQ-PARAM-007) | - | t_sfty_ctrl, t_sfty_fault, t_sfty_quiet, t_sfty_load; all tests of the other groups run at the level too | gate netlist against the RTL | alarm monitor of tb_sfty.svh; formal SFS, SFE, SFD, SFP, SFH | Measured |
 | Boot and capability registers (REQ-PARAM-004..006) | - | t_boot_caps | tb_model.svh | - | Measured |
 | Reset and event ordering (REQ-RESET-001, 002) | - | t_reset_events | tb_model.svh | APB-21 | Measured |
 | Illegal parameters (TEST-016, REQ-PARAM-003) | `scripts/check_params.py` | - | - | gpio_param_chk.sv | Measured |
@@ -609,7 +609,7 @@ Prerequisites: OSS CAD Suite on PATH (`iverilog`, `vvp`), Python 3.11; TEMP and 
 - Stimulus layering: register access and pad tasks, combined in the test into the software sequences of HDS 10.
 - Directed, constrained-random and fault-injection mix: directed sequences with seeded random data values; 15 deliberate faults for qualification (R-096).
 - Reference model coupling: inline task calls on every OKAY access; no measurable cost.
-- Formal share: 37 assertions and 38 covers on the configuration lock, the wake clear, the DMA handshakes, the level crossing after a reset and the safety blocks (lockstep start and compare, doubled synchronizers, two safe paths); 130 of 132 results as expected, 0 failed, 2 undecided (WAKE_S2D `as_wcl_done`, WAKE_S2D `as_wcl_held`), 2026-12-29 (`verification_v2/formal/gpio_formal_report.md`).
+- Formal share: 40 assertions and 43 covers on the configuration lock, the wake clear, the DMA handshakes, the level crossing after a reset and the safety blocks (lockstep start and compare, doubled synchronizers, two safe paths); 140 of 142 results as expected, 0 failed, 2 undecided (WAKE_S2D `as_wcl_done`, WAKE_S2D `as_wcl_held`), 2026-12-29 (`verification_v2/formal/gpio_formal_report.md`).
 - Clocks, resets and reset in the middle of traffic: two asynchronous clocks; t_reset_events resets during pending events.
 - End of test: `tb_finish` after the last step, watchdog per test.
 - Error injection hooks: output override masks and stimulus corruption in `tb_faults.svh`; never a `force` that stays on the DUT. Counter start values and emulated flips of a flop are loaded once between two clock edges (`tb_deposit.svh`).
@@ -1040,7 +1040,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 | G5 | Closed 2026-12-24: t_upset_sweep | two flips at once and the two design properties named in 8.7 remain |
 | G6 | TEST-016 closed 2026-12-24: `scripts/check_params.py`. The check is in the verification wrapper, as REQ-PARAM-003 asks; the RTL alone accepts an illegal parameter without a message, so an SoC that instantiates `m_gpio_top` directly is not warned. The simulation part of TEST-017 is t_clk_ratio. CDC tool, STA and DFT (TEST-017..019) still open | REQ-CLK-002 and REQ-PPA-001 unverified; REQ-CLK-001 by simulation only, without the ratio 15259 (500 MHz with 32.768 kHz); REQ-DFT-001 only for the reset bypass |
 | G7 | Closed 2026-12-24: CFG-MCU32 runs three metastable seeds | CFG-SAFE16, CFG-ALL32, CFG-CAM16, CFG-BASE and CFG-MIN1 run one |
-| G8 | Netlist closed in part 2026-12-24: generic gates, zero delay, 22 runs. Formal property run on the lock, wake clear, DMA handshakes, the level crossing after a reset and the safety blocks: 130 of 132 results as expected, 0 failed, 2 undecided (WAKE_S2D `as_wcl_done`, WAKE_S2D `as_wcl_held`), 2026-12-29 (BUG-009 to BUG-016 fixed); the fault check shows two gaps of the safety properties (formal report, section 5), other functions not covered; no X-propagation tool, no power-aware run | those defect classes undetected |
+| G8 | Netlist closed in part 2026-12-24: generic gates, zero delay, 22 runs. Formal property run on the lock, wake clear, DMA handshakes, the level crossing after a reset and the safety blocks: 140 of 142 results as expected, 0 failed, 2 undecided (WAKE_S2D `as_wcl_done`, WAKE_S2D `as_wcl_held`), 2026-12-29 (BUG-009 to BUG-016 fixed); the two gaps found by the fault check of the safety properties are closed by SFS-003, SFP-004 and SFP-005 (formal report, section 5), other functions not covered; no X-propagation tool, no power-aware run | those defect classes undetected |
 | G9 | Figures drawn by a script, not checked in the draw.io editor | layout overlaps possible |
 
 ---

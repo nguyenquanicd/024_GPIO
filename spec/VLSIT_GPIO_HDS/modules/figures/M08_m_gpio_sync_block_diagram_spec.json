@@ -134,7 +134,7 @@
       "pos": 0,
       "text": [
         "ERR",
-        "Error pulse"
+        "Error flag"
       ]
     }
   ],
@@ -177,7 +177,7 @@
     },
     {
       "id": "ERR",
-      "name": "Error pulse",
+      "name": "Error flag",
       "category": "custom",
       "active": "Difference check -> u_alarm",
       "signals": "o_err"

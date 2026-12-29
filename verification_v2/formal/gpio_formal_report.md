@@ -4,9 +4,9 @@
 |---|---|
 | Date | 2026-12-29 |
 | Design | `rtl_v2` at commit `332ce5c` (GPIO 2.1 with `PARA_ASIL_TARGET`, fixes up to BUG-018) |
-| Plan | `gpio_formal_test_plan.md`, revision 6. The runs of the safety level are step 7 of the approved change plan (2026-12-28); the property code of revision 6 waits for the review of the user (Q-006) |
+| Plan | `gpio_formal_test_plan.md`, revision 6. The runs of the safety level are step 7 of the approved change plan (2026-12-28); the property code of revision 6 was approved by the user on 2026-12-29 (Q-006), with the order to add SFS-003, SFP-004 and SFP-005 |
 | Tool | Yosys 0.72+51 with the slang plugin, engine ABC `pdr` (unbounded proof) |
-| Overall result | **Not complete: 130 of 132 as expected, 0 failed, 2 undecided** |
+| Overall result | **Not complete: 140 of 142 as expected, 0 failed, 2 undecided** |
 
 ## 1. Summary
 
@@ -23,6 +23,8 @@
 | **Safety:** SFS, duplicate synchronizers (SM-11), 2 and 3 stages | 2 | 8 of 8 | proven |
 | **Safety:** SFD, lockstep start, compare and watchdog (SM-07, SM-08), 2 and 3 stages | 2 | 18 of 18 | proven |
 | **Safety:** SFP, two safe paths (SM-13) | 1 | 6 of 6 | proven |
+| **Safety:** SFE, a lasting difference of two synchronizers is reported (SM-11), 2 and 3 stages | 2 | 4 of 4 | proven |
+| **Safety:** SFH, second hold flag and compare of the two paths (SM-13) | 1 | 6 of 6 | proven |
 
 Every cover was reached, so no proven assertion is vacuous for lack of its scenario. SFD-002 has no cover of its own; `c_sfd_dist` and `c_sfd_find` of the same runs show that both resets are released and the compare runs.
 
@@ -61,8 +63,8 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | CDC-004 (stable mask) | verified for 2 and 3 stages for every clear with a guarantee (WCL-007, WCL-008). The change of the mask by an APB reset itself is taken by the mask synchronizers and is not a subject of these properties. WCL-008 has no answer in WAKE_S2D |
 | REQ-FUNC-028 (compare with the copy, start after a reset) | verified in part: `m_gpio_dcls` with a small state machine in place of the core, 2 and 3 stages, resets at any time. The real core and its copy are compared in simulation and fault injection |
 | REQ-FUNC-029 (reset compare and watchdog) | verified for: no false alarm, and a stuck reset of the copy is reported within 18 cycles. The report of a stuck main reset synchronizer is a simulation result |
-| REQ-FUNC-030 (doubled synchronizers) | verified for: no false alarm and no added delay, for a level longer than one destination clock period (AOU-14). **Not verified here:** that a lasting difference is reported (fault SY3) |
-| REQ-FUNC-034 (two safe paths) | verified for the pads: either path alone gives the safe level. **Not verified here:** the second hold flag itself (fault SP6) and the compare of the two paths |
+| REQ-FUNC-030 (doubled synchronizers) | verified for: no false alarm and no added delay, for a level longer than one destination clock period (AOU-14); and for: a difference of 4 cycles in a row on a watched bit is reported in the next cycle, a shorter one and an unwatched bit are not |
+| REQ-FUNC-034 (two safe paths) | verified for the pads: either path alone gives the safe level. The second hold flag follows its rules, and a difference of the two paths of 4 cycles in a row is reported, a shorter one is not. **Not verified here:** the second bus logic and the error injection |
 | REQ-FUNC-027, 031, 032, 033 | no formal property; evidence by simulation and fault injection (`../dv_spec.md`, section 6.5) |
 
 ## 4. Results per property
@@ -203,6 +205,16 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | SFP | `c_sfp_path2` | cover | COVERED | 1 |
 | SFP | `as_sfp_off` | assert | PROVEN | - |
 | SFP | `c_sfp_off` | cover | COVERED | 1 |
+| SFE_S2 | `as_sfs_find` | assert | PROVEN | - |
+| SFE_S2 | `c_sfs_find` | cover | COVERED | 20 |
+| SFE_S3 | `as_sfs_find` | assert | PROVEN | - |
+| SFE_S3 | `c_sfs_find` | cover | COVERED | 24 |
+| SFH | `as_sfp_dup` | assert | PROVEN | - |
+| SFH | `c_sfp_dup` | cover | COVERED | 17 |
+| SFH | `as_sfp_hold` | assert | PROVEN | - |
+| SFH | `c_sfp_hold` | cover | COVERED | 8 |
+| SFH | `c_sfp_rel` | cover | COVERED | 10 |
+| SFH | `c_sfp_wait` | cover | COVERED | 13 |
 
 ## 5. Fault check
 
@@ -261,25 +273,35 @@ DM1 was not detected in the previous run; `as_dma_once` (DMA-003) detects it. WK
 | SP5 | SFP | second path always active | DETECTED | as_sfp_path1 as_sfp_off |
 | SP6 | SFP | second hold flag is never set | NOT DETECTED | none |
 
-The two undetected faults show gaps of the property set, not errors of the RTL:
+The two undetected faults showed gaps of the property set, not errors of the RTL. SFS-003, SFP-004 and SFP-005 close them (approved and added on 2026-12-29). Fault check of these three: 9 single faults, 9 detected.
 
-| Fault | Missing property | Other evidence | Proposal (needs approval) |
-|---|---|---|---|
-| SY3 | a difference of two synchronizers that lasts 4 cycles raises the error | `t_sfty_fault` holds one synchronizer of a pin; fault injection on the second synchronizers: every wrong output was detected | SFS-003: a lasting difference is reported within a fixed number of cycles |
-| SP6 | the second hold flag is set and released by its rules, and a lasting difference of the two flags raises `safe_dup` | fault injection on the second safe path at ASIL D: 7 wrong outputs, all detected | SFP-004 and SFP-005 for the hold flag and for the compare |
+| Fault | Run | Change | Result | Failing assertions |
+|---|---|---|---|---|
+| SY3 | SFE_S2 | difference is never reported | DETECTED | as_sfs_find |
+| SY4 | SFE_S2 | watch mask ignored | DETECTED | as_sfs_find |
+| SY5 | SFE_S2 | difference filter one cycle short | DETECTED | as_sfs_find |
+| SY6 | SFE_S2 | second bit is not reported | DETECTED | as_sfs_find |
+| SP6 | SFH | second hold flag is never set | DETECTED | as_sfp_hold as_sfp_dup |
+| SP7 | SFH | release does not wait for the first request | DETECTED | as_sfp_hold as_sfp_dup |
+| SP8 | SFH | hold flags are not compared | DETECTED | as_sfp_dup |
+| SP9 | SFH | compare of the two paths without filter | DETECTED | as_sfp_dup |
+| SP10 | SFH | difference of the two paths is never reported | DETECTED | as_sfp_dup |
+
+A first version of SFH used ideal synchronizers and did not detect SP7, because both synchronized requests then change in the same cycle. The delivered version uses the late sampling model, and `c_sfp_wait` shows that the case is reached.
 
 ## 6. Changes since the previous run
 
 - RTL: GPIO 2.1 with the safety level, new modules `m_gpio_sync`, `m_gpio_dcls` and `m_gpio_core`, fixes of BUG-015 to BUG-018. All runs were repeated on this RTL, the 9 earlier ones too.
 - Properties: SFS, SFD and SFP added; WAKE and VLD also with doubled synchronizers. The earlier property texts are unchanged except for the connection of the new modules in the WAKE and VLD wrappers (`fv_sides.sv`).
-- `run_formal.py`: seven runs added; an assertion may use other proven assertions of its run as lemmas, and counts only when all of them are proven.
+- SFS-003 (run SFE) and SFP-004, SFP-005 (run SFH) added after the fault check, in wrappers of their own; the other wrappers did not change.
+- `run_formal.py`: ten runs added; an assertion may use other proven assertions of its run as lemmas, and counts only when all of them are proven.
 
 ## 7. Limits
 
 - 2 pins, 1 pin in VLD; debounce off in WAKE; counters, debounce and wake off in LTOP.
 - Synchronizer cells are replaced by a model in which a changed bit may arrive one cycle late. Glitches are not modelled.
 - VLD uses a constant pad. It does not check the event pulse of a level trigger or a pattern match, which an AON reset alone repeats while the pad keeps the condition true.
-- Safety level: the agreement of two synchronizers in SFS is a copy of the logic in the wrapper, not the lines of `m_gpio_core` and `m_gpio_aon`. SFD uses a small state machine instead of the core, SFS one bit, SFP 2 pins. The alarm block, the pad monitor, the second bus logic and the injection inputs have no formal property.
+- Safety level: the agreement of two synchronizers in SFS is a copy of the logic in the wrapper, not the lines of `m_gpio_core` and `m_gpio_aon`. SFD uses a small state machine instead of the core, SFS one bit, SFP 2 pins. The alarm block, the pad monitor, the second bus logic and the injection inputs have no formal property. SFP-005 is not checked after an injection.
 - Not covered: SVA-002 and SVA-004 to SVA-007, capture data path, debounce, parity and safe state.
 - SR-002 and SR-003 of `gpio_spec_review.md` are open.
 - No CDC or RDC tool was run on the reset paths `u_rst_sync_hs` and `u_rst_lvl`.

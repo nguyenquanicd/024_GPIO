@@ -19,7 +19,7 @@
 <text x="1070" y="851" text-anchor="middle">WCH</text>
 <text x="1070" y="873" text-anchor="middle">Watched bits and test</text>
 <text x="1305" y="706" text-anchor="middle">ERR</text>
-<text x="1305" y="728" text-anchor="middle">Error pulse</text>
+<text x="1305" y="728" text-anchor="middle">Error flag</text>
 <text x="395" y="536" text-anchor="middle">DA</text>
 <text x="395" y="558" text-anchor="middle">Asynchronous bits</text>
 <path d="M 1070 830 L 1070 740" fill="none" stroke="#000000" stroke-width="2.0"/>

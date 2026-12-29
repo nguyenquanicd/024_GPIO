@@ -2223,9 +2223,9 @@ Block-level simulation of `m_gpio_top` in the configurations of section 4 with a
 | SVA-005 | Safe-enabled pin shows its safe state whenever the request or hold is active | REQ-FUNC-023 | verification | proven |
 | SVA-006 | An access with a setup-phase parity error never selects u_csr | REQ-IF-006 | verification | proven |
 | SVA-007 | Response check bits always have odd parity outside injection | REQ-IF-007 | verification | proven |
-| SVA-008 | The two synchronizers of a bit never differ long enough for an alarm without a fault, and a stuck one is reported | REQ-FUNC-030 | verification (SFS-001, SFS-002) | proven |
+| SVA-008 | The two synchronizers of a bit never differ long enough for an alarm without a fault, and a stuck one is reported | REQ-FUNC-030 | verification (SFS-001 to SFS-003) | proven |
 | SVA-009 | The copy starts exactly 2 cycles after the main logic for every release order, every flipped output is reported, and the compare watchdog is quiet without a fault and reports a stuck reset of the copy within 18 cycles | REQ-FUNC-027 to REQ-FUNC-029 | verification (SFD-001 to SFD-004) | proven |
-| SVA-010 | Each safe path alone brings a pin to its safe state; without a request neither acts | REQ-FUNC-034 | verification (SFP-001 to SFP-003) | proven |
+| SVA-010 | Each safe path alone brings a pin to its safe state; without a request neither acts; the second hold flag follows its rules, and a lasting difference of the two paths is reported | REQ-FUNC-034 | verification (SFP-001 to SFP-005) | proven |
 | COV-001 | Every trigger type x detect enable x mask | REQ-FUNC-006 to REQ-FUNC-009 | verification | 100 percent |
 | COV-002 | Every system event set and cleared | REQ-FUNC-010 | verification | 100 percent |
 | COV-003 | Every pad source (GPIO, function 0, function 1, safe) x drive type | REQ-FUNC-021, REQ-FUNC-023 | verification | 100 percent |

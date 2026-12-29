@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`; for the safety level also `m_gpio_sync`, `m_gpio_dcls` and the second safe path of `m_gpio_pad`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-031). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 37 assertions, 38 covers, 5 assumptions, in 9 wrappers and 16 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
+Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`; for the safety level also `m_gpio_sync`, `m_gpio_dcls` and the second safe path of `m_gpio_pad`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-031). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 40 assertions, 43 covers, 5 assumptions, in 11 wrappers and 19 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
 
 Terms: SystemVerilog Assertions (SVA); Register-Transfer Level (RTL); Clock-Domain Crossing (CDC); Always-On domain (AON); Advanced Peripheral Bus (APB); Direct Memory Access (DMA).
 
@@ -55,6 +55,8 @@ Wake settings change only while the wake enable of the pin is 0 (11.2.9): the ex
 | SFS_S2, SFS_S3 | 1 bit, doubled, `PARA_SYNC_STAGES` 2 and 3 | reset pin asserted in the first step | every bit has the same logic | the agreement logic is a copy in the wrapper, not the lines of `m_gpio_core` and `m_gpio_aon`; injection input tied to 0 |
 | SFD_S2, SFD_S3 | `m_gpio_dcls` with a small state machine in place of the core, `PARA_SYNC_STAGES` 2 and 3 | same | start, compare and watchdog do not depend on the content of the core | the real core and its copy; the filtered output bits; injection inputs |
 | SFP | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2 | none needed, the checked path has no clock | either path must work alone | hold flags, compare of the two paths, pad monitor |
+| SFE_S2, SFE_S3 | `m_gpio_sync`, 2 bits, doubled, free watch mask, `PARA_SYNC_STAGES` 2 and 3 | reset pin asserted in the first step | without `am_width` every pattern of differences occurs, a stuck synchronizer included; two bits show the watch mask | injection input tied to 0 |
+| SFH | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2, late sampling model of the synchronizers | both resets asserted in the first step | the two requests can differ by one cycle, as in silicon | 3 stages; the compare after an injection |
 
 Reset: in HS, DMA, LOCK and LTOP the reset is sampled at the clock edge, so a reset pulse between two edges is not covered; in WAKE and VLD every reset and clock edge is a separate step, so it is covered.
 
@@ -96,7 +98,7 @@ Loaded project (R-048): `run_formal.py load` on 2026-12-25, 6 of 6 runs loaded, 
 | `am_ratio`, `am_ratio_w` | REQ-CLK-001 | f(CLK-APB) is at least f(CLK-AON) while both run | at most one CLK-AON edge between two CLK-APB edges (VLD); the second one keeps the edge count from wrapping | integration rule |
 | `am_width` | ASM-014, AOU-14 | a watched level lasts longer than one period of the destination clock | `i_d` does not change before two consecutive clock edges (SFS) | integration rule |
 
-HS, DMA, LOCK, LTOP and SFD have no assumption except the start state; SFP has none.
+HS, DMA, LOCK, LTOP, SFD, SFE and SFH have no assumption except the start state; SFP has none.
 
 ## 7. Property plan
 
@@ -132,6 +134,7 @@ All: engine `pdr`, unbounded.
 | VLD-001 | REQ-RESET-002 | none | With a constant pad, no reset gives a wake status or a wake request | `as_vld_wake` | DEC-031 | VLD_S2, VLD_S3, VLD_S2N |
 | SFS-001 | REQ-FUNC-030 | none | Two synchronizers that decide differently give no error, for every level that lasts longer than the filter | `as_sfs_quiet` | CDC-010 | SFS_S2, SFS_S3 |
 | SFS-002 | REQ-FUNC-030 | none | The agreed level is not later than one synchronizer in its worst case | `as_sfs_late` | CDC-010 | SFS_S2, SFS_S3 |
+| SFS-003 | REQ-FUNC-030 | none | A difference of 4 cycles in a row on a watched bit is reported in the next cycle, and nothing else is | `as_sfs_find` | CDC-010 | SFE_S2, SFE_S3 |
 | SFD-001 | REQ-FUNC-028 | none | The reset of the copy is released exactly 2 cycles after the main reset, for every release of the two reset synchronizers | `as_sfd_dist` | OP-022 | SFD_S2, SFD_S3 |
 | SFD-002 | REQ-FUNC-028 | none | No compare error without a fault and no reset error | `as_sfd_quiet`, `as_sfd_rst` | OP-022 | SFD_S2, SFD_S3 |
 | SFD-003 | REQ-FUNC-028 | none | A wrong output bit of the copy is reported at the next clock edge | `as_sfd_find` | OP-022 | SFD_S2, SFD_S3 |
@@ -139,6 +142,8 @@ All: engine `pdr`, unbounded.
 | SFP-001 | REQ-FUNC-034 | none | The first safe path alone gives the safe level | `as_sfp_path1` | REQ-FUNC-023 | SFP |
 | SFP-002 | REQ-FUNC-034 | none | The second safe path gives the safe level whatever the first one does | `as_sfp_path2` | REQ-FUNC-034 | SFP |
 | SFP-003 | REQ-FUNC-034 | none | With neither path active the pad follows the pad multiplexer | `as_sfp_off` | REQ-FUNC-021 | SFP |
+| SFP-004 | REQ-FUNC-034 | none | The second hold flag is set by a rising request with the latch setting and cleared only by a release while both synchronized requests are 0; the set wins | `as_sfp_hold` | REQ-FUNC-024 | SFH |
+| SFP-005 | REQ-FUNC-034 | none | A difference of the two requests or hold flags of 4 cycles in a row is reported in the next cycle, and nothing else is | `as_sfp_dup` | ERR-015 | SFH |
 
 The properties WCL-001 to WCL-008 and VLD-001 also run with doubled synchronizers (WAKE_S2D, VLD_S2D), because the agreement of two synchronizers changes the time at which a bit arrives.
 
@@ -169,7 +174,7 @@ Every assertion PROVEN and every cover COVERED in every run of its configuration
 | Q-003 | Apply the RTL fix of BUG-009, the property changes of revision 3 (section 12) and the specification update | apply, do not apply | "Approve and apply" (user, 2026-12-26) | approved without changes |
 | Q-004 | Apply the RTL fixes of BUG-010 to BUG-012, the two longer bounds and the property changes of revision 4 (section 12) | approve, do not approve | "yes" (user, 2026-12-26) | approved without changes |
 | Q-005 | Apply the RTL fixes of BUG-013 and BUG-014 with their tests and proofs (revision 5, section 12) | approve, do not approve | "Apply the fixes" (user, 2026-12-27) | approved without changes |
-| Q-006 | Review the property code of revision 6 (safety level: SFS, SFD with SFD-004, SFP, WAKE_S2D, VLD_S2D) | approve, approve with changes | none yet | The proofs themselves are step 7 of the approved RTL change plan (user, 2026-12-28); the property code was not shown separately |
+| Q-006 | Review the property code of revision 6 (safety level: SFS, SFD with SFD-004, SFP, WAKE_S2D, VLD_S2D) | approve, approve with changes | "Approve and add them" (user, 2026-12-29) | approved without changes; SFS-003, SFP-004 and SFP-005 to be added |
 
 ## 12. Approval record
 
@@ -215,7 +220,7 @@ Revision 5 (2026-12-27): approved by the user (engineer of this repository) on 2
 | `am_ratio`, `am_ratio_w` added for VLD only | REQ-CLK-001: the fix relies on one APB cycle per AON cycle |
 | WAKE wrapper: `m_gpio_rst_lvl` and `i_rst_n_lvl` connected | new module and port of DEC-031; no WAKE property changed |
 
-Revision 6 (2026-12-29): **the property code is not yet approved** (Q-006). The runs are step 7 of the change plan of the safety level, approved by the user on 2026-12-28. SHA-256 (LF line ends): `gpio_sfty_sync_formal.sv` 065ecca102c3b2f83919aed602cb74181a49745d55b30dc0081be8f50a1f114e, `gpio_sfty_dcls_formal.sv` 2f9f6bbf8f1f844fdc8a4c6b1b0b8ac479d5c759b92bfbbd714aa2a2bd965460, `gpio_sfty_safe_formal.sv` ee4a97b4071a234d6b65a544742707f9b17c7cafe8e63353c7deb7dc2410ef80, `gpio_wake_formal.sv` 5ea5bab840f31c4290a0e99f31491cc1532b7ba860dd38591595647a52c4b265, `gpio_valid_formal.sv` c6595b86bb939958a9ded156d68522d0256f5ccfab25234a84a218025c6e9af3.
+Revision 6 (2026-12-29): approved by the user (engineer of this repository) on 2026-12-29 with "Approve and add them" (Q-006), without changes. The runs are step 7 of the change plan of the safety level, approved by the user on 2026-12-28. SHA-256 (LF line ends): `gpio_sfty_sync_formal.sv` 065ecca102c3b2f83919aed602cb74181a49745d55b30dc0081be8f50a1f114e, `gpio_sfty_dcls_formal.sv` 2f9f6bbf8f1f844fdc8a4c6b1b0b8ac479d5c759b92bfbbd714aa2a2bd965460, `gpio_sfty_safe_formal.sv` ee4a97b4071a234d6b65a544742707f9b17c7cafe8e63353c7deb7dc2410ef80, `gpio_wake_formal.sv` 5ea5bab840f31c4290a0e99f31491cc1532b7ba860dd38591595647a52c4b265, `gpio_valid_formal.sv` c6595b86bb939958a9ded156d68522d0256f5ccfab25234a84a218025c6e9af3.
 
 | Change | Reason |
 |---|---|
@@ -225,4 +230,10 @@ Revision 6 (2026-12-29): **the property code is not yet approved** (Q-006). The 
 | Lemmas for `as_wcl_done` and `as_wcl_held` in WAKE_S2D | both had no answer after 2 hours without them |
 | Comments of `gpio_sfty_safe_formal.sv` (SM-13) and `fv_sync_cells.sv` corrected after the run | wrong mechanism number and an outdated list of runs; no property changed |
 
-Proposed after the fault check of 2026-12-29, not written yet: SFS-003 (a lasting difference is reported), SFP-004 (second hold flag) and SFP-005 (compare of the two paths). See the report, section 5.
+Added with the same approval: SFS-003 (wrapper `gpio_sfty_find_formal`), SFP-004 and SFP-005 (wrapper `gpio_sfty_hold_formal`). The user approved the descriptions shown in the chat; the code was written afterwards. SHA-256 (LF line ends): `gpio_sfty_find_formal.sv` 651dbec6176f0d0bafa746b3f595cec37d4c06654c62d2f0bea491fc24cc4659, `gpio_sfty_hold_formal.sv` d255a3009afa2534932cad7c27a098095bbdb94a2c198fee65b7c569c9e9110c.
+
+| Change | Reason |
+|---|---|
+| SFS-003 in a wrapper without `am_width` | with that limit two correct synchronizers never differ for 4 cycles, so the property would be vacuous |
+| SFP-004, SFP-005 in a wrapper of their own | they need a reset in the first step; the approved SFP properties hold without one |
+| Late sampling model in SFH | with ideal synchronizers the fault check did not detect a release that ignores the first request (SP7) |

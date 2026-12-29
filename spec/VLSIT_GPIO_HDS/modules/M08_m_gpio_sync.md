@@ -30,7 +30,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Function ID | Function | Trigger | Observable result | Latency (cycles) | Requirement |
 |---|---|---|---|---|---|
 | MFN-01 | Synchronize a bit | `i_d` changes | `o_q`, `o_q_r` follow | `PARA_SYNC_STAGES`, one more when metastable | REQ-PARAM-006 |
-| MFN-02 | Report a difference | `o_q` and `o_q_r` of a watched bit differ in 4 cycles in a row | one-cycle pulse of `o_err` | 5 | REQ-FUNC-030 |
+| MFN-02 | Report a difference | `o_q` and `o_q_r` of a watched bit differ in 4 cycles in a row | `o_err` = 1 from the next cycle for as long as the difference lasts | 5 | REQ-FUNC-030 |
 | MFN-03 | Test the check | `i_inj` pulse | the compare of bit 0 is inverted until the check reports | 5 | REQ-FUNC-033 |
 
 ## 4. Architecture
@@ -184,7 +184,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
       "pos": 0,
       "text": [
         "ERR",
-        "Error pulse"
+        "Error flag"
       ]
     }
   ],
@@ -227,7 +227,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
     },
     {
       "id": "ERR",
-      "name": "Error pulse",
+      "name": "Error flag",
       "category": "custom",
       "active": "Difference check -> u_alarm",
       "signals": "o_err"
