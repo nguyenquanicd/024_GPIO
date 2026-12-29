@@ -672,57 +672,72 @@ Reuse targets: a new testcase changes only the test layer and one dispatcher lin
 
 ### 6.5 Fault injection on the gate netlist
 
-`scripts/run_fi.py` builds a generic gate netlist of CFG-ASILB and CFG-ASILD, compares it with the RTL on the port activity of `t_sfty_load` (seeds 1 and 2, no difference and no alarm without a fault), and then injects one fault per run: stuck-at-0 and stuck-at-1 for permanent faults, one flipped flop for transient faults. Up to 380 random faults per block and type are used. A fault counts when an output of the IP becomes wrong; it is detected when an alarm wire changes. The inputs do not react to a fault, which can only lower the coverage. A stuck cell inside a redundant block (LSA, PMON, ...) counts through the alarm that it raises; a stuck cell that only silences a compare has no effect here and is a latent fault, like those of the alarm block.
+`scripts/run_fi.py` builds a generic gate netlist of CFG-ASILB and CFG-ASILD (8 pins) and compares it with the RTL on the port activity of the test. Without a fault there is no difference and no alarm. It then injects one fault per run: stuck-at-0 and stuck-at-1 for permanent faults, one flipped flop for transient faults.
 
-Campaign of 2026-12-29 on the RTL with the fixes of BUG-015 to BUG-018. Each cell: detected of effective faults (coverage in percent; lower limit at 95 percent confidence).
+> **Correction of 2026-12-29.** Earlier issues of this section counted pins that the alarm itself had put into the safe state as wrong outputs. This showed too many detected faults, also for blocks that cannot cause a wrong output at all. The numbers below replace them. The error was in the evaluation, not in the RTL.
+
+**How a fault counts**
+
+- The reaction from the alarm to the pads is cut in the netlist, so a wrong output is a real failure.
+- Reading `gpio_sfty_sts` after an alarm gives other data. This is the report and not a failure.
+- Functional blocks: every gate and flop with both stuck-at faults once, every flop flipped twice. CSR: random samples of 2000 and 1726 faults. Other blocks: 380 random faults of each type.
+- The sample sizes were fixed before the run. Total: 35566 faults for ASIL B and 38080 for ASIL D, with the self-test below.
+
+**Faults with a wrong output.** Each cell: alarm / no alarm but a wrong response parity at the bus host / not detected (lower 95 percent limit of the share with an alarm, in percent).
 
 | Block | Content | ASIL B permanent | ASIL B transient | ASIL D permanent | ASIL D transient |
 |---|---|---|---|---|---|
-| ALM | alarm block (latent faults) | 107 of 171 (62.6; 55.1) | 148 of 148 (100.0; 97.5) | 107 of 171 (62.6; 55.1) | 148 of 148 (100.0; 97.5) |
-| AONL | always-on logic | 245 of 245 (100.0; 98.5) | 101 of 101 (100.0; 96.3) | 245 of 245 (100.0; 98.5) | 100 of 100 (100.0; 96.3) |
-| AONS | synchronizers to CLK-AON | 133 of 133 (100.0; 97.2) | 4 of 5 (80.0; 37.5) | 133 of 133 (100.0; 97.2) | 4 of 5 (80.0; 37.5) |
-| AONS2 | their second synchronizers | 257 of 257 (100.0; 98.5) | 0 of 1 (0.0; 0.0) | 257 of 257 (100.0; 98.5) | 0 of 1 (0.0; 0.0) |
-| CAP | capture | 331 of 331 (100.0; 98.8) | 81 of 81 (100.0; 95.5) | 331 of 331 (100.0; 98.8) | 81 of 81 (100.0; 95.5) |
-| CSR | registers | 234 of 234 (100.0; 98.4) | 137 of 137 (100.0; 97.3) | 234 of 234 (100.0; 98.4) | 137 of 137 (100.0; 97.3) |
-| CTRLL | pin control | 203 of 203 (100.0; 98.1) | 133 of 133 (100.0; 97.2) | 205 of 205 (100.0; 98.2) | 133 of 133 (100.0; 97.2) |
-| CTRLS | synchronizers to CLK-APB | 154 of 154 (100.0; 97.6) | 4 of 4 (100.0; 51.0) | 154 of 154 (100.0; 97.6) | 4 of 4 (100.0; 51.0) |
-| CTRLS2 | their second synchronizers | 106 of 106 (100.0; 96.5) | no fault with an effect | 106 of 106 (100.0; 96.5) | no fault with an effect |
-| LSA | lockstep copy, CLK-APB | 230 of 230 (100.0; 98.4) | 129 of 129 (100.0; 97.1) | 237 of 237 (100.0; 98.4) | 129 of 129 (100.0; 97.1) |
-| LSAC | lockstep compare, CLK-APB | 266 of 266 (100.0; 98.6) | 274 of 274 (100.0; 98.6) | 283 of 283 (100.0; 98.7) | 289 of 289 (100.0; 98.7) |
-| LSN | lockstep copy, CLK-AON | 239 of 239 (100.0; 98.4) | 105 of 105 (100.0; 96.5) | 239 of 239 (100.0; 98.4) | 105 of 105 (100.0; 96.5) |
-| LSNC | lockstep compare, CLK-AON | 272 of 272 (100.0; 98.6) | 41 of 41 (100.0; 91.4) | 272 of 272 (100.0; 98.6) | 41 of 41 (100.0; 91.4) |
-| PADL | pad logic | 127 of 143 (88.8; 82.6) | 105 of 108 (97.2; 92.2) | 155 of 164 (94.5; 89.9) | 108 of 108 (100.0; 96.6) |
-| PMON | pad monitor | 237 of 237 (100.0; 98.4) | 15 of 15 (100.0; 79.6) | 209 of 209 (100.0; 98.2) | 12 of 12 (100.0; 75.8) |
-| RSTS | reset synchronizers | 16 of 16 (100.0; 80.6) | 72 of 72 (100.0; 94.9) | 16 of 16 (100.0; 80.6) | 72 of 72 (100.0; 94.9) |
-| RSTS2 | reset synchronizers of the copies | 15 of 15 (100.0; 79.6) | 72 of 72 (100.0; 94.9) | 15 of 15 (100.0; 79.6) | 72 of 72 (100.0; 94.9) |
-| SAFE2 | second safe path | not present | not present | 13 of 13 (100.0; 77.2) | 36 of 37 (97.3; 86.2) |
-| TOPL | bus logic | 223 of 226 (98.7; 96.2) | 15 of 19 (79.0; 56.7) | 228 of 228 (100.0; 98.3) | 26 of 26 (100.0; 87.1) |
-| TOPL2 | second bus logic | not present | not present | 223 of 223 (100.0; 98.3) | 32 of 32 (100.0; 89.3) |
+| CSR | registers | 1118 / 0 / 0 (99.7) | 525 / 0 / 0 (99.3) | 1115 / 0 / 0 (99.7) | 508 / 0 / 0 (99.2) |
+| CTRLL | pin control | 2782 / 0 / 0 (99.9) | 96 / 0 / 0 (96.2) | 2737 / 0 / 0 (99.9) | 93 / 0 / 0 (96.0) |
+| CAP | capture | 371 / 0 / 0 (99.0) | 23 / 0 / 0 (85.7) | 367 / 0 / 0 (99.0) | 25 / 0 / 0 (86.7) |
+| AONL | always-on logic | 1265 / 0 / 0 (99.7) | 63 / 0 / 0 (94.2) | 1264 / 0 / 0 (99.7) | 68 / 0 / 0 (94.7) |
+| AONS | synchronizers to CLK-AON, first | 113 / 0 / 0 (96.7) | 0 / 0 / 1 (0.0) | 108 / 0 / 0 (96.6) | 0 / 0 / 1 (0.0) |
+| AONS2 | their second synchronizers | 135 / 0 / 0 (97.2) | 0 / 0 / 2 (0.0) | 140 / 0 / 0 (97.3) | no wrong output (380 faults) |
+| CTRLS | synchronizers to CLK-APB, first | 46 / 0 / 0 (92.3) | no wrong output (228 faults) | 46 / 0 / 0 (92.3) | no wrong output (228 faults) |
+| CTRLS2 | their second synchronizers | 158 / 0 / 0 (97.6) | 0 / 0 / 1 (0.0) | 162 / 0 / 0 (97.7) | no wrong output (380 faults) |
+| RSTS apb | reset synchronizer CLK-APB | 3 / 0 / 0 (43.9) | 4 / 0 / 0 (51.0) | 3 / 0 / 0 (43.9) | 4 / 0 / 0 (51.0) |
+| RSTS aon | reset synchronizers CLK-AON | 11 / 0 / 0 (74.1) | 10 / 0 / 0 (72.2) | 8 / 0 / 0 (67.6) | 12 / 0 / 0 (75.8) |
+| PADL mux | pad mux | 324 / 0 / 0 (98.8) | no flop | 389 / 0 / 18 (93.1) | no flop |
+| PADL select | function selection | 63 / 0 / 0 (94.2) | 28 / 0 / 1 (82.8) | 62 / 0 / 0 (94.2) | 31 / 0 / 0 (89.0) |
+| PADL safe | safe control | 18 / 0 / 0 (82.4) | 5 / 0 / 1 (43.6) | 27 / 0 / 0 (87.5) | 5 / 0 / 0 (56.5) |
+| PADL second | second safe path | not present | not present | 7 / 0 / 0 (64.6) | 5 / 0 / 0 (56.5) |
+| PADL alt_in | alternate input gates | 0 / 0 / 32 (0.0) | no flop | 32 / 0 / 0 (89.3) | no flop |
+| PADL direct | direct readback flops | 0 / 0 / 16 (0.0) | no wrong output (16 faults) | 0 / 0 / 16 (0.0) | no wrong output (16 faults) |
+| PADL check | loopback and parity check | 260 / 0 / 0 (98.5) | 24 / 0 / 0 (86.2) | 297 / 0 / 0 (98.7) | 26 / 0 / 0 (87.1) |
+| TOPL path | bus response and access gate | 122 / 96 / 4 (48.4) | 4 / 0 / 2 (30.0) | 184 / 0 / 0 (98.0) | 4 / 0 / 0 (51.0) |
+| TOPL check | bus parity check | 0 / 175 / 0 (0.0) | no wrong output (38 faults) | 176 / 0 / 0 (97.9) | no wrong output (38 faults) |
+| TOPL2 | second bus logic | not present | not present | 84 / 0 / 0 (95.6) | 1 / 0 / 0 (20.6) |
 
-The sample of the pad logic (PADL) moves by several percent when the netlist changes, because other gates are drawn. Therefore every gate and flop of this block was tested on 2026-12-29 with both stuck-at faults, at one random time per seed, on the netlist before and after the fix of BUG-018 (a script of the working session, not in the repository):
+Not in the table: the alarm block (74 undetected at ASIL B and 76 at ASIL D, see below), and at ASIL D the lockstep copy and compare of CLK-APB (47 wrong, all detected) and the reset synchronizers of the copies (138 wrong, all detected). The other check blocks gave no wrong output.
 
-| Pad logic, permanent faults | ASIL B before | ASIL B after | ASIL D before | ASIL D after |
-|---|---|---|---|---|
-| Detected of effective faults | 1697 of 1793 (94.6 %) | 1681 of 1777 (94.6 %) | 2124 of 2192 (96.9 %) | 2113 of 2181 (96.9 %) |
-| Weighted with the gate area | 90.1 % | 90.0 % | 94.3 % | 94.2 % |
-| Undetected: alternate inputs / direct readback / short pad error | 64 / 32 / 0 | 64 / 32 / 0 | 0 / 32 / 36 | 0 / 32 / 36 |
-
-The fix does not change the undetected faults. The area-weighted value at ASIL B is at the 90 percent that the safety analysis assumes for SM-09, with no margin.
-
-Undetected faults outside the alarm block, all of them:
+**Undetected faults**
 
 | Place | Level | Effect | Assessment |
 |---|---|---|---|
 | Direct readback flops of the pads | B, D | wrong `gpio_in` value for pins with `gpio_sync_en` = 0 | known limit: safety inputs use `gpio_sync_en` = 1 (AOU-09) |
 | Gates of `o_alt0_in`, `o_alt1_in` | B | wrong alternate input | the check of this path (SM-17) exists at level 2 only |
-| Bus response gates and flops | B | wrong PREADY, PSLVERR or PRDATA | the second bus logic (SM-12) exists at level 2 only |
-| Flop of `u_sync_safe` or of its second synchronizer, flop of the pad settings | B, D | pads wrong for 2 to 252 ns, then correct again | transient, shorter than the 10 ms fault tolerant time |
-| Gates of the safe selection of a pin (36 faults of 18 gates in the complete test) | D | pad output or enable wrong for 8 to 52 ns in total, in several short intervals | the pad monitor reports a difference that lasts 4 cycles of CLK-APB; the safe requests of this test last 1 to 9 cycles. From the RTL of the monitor, a longer difference on a watched pin is reported (not simulated separately); shorter ones are far below the 10 ms fault tolerant time |
-| One flop of `u_sync_lvl` or of its second synchronizer | B, D | one pin event early or late | the flip meets a real edge of the pin (traced for the second synchronizer: pin edge 19 ns before the flip); it acts like a synchronizer that resolves one cycle late |
+| Bus response gates and flops | B | wrong PREADY, PSLVERR or PRDATA | the second bus logic (SM-12) exists at level 2 only; most of these faults are visible to a host that checks the response parity (AOU-12) |
+| Safe selection of a pin, permanent | D | pad output or enable wrong for less than 1 us | the monitor reports a difference that lasts 4 cycles of CLK-APB; shorter ones are far below the 10 ms fault tolerant time |
+| Function selection and safe control, one flip each | B | short wrong pad level | same reason |
+| Synchronizer flops, single flips | B, D | one pin event early or late | the flip meets a real edge of the pin; it acts like a synchronizer that resolves one cycle late |
+| Alarm block | B, D | wrong value in `gpio_sfty_sts` | no functional output is wrong; the self-test finds most of these faults, see below |
 
-The alarm block shows about 63 percent for permanent faults: an alarm that cannot be raised is a latent fault. Software finds it with the error injection of `gpio_sfty_inj` (SM-10, SM-16), which this campaign does not run. The watchdog of the lockstep compare has no error injection (DEC-043).
+**Check logic: latent faults.** The first column of each level counts random permanent faults that raise an alarm by themselves in `t_sfty_load`. The second counts all stuck-at faults that the software self-test `t_sfty_ctrl` finds.
 
-Limits: generic gates without delays; one stimulus with two seeds; blocks with few effective faults have a low confidence limit, for example the transient faults of the synchronizers.
+| Block | Content | ASIL B, alarm in operation | ASIL B, self-test | ASIL D, alarm in operation | ASIL D, self-test |
+|---|---|---|---|---|---|
+| ALM | alarm block | 78 of 380 | 441 of 540 (82 %) | 80 of 380 | 461 of 540 (85 %) |
+| LSA | lockstep copy, CLK-APB | 223 of 380 | not tested | 233 of 380 | not tested |
+| LSAC | lockstep compare, CLK-APB | 280 of 380 | 2195 of 3902 (56 %) | 291 of 380 | 2495 of 4230 (59 %) |
+| LSN | lockstep copy, CLK-AON | 222 of 380 | 402 of 2310 (17 %) | 225 of 380 | 402 of 2310 (17 %) |
+| LSNC | lockstep compare, CLK-AON | 255 of 380 | 253 of 900 (28 %) | 257 of 380 | 253 of 900 (28 %) |
+| PMON | pad monitor | 231 of 380 | 329 of 656 (50 %) | 186 of 380 | 566 of 1144 (49 %) |
+| TOPL2 | second bus logic | not present | not present | 222 of 380 | 381 of 572 (67 %) |
+| RSTS2 | reset synchronizers of the copies | 195 of 380 | 20 of 28 (71 %) | 195 of 380 | 20 of 28 (71 %) |
+
+The self-test cannot make each compared bit differ, so many faults of the comparators need the logic self-test of the SoC (SM-16). The watchdog of the lockstep compare has no error injection (DEC-043).
+
+**Limits:** generic gates without delays; 8 pins; one stimulus with two seeds; no upsets in combinational logic; blocks with few wrong outputs have a low confidence limit. The safety analysis in `../safety/` uses these numbers and names these limits.
 
 ## 7. How to write a test
 

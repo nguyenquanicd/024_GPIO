@@ -4,7 +4,7 @@
 |---|---|
 | Version / date | 0.2 / 2026-12-28 |
 | Status | **Approved by the user on 2026-12-28, with the proposals for D-1 to D-5.** Implementation on branch `feature/gpio-safety-rtl` |
-| Input | Safety analysis v0.2 in this folder, RTL `rtl_v2/` at commit `b279336` |
+| Input | Safety analysis v0.2 (in the history of this folder, commit `5e2bec2`; the folders `asil_b` and `asil_d` hold v0.3 for the built RTL), RTL `rtl_v2/` at commit `b279336` |
 | Scope | Only the repository `024_GPIO`. `000_Common` is used but not changed; `rtl/` and `verification/` (release 1.x) are not touched |
 
 ## Tóm tắt tiếng Việt
@@ -131,7 +131,7 @@ Work happens on a new branch. Each step ends with its checks passing before the 
 | 3 | CH-2, CH-3, CH-4, CH-6 | regression at level 0, 1 and 2 with random synchronizer behavior; no alarm without a fault |
 | 4 | CH-5, CH-7, CH-8 | as step 3 |
 | 5 | New tests: every injection with and without the key, alarm in sleep, reset of one domain, both safe paths alone, maximum pin rates | each new check must fail on a planted fault |
-| 6 | Fault injection FI-01 to FI-07 of the safety specification | measured coverage against the FMEDA value; each fault that is not detected is listed |
+| 6 | Fault injection FI-01 to FI-07 of the safety specification v0.2 (v0.3 numbers its campaigns anew) | measured coverage against the FMEDA value; each fault that is not detected is listed |
 | 7 | Formal proofs: reset release distance, no false alarm of the filters, either safe path alone; clock and reset crossing review | all proofs pass |
 | 8 | Line and toggle coverage, logic depth, area | at least 95 % coverage; depth at most 30 gate levels |
 | 9 | Specification, verification documents, README; safety analysis as v0.3 with measured sizes and coverage | document checks, FMEDA result for both levels |

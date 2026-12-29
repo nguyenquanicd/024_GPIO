@@ -187,27 +187,27 @@ The applications were proposed with the feature options and selected by the user
 | REQ-FUNC-017 | A strobe on a full FIFO shall be dropped and set `gpio_sraw.cap_ovf`; a strobe while the previous one is in the delay pipeline shall be dropped and set `gpio_sraw.cap_err`. | REF-002 O4 | PARA_CAP_EN = 1 | Simulation |
 | REQ-FUNC-018 | When `PARA_DOUT_EN` = 1 and `gpio_dout_ctrl.en` = 1, the IP shall request one DMA write of `gpio_dout_data` per completed handshake (free running) or per `i_dout_trig` pulse (triggered). | User 2026-12-22 | PARA_DOUT_EN = 1 | Simulation |
 | REQ-FUNC-019 | Pin DMA channel K (k below `PARA_PDMA_NUM`) shall raise `o_dma_pin_req[k]` on the selected edge of the selected pin and set `gpio_sraw.pdK_miss` for an edge that arrives while the previous request is pending. | User 2026-12-22 | PARA_PDMA_NUM >= 1 | Simulation |
-| REQ-FUNC-020 | When `PARA_LOCK_EN` = 1, a write of `gpio_lock_set` directly after the key write shall lock `gpio_oe`, `gpio_od`, the `gpio_alt_sel0`/`gpio_alt_sel1` field, `gpio_safe_en`, `gpio_safe_oe` and `gpio_safe_val` of the selected pins until APB reset; writes that change a locked bit shall be undone in the next cycle and set `gpio_sraw.lck_viol`. | User 2026-12-22 | PARA_LOCK_EN = 1 | Simulation |
+| REQ-FUNC-020 | When `PARA_LOCK_EN` = 1, a write of `gpio_lock_set` directly after the key write shall lock `gpio_oe`, `gpio_od`, the `gpio_alt_sel0`/`gpio_alt_sel1` field, `gpio_safe_en`, `gpio_safe_oe` and `gpio_safe_val` of the selected pins until APB reset; writes that change a locked bit shall be undone in the next cycle and set `gpio_sraw.lck_viol`. | User 2026-12-22; HSR-04, HSR-20 | PARA_LOCK_EN = 1 | Simulation |
 | REQ-FUNC-021 | When `PARA_ALT_NUM` >= 1, field `p0` to `p31` of `gpio_alt_sel0`/`gpio_alt_sel1` (2 bits per pin) shall select the pad source of the pin: 0 GPIO (OP-001), 1 alternate function 0 (`o_pad_out[i]` = `i_alt0_out[i]`, `o_pad_oe[i]` = `i_alt0_oe[i]`), 2 alternate function 1; a value of an absent function, and 3, shall behave as GPIO. The selection shall come from a register; the alternate signals shall reach the pads through combinational logic only. | User 2026-12-23 | PARA_ALT_NUM >= 1 | Simulation |
 | REQ-FUNC-022 | `o_alt0_in[i]` (`o_alt1_in[i]`) shall equal `i_pad_in[i]` while pin i selects alternate function 0 (1), and `gpio_alt_idle.idle[i]` otherwise. | User 2026-12-23 | PARA_ALT_NUM >= 1 | Simulation |
-| REQ-FUNC-023 | When `PARA_SAFE_EN` = 1, while `i_safe_req` = 1 or `gpio_safe_sts.hold` = 1, every pin with `gpio_safe_en.en[i]` = 1 shall have `o_pad_oe[i]` = `gpio_safe_oe.oe[i]` and `o_pad_out[i]` = `gpio_safe_val.val[i]` AND `gpio_safe_oe.oe[i]`, overriding GPIO and alternate functions; the path from `i_safe_req` to the pads shall need no clock edge. | User 2026-12-23 | PARA_SAFE_EN = 1 | Simulation with the APB clock stopped, formal property |
+| REQ-FUNC-023 | When `PARA_SAFE_EN` = 1, while `i_safe_req` = 1 or `gpio_safe_sts.hold` = 1, every pin with `gpio_safe_en.en[i]` = 1 shall have `o_pad_oe[i]` = `gpio_safe_oe.oe[i]` and `o_pad_out[i]` = `gpio_safe_val.val[i]` AND `gpio_safe_oe.oe[i]`, overriding GPIO and alternate functions; the path from `i_safe_req` to the pads shall need no clock edge. | User 2026-12-23; HSR-05 | PARA_SAFE_EN = 1 | Simulation with the APB clock stopped, formal property |
 | REQ-FUNC-024 | A rising edge of the synchronized safe request shall set `gpio_sraw.safe` and, when `gpio_safe_ctrl.latch` = 1, `gpio_safe_sts.hold`; hold shall clear only by a write of 1 to `gpio_safe_rel.rel` while the synchronized request is 0, or by APB reset. | User 2026-12-23 | PARA_SAFE_EN = 1 | Simulation |
-| REQ-FUNC-025 | When `PARA_OCHK_EN` = 1, for a pin with `gpio_ochk_en.en[i]` = 1 whose pad is driven (`o_pad_oe[i]` = 1) from the GPIO source or the safe state, the IP shall set bit i of `gpio_ochk_sts` and `gpio_sraw.ochk` when the synchronized pad level differs from `o_pad_out[i]` on `gpio_ochk_cfg.len` consecutive check ticks of `gpio_ochk_cfg.presc` + 1 APB cycles; any change of `o_pad_out[i]` or `o_pad_oe[i]` shall restart the count. | User 2026-12-23 | PARA_OCHK_EN = 1 | Simulation |
-| REQ-FUNC-026 | When `PARA_CFG_CHK_EN` = 1 and `gpio_cchk_ctrl.en` = 1, the IP shall set `gpio_sraw.cfg_err` when the parity of a protected register (`gpio_oe`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1`, `gpio_safe_en`, `gpio_safe_oe`, `gpio_safe_val`, `gpio_safe_ctrl`) differs from the parity stored at its last legal update; a rising edge of `gpio_cchk_ctrl.inj` shall invert the stored parity of `gpio_oe` once. | User 2026-12-23 | PARA_CFG_CHK_EN = 1 | Simulation with injection |
-| REQ-FUNC-027 | The register-clock logic (registers, pin control, capture) and the bus logic response shall be compared in every cycle with a copy that runs 2 cycles later; a difference shall raise the alarm `dcls_apb`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
-| REQ-FUNC-028 | The always-on logic (glitch filter, debounce, wake-up, level path reset) shall be compared in every cycle with a copy that runs 2 cycles later, also while `i_clk_apb` is stopped; a difference shall raise the alarm `dcls_aon`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
+| REQ-FUNC-025 | When `PARA_OCHK_EN` = 1, for a pin with `gpio_ochk_en.en[i]` = 1 whose pad is driven (`o_pad_oe[i]` = 1) from the GPIO source or the safe state, the IP shall set bit i of `gpio_ochk_sts` and `gpio_sraw.ochk` when the synchronized pad level differs from `o_pad_out[i]` on `gpio_ochk_cfg.len` consecutive check ticks of `gpio_ochk_cfg.presc` + 1 APB cycles; any change of `o_pad_out[i]` or `o_pad_oe[i]` shall restart the count. | User 2026-12-23; HSR-03 | PARA_OCHK_EN = 1 | Simulation |
+| REQ-FUNC-026 | When `PARA_CFG_CHK_EN` = 1 and `gpio_cchk_ctrl.en` = 1, the IP shall set `gpio_sraw.cfg_err` when the parity of a protected register (`gpio_oe`, `gpio_od`, `gpio_alt_sel0`, `gpio_alt_sel1`, `gpio_safe_en`, `gpio_safe_oe`, `gpio_safe_val`, `gpio_safe_ctrl`) differs from the parity stored at its last legal update; a rising edge of `gpio_cchk_ctrl.inj` shall invert the stored parity of `gpio_oe` once. | User 2026-12-23; HSR-02, HSR-20 | PARA_CFG_CHK_EN = 1 | Simulation with injection |
+| REQ-FUNC-027 | The register-clock logic (registers, pin control, capture) and the bus logic response shall be compared in every cycle with a copy that runs 2 cycles later; a difference shall raise the alarm `dcls_apb`. | User 2026-12-28 (safety plan); HSR-07, HSR-12 | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
+| REQ-FUNC-028 | The always-on logic (glitch filter, debounce, wake-up, level path reset) shall be compared in every cycle with a copy that runs 2 cycles later, also while `i_clk_apb` is stopped; a difference shall raise the alarm `dcls_aon`. | User 2026-12-28 (safety plan); HSR-08 | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
 | REQ-FUNC-029 | Each clock domain shall have a second reset synchronizer for its copy; a difference of the two for 4 cycles in a row shall raise `rst_apb` or `rst_aon`. A compare that does not run within 16 cycles after the release of the main reset, or that stops for 16 cycles, shall raise the same alarm by flops that have the reset of the main logic. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, formal, fault injection |
-| REQ-FUNC-030 | Every data synchronizer shall exist twice. The logic shall take a new level only when both results agree; a difference of 4 cycles in a row on a bit of a pin in `gpio_sfty_pin` shall raise `sync_apb` or `sync_aon`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Formal, simulation, fault injection |
-| REQ-FUNC-031 | For the pins of `gpio_sfty_pin`, `o_pad_out` and `o_pad_oe` shall be compared with a second computation from the settings, the alternate functions and the safe request; a difference of 4 cycles in a row shall raise `mon_pad`. With level 2, `o_alt0_in` and `o_alt1_in` shall be compared as well (`mon_alt`). | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
-| REQ-FUNC-032 | Each alarm shall be sticky, shall have no enable, shall drive `o_safety_alarm_p` = 1 and `o_safety_alarm_n` = 0 from separate flops, and, except the bus parity alarm, shall force the pins with `gpio_safe_en.en` = 1 to their safe state. The alarms of the always-on domain shall need no APB clock. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
-| REQ-FUNC-033 | Software shall be able to inject one error into each detector through `gpio_sfty_inj`; a write of `gpio_sfty_pin`, `gpio_sfty_clr` or `gpio_sfty_inj` shall act only as the next access after the key 0x5AFEC0DE in `gpio_sfty_key`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET >= 1 | Simulation |
-| REQ-FUNC-034 | The bus logic shall exist twice, with the second one serving the register copy, and the safe state shall have a second path from the settings of the copy to the pads; either path alone shall bring a pin to its safe state, and a difference of the two shall raise `safe_dup`. | User 2026-12-28 (safety plan) | PARA_ASIL_TARGET = 2 | Simulation, formal, fault injection |
+| REQ-FUNC-030 | Every data synchronizer shall exist twice. The logic shall take a new level only when both results agree; a difference of 4 cycles in a row on a bit of a pin in `gpio_sfty_pin` shall raise `sync_apb` or `sync_aon`. | User 2026-12-28 (safety plan); HSR-11 | PARA_ASIL_TARGET >= 1 | Formal, simulation, fault injection |
+| REQ-FUNC-031 | For the pins of `gpio_sfty_pin`, `o_pad_out` and `o_pad_oe` shall be compared with a second computation from the settings, the alternate functions and the safe request; a difference of 4 cycles in a row shall raise `mon_pad`. With level 2, `o_alt0_in` and `o_alt1_in` shall be compared as well (`mon_alt`). | User 2026-12-28 (safety plan); HSR-09, HSR-17 | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
+| REQ-FUNC-032 | Each alarm shall be sticky, shall have no enable, shall drive `o_safety_alarm_p` = 1 and `o_safety_alarm_n` = 0 from separate flops, and, except the bus parity alarm, shall force the pins with `gpio_safe_en.en` = 1 to their safe state. The alarms of the always-on domain shall need no APB clock. | User 2026-12-28 (safety plan); HSR-10 | PARA_ASIL_TARGET >= 1 | Simulation, fault injection |
+| REQ-FUNC-033 | Software shall be able to inject one error into each detector through `gpio_sfty_inj`; a write of `gpio_sfty_pin`, `gpio_sfty_clr` or `gpio_sfty_inj` shall act only as the next access after the key 0x5AFEC0DE in `gpio_sfty_key`. | User 2026-12-28 (safety plan); HSR-21 | PARA_ASIL_TARGET >= 1 | Simulation |
+| REQ-FUNC-034 | The bus logic shall exist twice, with the second one serving the register copy, and the safe state shall have a second path from the settings of the copy to the pads; either path alone shall bring a pin to its safe state, and a difference of the two shall raise `safe_dup`. | User 2026-12-28 (safety plan); HSR-13 | PARA_ASIL_TARGET = 2 | Simulation, formal, fault injection |
 | REQ-IF-001 | The APB slave shall behave as listed in section 11.4 (generated CSR, one wait state, full-word writes). | REF-006 | All | APB protocol checker |
 | REQ-IF-002 | Every DMA request output shall follow the 4-phase handshake of FSM hs (10.1): the request rises only while the acknowledge is low and falls one cycle after the acknowledge is seen high. | Release 1.x | Options with DMA | Simulation, assertion |
 | REQ-IF-003 | The capture DMA shall read `gpio_cap_data` before it raises `i_dma_cap_ack`; the oldest word shall be removed when the acknowledge is seen high. | Release 1.x | PARA_CAP_EN = 1 | Simulation |
 | REQ-IF-004 | The output DMA shall write `gpio_dout_data` before it raises `i_dma_out_ack`. | User 2026-12-22 | PARA_DOUT_EN = 1 | Simulation |
 | REQ-IF-005 | The pin DMA acknowledge `i_dma_pin_ack[k]` shall complete the handshake of channel K only; the IP moves no data for this channel. | User 2026-12-22 | PARA_PDMA_NUM >= 1 | Simulation |
-| REQ-IF-006 | When `PARA_APB_PAR_EN` = 1, the IP shall check the odd parity of every APB5 check input; an access with a check error in its setup phase shall not reach the CSR, shall complete in its first access cycle with `o_apb_pready` = 1, `o_apb_pslverr` = 1 and `o_apb_prdata` = 0, shall set `gpio_sraw.par_err` and shall load `gpio_par_sts`; an error of `i_apb_pselchk` or `i_apb_penablechk` outside a transfer shall set `gpio_sraw.par_err` only. | AMBA APB5 interface protection (REF-001, ASM-011); user 2026-12-23 | PARA_APB_PAR_EN = 1 | Simulation with single-bit errors on every check group |
+| REQ-IF-006 | When `PARA_APB_PAR_EN` = 1, the IP shall check the odd parity of every APB5 check input; an access with a check error in its setup phase shall not reach the CSR, shall complete in its first access cycle with `o_apb_pready` = 1, `o_apb_pslverr` = 1 and `o_apb_prdata` = 0, shall set `gpio_sraw.par_err` and shall load `gpio_par_sts`; an error of `i_apb_pselchk` or `i_apb_penablechk` outside a transfer shall set `gpio_sraw.par_err` only. | AMBA APB5 interface protection (REF-001, ASM-011); user 2026-12-23; HSR-01 | PARA_APB_PAR_EN = 1 | Simulation with single-bit errors on every check group |
 | REQ-IF-007 | When `PARA_APB_PAR_EN` = 1, `o_apb_prdatachk`, `o_apb_preadychk` and `o_apb_pslverrchk` shall carry the odd parity of `o_apb_prdata` (per byte), `o_apb_pready` and `o_apb_pslverr` in every cycle; bit 0 of `o_apb_prdatachk` shall be inverted on read responses while `gpio_par_ctrl.inj` = 1. When `PARA_APB_PAR_EN` = 0 the check outputs shall be 0. | REF-001, ASM-011 | All | Simulation |
 | REQ-CLK-001 | `i_clk_apb` shall run at up to 500 MHz and `i_clk_aon` at 32.768 kHz to 100 MHz; while both run, f(`i_clk_apb`) shall be at least f(`i_clk_aon`). | User 2026-12-22 | All | STA, simulation at clock corners |
 | REQ-CLK-002 | Every crossing between the two clock domains shall use one of the structures of section 7.2. | REF-003 CLK-01 | All | CDC analysis |
@@ -2307,8 +2307,99 @@ The IP delivers `syn/gpio.sdc` (to be written with the RTL). The SoC supplies cl
 | Secure clearing / zeroization | N/A: the IP stores no secret | none |
 | Information leakage / side channels | N/A: pin levels are public | none |
 | ECC/parity and fault detection | APB5 interface parity (FEAT-022), configuration parity of the pad configuration registers (FEAT-023), output loopback check (FEAT-021); with a safety level also lockstep, doubled synchronizers and pad monitor (FEAT-025); no ECC on data registers (DEC-004) | TEST-024 to TEST-030 |
-| Safety goal / integrity level | Assumed goals of a safety element out of context, assumed fault tolerant time interval 10 ms: SG-01 no wrong output, SG-02 the safe state is reached and kept, SG-03 no wrong input data, SG-04 no lost, late or false event. `PARA_ASIL_TARGET` = 1 is built for ASIL B and 2 for ASIL D; 0 has no assigned level. The metrics, the fault injection results and the conditions of use are in `../../safety/` | TEST-027 to TEST-030, fault injection |
+| Safety goal / integrity level | Assumed goals of a safety element out of context, assumed fault tolerant time interval 10 ms: SG-01 no wrong output, SG-02 the safe state is reached and kept, SG-03 no wrong input data, SG-04 no lost, late or false event. `PARA_ASIL_TARGET` = 2 is built for ASIL D and 1 for ASIL B; 0 has no assigned level. The metrics of version 0.3, based on the built RTL, are in [ASIL B](../../safety/asil_b/gpio_asil_b_safety_spec.md) and [ASIL D](../../safety/asil_d/gpio_asil_d_safety_spec.md); the conditions of use are in the safety manuals for [ASIL B](../../safety/asil_b/gpio_asil_b_safety_manual.md) and [ASIL D](../../safety/asil_d/gpio_asil_d_safety_manual.md); the fault injection results are in `../../verification_v2/dv_spec.md` section 6.5. Evidence level: estimate. ASIL B result (level 1), weakest goal: single-point fault metric 99.43 % permanent and 99.25 % transient, latent fault metric 93.41 %; section 18.1 shows level 2 | TEST-027 to TEST-030, fault injection |
 | Diagnostics, fail-safe state, recovery | Error flags of section 12; clockless safe state with hold (FEAT-020); reset releases the lock | TEST-005, TEST-023 |
+
+<!-- VLSIT_SAFETY_START model=../../safety/asil_d/gpio_asil_d_safety.json sha256=c693b4394b1f6ad25409265be6f9cc7b5481d4af73e87fb0fa33ca0cbd2155d4 -->
+### 18.1 Functional safety analysis
+
+Generated by `vlsit_safety_link.py` from the safety model; change the model, not this subsection. Target **ASIL D**, selected configuration **CFG-D As built, level 2**, evidence level **ESTIMATE**.
+
+The values are estimates from assumed sizes, failure rates or coverages. They support the choice of the architecture and are not evidence for a sign-off.
+
+| Configuration | SPFM permanent | SPFM transient | LFM | PMHF (FIT) | Area | Result | Failed gates |
+|---|---|---|---|---|---|---|---|
+| CFG-0 No mechanism | 31.37 % | 30.37 % | 83.86 % | 1.8106 | 0.00 % | FAIL (estimate) | SPFM permanent, SPFM transient, LFM, PMHF |
+| CFG-1 PARA_ASIL_TARGET = 0 | 31.37 % | 30.37 % | 90.33 % | 1.8106 | 0.00 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
+| CFG-D As built, level 2 (selected) | 99.52 % | 99.33 % | 93.46 % | 0.0477 | 128.09 % | PASS (estimate) | none |
+| CFG-DN As built, SoC part missing | 99.52 % | 99.33 % | 72.05 % | 0.0477 | 128.09 % | FAIL (estimate) | LFM |
+
+SPFM is the single-point fault metric, LFM the latent fault metric, PMHF the probabilistic metric for random hardware failures.
+
+| Safety goal | Text | Safe state | FTTI (ms) |
+|---|---|---|---|
+| SG-01 | The GPIO shall not drive a pin with a wrong level, direction or source without an indication. | Safety pins at the programmed safe level, alarm raised | 10 |
+| SG-02 | The GPIO shall not fail to reach or hold the safe level on request, or release it early, without an indication. | Safety pins at the programmed safe level, alarm raised | 10 |
+| SG-03 | The GPIO shall not deliver a wrong pin level, captured word or edge count without an indication. | Alarm raised, data treated as invalid | 10 |
+| SG-04 | The GPIO shall not lose, delay or falsely create an enabled event without an indication. | Alarm raised | 10 |
+
+| Mechanism | Name | Protects | Hardware | Alarm | Error injection by software | Hardware safety requirement | HDS requirement |
+|---|---|---|---|---|---|---|---|
+| SM-01 | APB interface parity | latent faults only | no block of its own | error answer, gpio_sraw.par_err, gpio_sfty_sts bit 11 | gpio_sfty_inj.det = 11 (implemented) | HSR-01, HSR-21 | REQ-FUNC-033, REQ-IF-006 |
+| SM-02 | Configuration parity | Pad mux and checks, u_csr | no block of its own | gpio_sraw, and gpio_sfty_sts bit 10 with the safe level | gpio_cchk_ctrl.inj (implemented) | HSR-02, HSR-20 | REQ-FUNC-020, REQ-FUNC-026 |
+| SM-03 | Output loopback check | Pad mux and checks | no block of its own | gpio_sraw, and gpio_sfty_sts bit 9 with the safe level | gpio_sfty_inj.det = 9 (implemented) | HSR-03, HSR-21 | REQ-FUNC-025, REQ-FUNC-033 |
+| SM-04 | Pin lock with restore | u_csr, u_ctrl and agreement logic | no block of its own | gpio_sraw.lck_viol to o_int_sys, maskable | a write that changes a locked bit (implemented) | HSR-04, HSR-20 | REQ-FUNC-020, REQ-FUNC-026 |
+| SM-05 | Hardware safe state | latent faults only | no block of its own | gpio_sraw.safe | not applicable | HSR-05 | REQ-FUNC-023 |
+| SM-07 | Register and control lockstep (DCLS) | Reset synchronizers, u_cap, u_csr, u_ctrl and agreement logic | Core copy, u_dcls_core | alarm block, safe level on the safety pins | gpio_sfty_inj.det = 0 (implemented) | HSR-07, HSR-21 | REQ-FUNC-027, REQ-FUNC-033 |
+| SM-08 | Always-on lockstep (DCLS) | Reset synchronizers, u_aon | AON copy, u_dcls_aon | alarm block | gpio_sfty_inj.det = 1 (implemented) | HSR-08, HSR-21 | REQ-FUNC-028, REQ-FUNC-033 |
+| SM-09 | Pad output monitor | Pad mux and checks | u_mon | alarm block, safe level on the safety pins | gpio_sfty_inj.det = 6 (implemented) | HSR-09, HSR-21 | REQ-FUNC-031, REQ-FUNC-033 |
+| SM-10 | Alarm block and error injection | latent faults only | u_alarm | o_safety_alarm_p/n | gpio_sfty_inj.det = 0 to 11 (implemented) | HSR-10, HSR-21 | REQ-FUNC-032, REQ-FUNC-033 |
+| SM-11 | Duplicate synchronizers | u_sync_apb, first channel, u_sync_apb, second channel, u_sync_lvl, u_sync_wake, first, u_sync_lvl, u_sync_wake, second | u_sync_apb, second channel, u_sync_lvl, u_sync_wake, second | alarm block | gpio_sfty_inj.det = 4 or 5 (implemented) | HSR-11, HSR-21 | REQ-FUNC-030, REQ-FUNC-033 |
+| SM-12 | Bus logic check | Bus logic u_bus | Second bus logic | alarm block | gpio_sfty_inj.det = 0 (implemented) | HSR-12, HSR-21 | REQ-FUNC-027, REQ-FUNC-033 |
+| SM-13 | Duplicate safe-state path | Pad mux and checks, Safe request synchronizer, Second safe-state path | Second safe-state path | alarm block, safe level on the safety pins | gpio_sfty_inj.det = 8 (implemented) | HSR-13, HSR-21 | REQ-FUNC-033, REQ-FUNC-034 |
+| SM-14 | External clock monitors | latent faults only | no block of its own | SoC alarm, not through the IP | by the integrator (AOU-04) | - | assumption of use AOU-04 |
+| SM-15 | External reset monitor | latent faults only | no block of its own | SoC alarm, not through the IP | by the integrator (AOU-05) | - | assumption of use AOU-05 |
+| SM-16 | External start-up LBIST | latent faults only | no block of its own | SoC alarm, not through the IP | by the integrator (AOU-06) | - | assumption of use AOU-06 |
+| SM-17 | Alternate input gate check | Pad mux and checks | no block of its own | alarm block | gpio_sfty_inj.det = 7 (implemented) | HSR-17, HSR-21 | REQ-FUNC-031, REQ-FUNC-033 |
+
+**Implemented at integration, outside this IP, and credited in the result above:** SM-14 External clock monitors (AOU-04), SM-15 External reset monitor (AOU-05), SM-16 External start-up LBIST (AOU-06). The credit is valid only when the integrator fulfils the named assumption of use. Without it the IP alone has the result FAIL, score 79.9.
+
+| Hardware safety requirement | Text | HDS requirement |
+|---|---|---|
+| HSR-01 | APB interface parity: Odd parity on request and response; a bad request is blocked with an error answer. Covers the wires between the bus host and the IP. | REQ-IF-006 |
+| HSR-02 | Configuration parity: One stored parity bit for each of eight pad setting registers, compared every cycle. | REQ-FUNC-026 |
+| HSR-03 | Output loopback check: Compares the synchronized pad level with the output flop for driven GPIO pins. | REQ-FUNC-025 |
+| HSR-04 | Pin lock with restore: A locked pin keeps a copy of six settings; a field that differs is restored and reported. | REQ-FUNC-020 |
+| HSR-05 | Hardware safe state: i_safe_req forces the selected pins to the programmed level without a clock; an optional flag holds it. It is a reaction and detects nothing. | REQ-FUNC-023 |
+| HSR-07 | Register and control lockstep (DCLS): Second copy of u_csr, the control logic and u_cap in the bus clock. Synchronizers stay outside. Inputs of the copy are 2 cycles late; main outputs are delayed only for the compare. The copy has its own reset synchronizer. | REQ-FUNC-027 |
+| HSR-08 | Always-on lockstep (DCLS): Second copy of filter, debounce and wake-up in the AON clock, 2 cycles late, behind the synchronizers and with its own reset synchronizer. | REQ-FUNC-028 |
+| HSR-09 | Pad output monitor: A second pad mux, fed by the SM-07 copy, gives the expected level and enable; a filtered compare with o_pad_out and o_pad_oe. | REQ-FUNC-031 |
+| HSR-10 | Alarm block and error injection: Sticky alarms that software cannot mask, a two-wire output with opposite levels, keyed one-shot injection for every detector, and the automatic safe level on pins with gpio_safe_en. | REQ-FUNC-032 |
+| HSR-11 | Duplicate synchronizers: Second synchronizer for each input and crossing bit. The logic takes a new level only when both agree; a lasting difference is an alarm. | REQ-FUNC-030 |
+| HSR-12 | Bus logic check: Second copy of the bus parity and response logic with a comparator. | REQ-FUNC-027 |
+| HSR-13 | Duplicate safe-state path: Second request path, hold flag and override; either path alone reaches the safe level, a difference is an alarm. | REQ-FUNC-034 |
+| HSR-17 | Alternate input gate check: Second alternate input gate fed by the SM-07 copy with a filtered compare. | REQ-FUNC-031 |
+| HSR-20 | gpio_cchk_ctrl.inj and a write to a locked pin shall make their detector report. | REQ-FUNC-020, REQ-FUNC-026 |
+| HSR-21 | gpio_sfty_inj shall inject one error into the chosen detector after a key write, end by itself, and be off after reset. | REQ-FUNC-033 |
+
+Assumptions of use for the integrator:
+
+| ID | Assumption |
+|---|---|
+| AOU-01 | The goals, the FTTI of 10 ms and the safe states are assumed; the integrator confirms them for the item. An unneeded safe state is an availability problem only. |
+| AOU-02 | The failure rates are assumed values, not foundry data, and the GPIO gets 10 % of the item failure budget over 10 000 h. Replace them before any use as evidence. |
+| AOU-03 | Detection may use half of the FTTI. The programmed debounce time comes on top, up to about 157 ms. |
+| AOU-04 | The SoC monitors both clocks for stop and wrong frequency: coverage 90 %, detection within 1 ms, tested at start-up. |
+| AOU-05 | The SoC monitors both reset inputs for an unintended or missing reset: coverage 90 %, detection within 1 ms, tested at start-up. |
+| AOU-06 | The SoC runs a logic self-test with at least 90 % stuck-at coverage at each start, before the pins are used. The time between two starts is at most 12 h (assumed, approved 2026-12-29). |
+| AOU-07 | The SoC monitors supply and temperature, and scan mode is locked in operation. |
+| AOU-08 | Pads, board, sensors and the data of alternate functions are outside; the GPIO is responsible only for their routing. |
+| AOU-09 | Pins with a safety function use gpio_sync_en = 1, because the direct readback path cannot be protected. |
+| AOU-10 | Software selects each safety pin in gpio_sfty_pin, sets gpio_safe_en for each safety output, locks it, and switches on the loopback check; only this check reaches the pad. |
+| AOU-11 | The SoC evaluates both wires of o_safety_alarm_p/n. Each start runs the self-test of all 12 detectors (sequence in section 11.2 of the specification) before the pins are used. |
+| AOU-12 | The bus host checks the parity of ready, read data and error answer, and treats a parity error as a safety fault. Not needed for the result at ASIL D. |
+| AOU-13 | Synthesis, test insertion and layout keep all instances u_dont_touch_*, and the copies are placed apart from the main logic (specification ASM-016). |
+| AOU-14 | A watched pin holds each level longer than one period of the slower destination clock, and an alternate function on it holds each level for at least 8 bus cycles (specification ASM-014, ASM-015). |
+| AOU-15 | After a real lockstep alarm the SoC resets the domain and configures the GPIO again; a clear alone does not repair two copies that differ. |
+
+Open recommendations:
+
+| ID | Priority | Finding | Change | Status |
+|---|---|---|---|---|
+| REC-08 | should | The configuration parity loads its reference again after an error, so an error is reported once, and it does not cover gpio_out or the lock copies. | Keep the reference until software writes the register, and add gpio_out. SM-07 makes this unnecessary for ASIL B and D. | proposed |
+
+Details: [Safety model](../../safety/asil_d/gpio_asil_d_safety.json), [Safety specification](../../safety/asil_d/gpio_asil_d_safety_spec.md), [FMEDA workbook](../../safety/asil_d/gpio_asil_d_fmeda.xlsx), [Protection diagrams](../../safety/asil_d/gpio_asil_d_safety.drawio).
+<!-- VLSIT_SAFETY_END -->
 
 ## 19. Requirement-to-verification traceability
 
