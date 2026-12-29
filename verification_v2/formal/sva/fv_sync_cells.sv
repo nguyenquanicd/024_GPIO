@@ -1,4 +1,4 @@
-// Formal models of the synchronizer cells, used only with gpio_wake_formal.  Same shift chain and
+// Formal models of the synchronizer cells, used in the WAKE, VLD, SFS and SFD runs.  Same shift chain and
 // reset as the library cells VLSIT_CELL_SYNC_2FF_RN and _3FF_RN; in addition the first flop may take
 // the old value of a data bit that changed since the last clock edge (one cycle late).  w_late is
 // left open on purpose: the flow makes it a free value in every step.

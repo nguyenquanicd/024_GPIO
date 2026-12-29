@@ -38,7 +38,7 @@ Out of scope (each with the reason and where the gap is recorded):
 
 - TEST-016 (elaboration of all and of illegal configurations), TEST-017 (clock ratio sweep and CDC tool run), TEST-018 (synthesis and STA), TEST-019 (scan insertion check): these are tool flows of specification 15.2, not simulation testcases of this environment - section 12.2 G6.
 - Line, toggle and functional coverage are measured on the synthesis branch, seed 1, with a goal of 95 percent for every total and every module (set by the user, 2026-12-23); the result is in `coverage_report.md` and section 11.
-- Formal verification beyond the lock, wake-clear and DMA handshake properties of `verification_v2/formal/`, gate-level (netlist) simulation, power-aware simulation, X-propagation simulation - not part of the brief of this environment - section 12.2 G8.
+- Formal verification beyond the lock, wake-clear, DMA handshake, level crossing and safety block properties of `verification_v2/formal/`, gate-level (netlist) simulation, power-aware simulation, X-propagation simulation - not part of the brief of this environment - section 12.2 G8.
 
 ### 1.3 References
 
@@ -609,7 +609,7 @@ Prerequisites: OSS CAD Suite on PATH (`iverilog`, `vvp`), Python 3.11; TEMP and 
 - Stimulus layering: register access and pad tasks, combined in the test into the software sequences of HDS 10.
 - Directed, constrained-random and fault-injection mix: directed sequences with seeded random data values; 15 deliberate faults for qualification (R-096).
 - Reference model coupling: inline task calls on every OKAY access; no measurable cost.
-- Formal share: 26 assertions and 30 covers on the configuration lock, the wake clear, the DMA handshakes and the level crossing after a reset; 80 of 80 results as expected, 2026-12-27 (`verification_v2/formal/gpio_formal_report.md`).
+- Formal share: 37 assertions and 38 covers on the configuration lock, the wake clear, the DMA handshakes, the level crossing after a reset and the safety blocks (lockstep start and compare, doubled synchronizers, two safe paths); 130 of 132 results as expected, 0 failed, 2 undecided (WAKE_S2D `as_wcl_done`, WAKE_S2D `as_wcl_held`), 2026-12-29 (`verification_v2/formal/gpio_formal_report.md`).
 - Clocks, resets and reset in the middle of traffic: two asynchronous clocks; t_reset_events resets during pending events.
 - End of test: `tb_finish` after the last step, watchdog per test.
 - Error injection hooks: output override masks and stimulus corruption in `tb_faults.svh`; never a `force` that stays on the DUT. Counter start values and emulated flips of a flop are loaded once between two clock edges (`tb_deposit.svh`).
@@ -1040,7 +1040,7 @@ Items 1 to 7 give the state before the decisions of 2026-12-23; line numbers ref
 | G5 | Closed 2026-12-24: t_upset_sweep | two flips at once and the two design properties named in 8.7 remain |
 | G6 | TEST-016 closed 2026-12-24: `scripts/check_params.py`. The check is in the verification wrapper, as REQ-PARAM-003 asks; the RTL alone accepts an illegal parameter without a message, so an SoC that instantiates `m_gpio_top` directly is not warned. The simulation part of TEST-017 is t_clk_ratio. CDC tool, STA and DFT (TEST-017..019) still open | REQ-CLK-002 and REQ-PPA-001 unverified; REQ-CLK-001 by simulation only, without the ratio 15259 (500 MHz with 32.768 kHz); REQ-DFT-001 only for the reset bypass |
 | G7 | Closed 2026-12-24: CFG-MCU32 runs three metastable seeds | CFG-SAFE16, CFG-ALL32, CFG-CAM16, CFG-BASE and CFG-MIN1 run one |
-| G8 | Netlist closed in part 2026-12-24: generic gates, zero delay, 22 runs. Formal property run 2026-12-27 on the lock, wake clear and DMA handshakes and the level crossing after a reset: 80 of 80 results as expected (BUG-009 to BUG-014 fixed), other functions not covered; no X-propagation tool, no power-aware run | those defect classes undetected |
+| G8 | Netlist closed in part 2026-12-24: generic gates, zero delay, 22 runs. Formal property run on the lock, wake clear, DMA handshakes, the level crossing after a reset and the safety blocks: 130 of 132 results as expected, 0 failed, 2 undecided (WAKE_S2D `as_wcl_done`, WAKE_S2D `as_wcl_held`), 2026-12-29 (BUG-009 to BUG-016 fixed); the fault check shows two gaps of the safety properties (formal report, section 5), other functions not covered; no X-propagation tool, no power-aware run | those defect classes undetected |
 | G9 | Figures drawn by a script, not checked in the draw.io editor | layout overlaps possible |
 
 ---

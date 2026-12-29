@@ -1,4 +1,4 @@
-// Formal wrapper of the two safe paths of m_gpio_pad with PARA_ASIL_TARGET = 2 (SM-17, SG-02).
+// Formal wrapper of the two safe paths of m_gpio_pad with PARA_ASIL_TARGET = 2 (SM-13, SG-02).
 // Every input is free, so the settings of the two paths need not agree: each property holds for a path
 // whatever the other one does with its request, hold flag and settings.
 module gpio_sfty_safe_formal (

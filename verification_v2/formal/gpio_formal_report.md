@@ -2,11 +2,11 @@
 
 | Item | Value |
 |---|---|
-| Date | 2026-12-27 |
-| Design | `rtl_v2` with the fixes of BUG-010 to BUG-014, based on commit `3deec93` |
-| Plan | `gpio_formal_test_plan.md`, revision 5, approved 2026-12-27 |
+| Date | 2026-12-29 |
+| Design | `rtl_v2` at commit `332ce5c` (GPIO 2.1 with `PARA_ASIL_TARGET`, fixes up to BUG-018) |
+| Plan | `gpio_formal_test_plan.md`, revision 6. The runs of the safety level are step 7 of the approved change plan (2026-12-28); the property code of revision 6 waits for the review of the user (Q-006) |
 | Tool | Yosys 0.72+51 with the slang plugin, engine ABC `pdr` (unbounded proof) |
-| Overall result | **Passed: 80 of 80 as expected, 0 failed, 0 undecided** |
+| Overall result | **Not complete: 130 of 132 as expected, 0 failed, 2 undecided** |
 
 ## 1. Summary
 
@@ -16,11 +16,17 @@
 | DMA channels | 1 | 8 of 8 | proven |
 | LOCK, configuration lock in `m_gpio_ctrl` | 1 | 14 of 14 | proven |
 | LTOP, lock at the pads of `m_gpio_top` | 1 | 5 of 5 | proven |
-| WAKE, `PARA_SYNC_STAGES` = 2 | 1 | 16 of 16 | proven |
-| WAKE, `PARA_SYNC_STAGES` = 3 | 1 | 16 of 16 | proven |
-| VLD, level crossing after a reset (2 and 3 stages, 2 stages without debounce) | 3 | 12 of 12 | proven |
+| WAKE, wake clear, 2 and 3 stages | 2 | 32 of 32 | proven |
+| VLD, level crossing after a reset, 2 and 3 stages, 2 stages without debounce | 3 | 12 of 12 | proven |
+| **Safety:** WAKE with doubled synchronizers | 1 | 14 of 16 | `as_wcl_done` UNDECIDED, `as_wcl_held` UNDECIDED |
+| **Safety:** VLD with doubled synchronizers | 1 | 4 of 4 | proven |
+| **Safety:** SFS, duplicate synchronizers (SM-11), 2 and 3 stages | 2 | 8 of 8 | proven |
+| **Safety:** SFD, lockstep start, compare and watchdog (SM-07, SM-08), 2 and 3 stages | 2 | 18 of 18 | proven |
+| **Safety:** SFP, two safe paths (SM-13) | 1 | 6 of 6 | proven |
 
-Every cover was reached, so no proven assertion is vacuous for lack of its scenario.
+Every cover was reached, so no proven assertion is vacuous for lack of its scenario. SFD-002 has no cover of its own; `c_sfd_dist` and `c_sfd_find` of the same runs show that both resets are released and the compare runs.
+
+**Undecided is not a pass.** The engine gave no answer within its time limit, and it found no counterexample either: WAKE_S2D `as_wcl_done` (120 min), WAKE_S2D `as_wcl_held` (120 min).
 
 ## 2. Earlier failures and their closure
 
@@ -50,9 +56,14 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | REQ-IF-005 (own acknowledge per channel) | verified |
 | REQ-FUNC-019 (one request per pin edge) | verified for 2 channels |
 | REQ-FUNC-020, OP-014, DEC-027 (configuration lock) | verified for 2 pins |
-| REQ-FUNC-013, DEC-028, DEC-029, DEC-030 (status and wake clear) | verified, including the bound of the first clear after a reset. A clear accepted before an AON reset has settled has no guaranteed result (WCL-002, WCL-005) |
+| REQ-FUNC-013, DEC-028, DEC-029, DEC-030 (status and wake clear) | verified, including the bound of the first clear after a reset. A clear accepted before an AON reset has settled has no guaranteed result (WCL-002, WCL-005). With doubled synchronizers (safety level), `as_wcl_done`, `as_wcl_held` have no answer, so that part is **not proven at the safety levels** |
 | REQ-RESET-002, CDC-003, DEC-031 (no pin edge or wake-up from a reset) | verified for one pin with a constant pad, both resets at any time, 2 and 3 stages, with and without debounce logic, under REQ-CLK-001 |
-| CDC-004 (stable mask) | verified for 2 and 3 stages for every clear with a guarantee (WCL-007, WCL-008). The change of the mask by an APB reset itself is taken by the mask synchronizers and is not a subject of these properties |
+| CDC-004 (stable mask) | verified for 2 and 3 stages for every clear with a guarantee (WCL-007, WCL-008). The change of the mask by an APB reset itself is taken by the mask synchronizers and is not a subject of these properties. WCL-008 has no answer in WAKE_S2D |
+| REQ-FUNC-028 (compare with the copy, start after a reset) | verified in part: `m_gpio_dcls` with a small state machine in place of the core, 2 and 3 stages, resets at any time. The real core and its copy are compared in simulation and fault injection |
+| REQ-FUNC-029 (reset compare and watchdog) | verified for: no false alarm, and a stuck reset of the copy is reported within 18 cycles. The report of a stuck main reset synchronizer is a simulation result |
+| REQ-FUNC-030 (doubled synchronizers) | verified for: no false alarm and no added delay, for a level longer than one destination clock period (AOU-14). **Not verified here:** that a lasting difference is reported (fault SY3) |
+| REQ-FUNC-034 (two safe paths) | verified for the pads: either path alone gives the safe level. **Not verified here:** the second hold flag itself (fault SP6) and the compare of the two paths |
+| REQ-FUNC-027, 031, 032, 033 | no formal property; evidence by simulation and fault injection (`../dv_spec.md`, section 6.5) |
 
 ## 4. Results per property
 
@@ -70,13 +81,13 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | HS | `as_hs_reset` | assert | PROVEN | - |
 | HS | `c_hs_reset` | cover | COVERED | 1 |
 | DMA | `as_dma_rise` | assert | PROVEN | - |
-| DMA | `c_dma_rise` | cover | COVERED | 8 |
+| DMA | `c_dma_rise` | cover | COVERED | 5 |
 | DMA | `as_dma_fall` | assert | PROVEN | - |
-| DMA | `c_dma_fall0` | cover | COVERED | 13 |
-| DMA | `c_dma_fall1` | cover | COVERED | 8 |
-| DMA | `c_dma_fall2` | cover | COVERED | 11 |
+| DMA | `c_dma_fall0` | cover | COVERED | 6 |
+| DMA | `c_dma_fall1` | cover | COVERED | 6 |
+| DMA | `c_dma_fall2` | cover | COVERED | 6 |
 | DMA | `as_dma_once` | assert | PROVEN | - |
-| DMA | `c_dma_once` | cover | COVERED | 7 |
+| DMA | `c_dma_once` | cover | COVERED | 6 |
 | LOCK | `as_lock_state` | assert | PROVEN | - |
 | LOCK | `c_lock_state` | cover | COVERED | 9 |
 | LOCK | `c_lock_rekey` | cover | COVERED | 4 |
@@ -86,64 +97,116 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | LOCK | `as_lock_oe` | assert | PROVEN | - |
 | LOCK | `c_lock_oe` | cover | COVERED | 6 |
 | LOCK | `as_lock_undo` | assert | PROVEN | - |
-| LOCK | `c_lock_undo` | cover | COVERED | 5 |
+| LOCK | `c_lock_undo` | cover | COVERED | 6 |
 | LOCK | `as_lock_quiet` | assert | PROVEN | - |
 | LOCK | `c_lock_quiet` | cover | COVERED | 5 |
 | LOCK | `as_lock_viol` | assert | PROVEN | - |
 | LOCK | `c_lock_viol` | cover | COVERED | 6 |
 | LTOP | `as_top_pad` | assert | PROVEN | - |
-| LTOP | `c_top_pad` | cover | COVERED | 17 |
+| LTOP | `c_top_pad` | cover | COVERED | 20 |
 | LTOP | `as_top_undo` | assert | PROVEN | - |
 | LTOP | `c_top_undo` | cover | COVERED | 15 |
-| LTOP | `c_top_undo_od` | cover | COVERED | 28 |
+| LTOP | `c_top_undo_od` | cover | COVERED | 15 |
 | WAKE_S2 | `as_wcl_req` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_req` | cover | COVERED | 38 |
+| WAKE_S2 | `c_wcl_req` | cover | COVERED | 36 |
 | WAKE_S2 | `as_wcl_busy` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_busy` | cover | COVERED | 39 |
+| WAKE_S2 | `c_wcl_busy` | cover | COVERED | 45 |
 | WAKE_S2 | `as_wcl_accept` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_accept` | cover | COVERED | 43 |
+| WAKE_S2 | `c_wcl_accept` | cover | COVERED | 46 |
 | WAKE_S2 | `as_wcl_poll` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_poll` | cover | COVERED | 67 |
+| WAKE_S2 | `c_wcl_poll` | cover | COVERED | 83 |
 | WAKE_S2 | `as_wcl_done` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_done` | cover | COVERED | 40 |
+| WAKE_S2 | `c_wcl_done` | cover | COVERED | 48 |
 | WAKE_S2 | `as_wcl_sts` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_sts` | cover | COVERED | 90 |
+| WAKE_S2 | `c_wcl_sts` | cover | COVERED | 100 |
 | WAKE_S2 | `as_wcl_mask` | assert | PROVEN | - |
 | WAKE_S2 | `as_wcl_held` | assert | PROVEN | - |
-| WAKE_S2 | `c_wcl_held` | cover | COVERED | 65 |
-| WAKE_S2 | `c_wcl_mask` | cover | COVERED | 29 |
+| WAKE_S2 | `c_wcl_held` | cover | COVERED | 88 |
+| WAKE_S2 | `c_wcl_mask` | cover | COVERED | 33 |
 | WAKE_S3 | `as_wcl_req` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_req` | cover | COVERED | 43 |
+| WAKE_S3 | `c_wcl_req` | cover | COVERED | 44 |
 | WAKE_S3 | `as_wcl_busy` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_busy` | cover | COVERED | 52 |
+| WAKE_S3 | `c_wcl_busy` | cover | COVERED | 38 |
 | WAKE_S3 | `as_wcl_accept` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_accept` | cover | COVERED | 55 |
+| WAKE_S3 | `c_wcl_accept` | cover | COVERED | 57 |
 | WAKE_S3 | `as_wcl_poll` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_poll` | cover | COVERED | 97 |
+| WAKE_S3 | `c_wcl_poll` | cover | COVERED | 77 |
 | WAKE_S3 | `as_wcl_done` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_done` | cover | COVERED | 101 |
+| WAKE_S3 | `c_wcl_done` | cover | COVERED | 61 |
 | WAKE_S3 | `as_wcl_sts` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_sts` | cover | COVERED | 62 |
+| WAKE_S3 | `c_wcl_sts` | cover | COVERED | 104 |
 | WAKE_S3 | `as_wcl_mask` | assert | PROVEN | - |
 | WAKE_S3 | `as_wcl_held` | assert | PROVEN | - |
-| WAKE_S3 | `c_wcl_held` | cover | COVERED | 57 |
+| WAKE_S3 | `c_wcl_held` | cover | COVERED | 64 |
 | WAKE_S3 | `c_wcl_mask` | cover | COVERED | 37 |
 | VLD_S2 | `as_vld_edge` | assert | PROVEN | - |
 | VLD_S2 | `as_vld_lvl` | assert | PROVEN | - |
 | VLD_S2 | `as_vld_wake` | assert | PROVEN | - |
-| VLD_S2 | `c_vld_again` | cover | COVERED | 76 |
+| VLD_S2 | `c_vld_again` | cover | COVERED | 65 |
 | VLD_S3 | `as_vld_edge` | assert | PROVEN | - |
 | VLD_S3 | `as_vld_lvl` | assert | PROVEN | - |
 | VLD_S3 | `as_vld_wake` | assert | PROVEN | - |
-| VLD_S3 | `c_vld_again` | cover | COVERED | 87 |
+| VLD_S3 | `c_vld_again` | cover | COVERED | 90 |
 | VLD_S2N | `as_vld_edge` | assert | PROVEN | - |
 | VLD_S2N | `as_vld_lvl` | assert | PROVEN | - |
 | VLD_S2N | `as_vld_wake` | assert | PROVEN | - |
-| VLD_S2N | `c_vld_again` | cover | COVERED | 66 |
+| VLD_S2N | `c_vld_again` | cover | COVERED | 61 |
+| WAKE_S2D | `as_wcl_req` | assert | PROVEN | - |
+| WAKE_S2D | `c_wcl_req` | cover | COVERED | 35 |
+| WAKE_S2D | `as_wcl_busy` | assert | PROVEN | - |
+| WAKE_S2D | `c_wcl_busy` | cover | COVERED | 34 |
+| WAKE_S2D | `as_wcl_accept` | assert | PROVEN | - |
+| WAKE_S2D | `c_wcl_accept` | cover | COVERED | 28 |
+| WAKE_S2D | `as_wcl_poll` | assert | PROVEN | - |
+| WAKE_S2D | `c_wcl_poll` | cover | COVERED | 59 |
+| WAKE_S2D | `as_wcl_done` | assert | UNDECIDED | - |
+| WAKE_S2D | `c_wcl_done` | cover | COVERED | 54 |
+| WAKE_S2D | `as_wcl_sts` | assert | PROVEN | - |
+| WAKE_S2D | `c_wcl_sts` | cover | COVERED | 75 |
+| WAKE_S2D | `as_wcl_mask` | assert | PROVEN | - |
+| WAKE_S2D | `as_wcl_held` | assert | UNDECIDED | - |
+| WAKE_S2D | `c_wcl_held` | cover | COVERED | 72 |
+| WAKE_S2D | `c_wcl_mask` | cover | COVERED | 28 |
+| VLD_S2D | `as_vld_edge` | assert | PROVEN | - |
+| VLD_S2D | `as_vld_lvl` | assert | PROVEN | - |
+| VLD_S2D | `as_vld_wake` | assert | PROVEN | - |
+| VLD_S2D | `c_vld_again` | cover | COVERED | 64 |
+| SFS_S2 | `as_sfs_quiet` | assert | PROVEN | - |
+| SFS_S2 | `c_sfs_differ` | cover | COVERED | 22 |
+| SFS_S2 | `as_sfs_late` | assert | PROVEN | - |
+| SFS_S2 | `c_sfs_late` | cover | COVERED | 22 |
+| SFS_S3 | `as_sfs_quiet` | assert | PROVEN | - |
+| SFS_S3 | `c_sfs_differ` | cover | COVERED | 24 |
+| SFS_S3 | `as_sfs_late` | assert | PROVEN | - |
+| SFS_S3 | `c_sfs_late` | cover | COVERED | 24 |
+| SFD_S2 | `as_sfd_dist` | assert | PROVEN | - |
+| SFD_S2 | `c_sfd_dist` | cover | COVERED | 12 |
+| SFD_S2 | `as_sfd_quiet` | assert | PROVEN | - |
+| SFD_S2 | `as_sfd_rst` | assert | PROVEN | - |
+| SFD_S2 | `as_sfd_find` | assert | PROVEN | - |
+| SFD_S2 | `c_sfd_find` | cover | COVERED | 26 |
+| SFD_S2 | `as_sfd_dead` | assert | PROVEN | - |
+| SFD_S2 | `as_sfd_stuck` | assert | PROVEN | - |
+| SFD_S2 | `c_sfd_stuck` | cover | COVERED | 38 |
+| SFD_S3 | `as_sfd_dist` | assert | PROVEN | - |
+| SFD_S3 | `c_sfd_dist` | cover | COVERED | 14 |
+| SFD_S3 | `as_sfd_quiet` | assert | PROVEN | - |
+| SFD_S3 | `as_sfd_rst` | assert | PROVEN | - |
+| SFD_S3 | `as_sfd_find` | assert | PROVEN | - |
+| SFD_S3 | `c_sfd_find` | cover | COVERED | 28 |
+| SFD_S3 | `as_sfd_dead` | assert | PROVEN | - |
+| SFD_S3 | `as_sfd_stuck` | assert | PROVEN | - |
+| SFD_S3 | `c_sfd_stuck` | cover | COVERED | 40 |
+| SFP | `as_sfp_path1` | assert | PROVEN | - |
+| SFP | `c_sfp_path1` | cover | COVERED | 1 |
+| SFP | `as_sfp_path2` | assert | PROVEN | - |
+| SFP | `c_sfp_path2` | cover | COVERED | 1 |
+| SFP | `as_sfp_off` | assert | PROVEN | - |
+| SFP | `c_sfp_off` | cover | COVERED | 1 |
 
 ## 5. Fault check
 
-26 single faults in copies of the fixed RTL; 26 detected: WK1 to WK9 and VL1 to VL4 with revision 5, the other 13 with revision 3 (their RTL and properties are unchanged). No assertion fails on the unmodified RTL. The count is not verification evidence.
+**Functions of release 2.0** (run on 2026-12-27, not repeated): 26 single faults in copies of the fixed RTL; 26 detected: WK1 to WK9 and VL1 to VL4 with revision 5, the other 13 with revision 3 (their RTL and properties are unchanged). No assertion fails on the unmodified RTL. The count is not verification evidence.
 
 | Fault | Group | Change | Result | Failing assertions |
 |---|---|---|---|---|
@@ -176,17 +239,47 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 
 DM1 was not detected in the previous run; `as_dma_once` (DMA-003) detects it. WK4 to WK7 test the fix of BUG-009, WK8 and WK9 the clear timing of DEC-030, VL1 to VL4 the reset order of DEC-031.
 
+**Safety blocks** (run on 2026-12-29): 17 single faults in copies of the RTL, 15 detected, 2 not detected. The runs use 2 synchronizer stages.
+
+| Fault | Run | Change | Result | Failing assertions |
+|---|---|---|---|---|
+| SY1 | SFS_S2 | difference filter removed | DETECTED | as_sfs_quiet |
+| SY2 | SFS_S2 | second synchronizer one stage longer | DETECTED | as_sfs_quiet as_sfs_late |
+| SY3 | SFS_S2 | difference is never reported | NOT DETECTED | none |
+| DC1 | SFD_S2 | reset of the copy does not wait for the main reset | DETECTED | as_sfd_dist as_sfd_quiet as_sfd_find |
+| DC2 | SFD_S2 | inputs of the copy one cycle early | DETECTED | as_sfd_quiet as_sfd_find |
+| DC3 | SFD_S2 | one output bit is not compared | DETECTED | as_sfd_find |
+| DC4 | SFD_S2 | compare starts too early | DETECTED | as_sfd_quiet |
+| DC5 | SFD_S2 | watchdog never reports | DETECTED | as_sfd_stuck |
+| DC6 | SFD_S2 | watchdog reports too early | DETECTED | as_sfd_dead as_sfd_stuck |
+| DC7 | SFD_S2 | watchdog on the reset of the copy (BUG-016) | DETECTED | as_sfd_stuck |
+| DC8 | SFD_S2 | reset compare without filter | DETECTED | as_sfd_rst |
+| SP1 | SFP | first path ignores the alarm | DETECTED | as_sfp_path1 |
+| SP2 | SFP | second path ignores the alarm | DETECTED | as_sfp_path2 |
+| SP3 | SFP | second path uses the settings of the first one | DETECTED | as_sfp_path2 |
+| SP4 | SFP | first path: level not gated by the enable | DETECTED | as_sfp_path1 |
+| SP5 | SFP | second path always active | DETECTED | as_sfp_path1 as_sfp_off |
+| SP6 | SFP | second hold flag is never set | NOT DETECTED | none |
+
+The two undetected faults show gaps of the property set, not errors of the RTL:
+
+| Fault | Missing property | Other evidence | Proposal (needs approval) |
+|---|---|---|---|
+| SY3 | a difference of two synchronizers that lasts 4 cycles raises the error | `t_sfty_fault` holds one synchronizer of a pin; fault injection on the second synchronizers: every wrong output was detected | SFS-003: a lasting difference is reported within a fixed number of cycles |
+| SP6 | the second hold flag is set and released by its rules, and a lasting difference of the two flags raises `safe_dup` | fault injection on the second safe path at ASIL D: 7 wrong outputs, all detected | SFP-004 and SFP-005 for the hold flag and for the compare |
+
 ## 6. Changes since the previous run
 
-- RTL: fixes of BUG-013 and BUG-014 (DEC-031).
-- Properties: the additions of revision 5, listed in section 12 of the plan.
-- `run_formal.py`: three runs added.
+- RTL: GPIO 2.1 with the safety level, new modules `m_gpio_sync`, `m_gpio_dcls` and `m_gpio_core`, fixes of BUG-015 to BUG-018. All runs were repeated on this RTL, the 9 earlier ones too.
+- Properties: SFS, SFD and SFP added; WAKE and VLD also with doubled synchronizers. The earlier property texts are unchanged except for the connection of the new modules in the WAKE and VLD wrappers (`fv_sides.sv`).
+- `run_formal.py`: seven runs added; an assertion may use other proven assertions of its run as lemmas, and counts only when all of them are proven.
 
 ## 7. Limits
 
 - 2 pins, 1 pin in VLD; debounce off in WAKE; counters, debounce and wake off in LTOP.
 - Synchronizer cells are replaced by a model in which a changed bit may arrive one cycle late. Glitches are not modelled.
 - VLD uses a constant pad. It does not check the event pulse of a level trigger or a pattern match, which an AON reset alone repeats while the pad keeps the condition true.
+- Safety level: the agreement of two synchronizers in SFS is a copy of the logic in the wrapper, not the lines of `m_gpio_core` and `m_gpio_aon`. SFD uses a small state machine instead of the core, SFS one bit, SFP 2 pins. The alarm block, the pad monitor, the second bus logic and the injection inputs have no formal property.
 - Not covered: SVA-002 and SVA-004 to SVA-007, capture data path, debounce, parity and safe state.
 - SR-002 and SR-003 of `gpio_spec_review.md` are open.
 - No CDC or RDC tool was run on the reset paths `u_rst_sync_hs` and `u_rst_lvl`.
@@ -201,5 +294,6 @@ DM1 was not detected in the previous run; `as_dma_once` (DMA-003) detects it. WK
 | `gpio_spec_review.md` | specification findings |
 | `sva/` | property code and models |
 | `../scripts/run_formal.py` | runner: `python run_formal.py --build-dir <new folder> prove` |
-| `../bug_report.md` | BUG-009 to BUG-014 |
+| `../bug_report.md` | BUG-009 to BUG-018 |
+| `../../safety/` | safety analysis that uses these results |
 | `../coverage_report.md` | simulation coverage |
