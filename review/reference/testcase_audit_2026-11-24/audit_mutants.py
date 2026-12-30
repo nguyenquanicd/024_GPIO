@@ -1,7 +1,7 @@
 """Audit mutants for the GPIO test review (2026-11-24). Each mutant is a plausible RTL bug aimed at a suspected weak check.
 Applies each mutant to a copy of rtl/ and runs the full legacy suite (39 tests, 2 seeds) in the temporary tree."""
 import os, re, shutil, subprocess, sys, json
-T = r'C:\Users\PC\AppData\Local\Temp\gpio_audit\tree'
+T = r'tools/Temp/gpio_audit/tree'
 PY = sys.executable
 RTL = os.path.join(T, 'rtl')
 
@@ -36,7 +36,7 @@ M = {
 }
 
 env = dict(os.environ)
-env['PATH'] = r'C:\Tools\oss-cad-suite\bin' + os.pathsep + r'C:\Tools\oss-cad-suite\lib' + os.pathsep + env.get('PATH', '')
+env['PATH'] = r'tools/oss-cad-suite/bin' + os.pathsep + r'tools/oss-cad-suite/lib' + os.pathsep + env.get('PATH', '')
 summary = {}
 for name, (f, old, new) in M.items():
     d = os.path.join(T, 'mut', name)

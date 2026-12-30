@@ -1,5 +1,5 @@
 import subprocess, sys, os, glob, json
-os.chdir(r'C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\024_GPIO\verification')
+os.chdir(r'verification')
 py = sys.executable
 doc = subprocess.run([py, 'tests/gen_vectors.py', '--doc'], capture_output=True, text=True).stdout
 out = ['# GPIO testcase catalog (2026-11-24)', '',

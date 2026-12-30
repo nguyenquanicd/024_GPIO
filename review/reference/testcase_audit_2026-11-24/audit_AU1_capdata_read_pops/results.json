@@ -1,6 +1,6 @@
 {
  "run_id": "audit_AU1_capdata_read_pops",
- "rtl": "C:\\Users\\PC\\AppData\\Local\\Temp\\gpio_audit\\tree\\mut\\AU1_capdata_read_pops",
+ "rtl": "tools/Temp/gpio_audit/tree/mut/AU1_capdata_read_pops",
  "tests": [
   {
    "test": "t_apb_prdata_hold",

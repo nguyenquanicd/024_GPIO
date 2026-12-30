@@ -1,6 +1,6 @@
 {
  "run_id": "audit_AU4_rawint_clear_wins",
- "rtl": "C:\\Users\\PC\\AppData\\Local\\Temp\\gpio_audit\\tree\\mut\\AU4_rawint_clear_wins",
+ "rtl": "tools/Temp/gpio_audit/tree/mut/AU4_rawint_clear_wins",
  "tests": [
   {
    "test": "t_apb_prdata_hold",

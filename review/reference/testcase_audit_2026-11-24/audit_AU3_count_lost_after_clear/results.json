@@ -1,6 +1,6 @@
 {
  "run_id": "audit_AU3_count_lost_after_clear",
- "rtl": "C:\\Users\\PC\\AppData\\Local\\Temp\\gpio_audit\\tree\\mut\\AU3_count_lost_after_clear",
+ "rtl": "tools/Temp/gpio_audit/tree/mut/AU3_count_lost_after_clear",
  "tests": [
   {
    "test": "t_apb_prdata_hold",

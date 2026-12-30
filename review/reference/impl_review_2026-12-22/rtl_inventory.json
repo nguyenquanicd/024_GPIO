@@ -1,17 +1,17 @@
 {
-  "folder": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl",
+  "folder": "rtl",
   "files": [
-    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_csr.sv",
-    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_int.sv",
-    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_misc.sv",
-    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_wrap.sv",
-    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_dff_rising_edge_async_reset_n.sv",
-    "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_sync_rising_edge_async_reset_n.sv"
+    "rtl/m_gpio_csr.sv",
+    "rtl/m_gpio_int.sv",
+    "rtl/m_gpio_misc.sv",
+    "rtl/m_gpio_wrap.sv",
+    "rtl/m_lib_dff_rising_edge_async_reset_n.sv",
+    "rtl/m_lib_sync_rising_edge_async_reset_n.sv"
   ],
   "modules": [
     {
       "name": "m_gpio_csr",
-      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_csr.sv",
+      "file": "rtl/m_gpio_csr.sv",
       "line": 15,
       "ports": [
         {
@@ -824,7 +824,7 @@
     },
     {
       "name": "m_gpio_int",
-      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_int.sv",
+      "file": "rtl/m_gpio_int.sv",
       "line": 1,
       "ports": [
         {
@@ -854,7 +854,7 @@
     },
     {
       "name": "m_gpio_misc",
-      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_misc.sv",
+      "file": "rtl/m_gpio_misc.sv",
       "line": 23,
       "ports": [
         {
@@ -1032,7 +1032,7 @@
     },
     {
       "name": "m_gpio_wrap",
-      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_gpio_wrap.sv",
+      "file": "rtl/m_gpio_wrap.sv",
       "line": 19,
       "ports": [
         {
@@ -1265,7 +1265,7 @@
     },
     {
       "name": "m_lib_dff_rising_edge_async_reset_n",
-      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_dff_rising_edge_async_reset_n.sv",
+      "file": "rtl/m_lib_dff_rising_edge_async_reset_n.sv",
       "line": 22,
       "ports": [
         {
@@ -1306,7 +1306,7 @@
     },
     {
       "name": "m_lib_sync_rising_edge_async_reset_n",
-      "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\024_GPIO\\rtl\\m_lib_sync_rising_edge_async_reset_n.sv",
+      "file": "rtl/m_lib_sync_rising_edge_async_reset_n.sv",
       "line": 21,
       "ports": [
         {

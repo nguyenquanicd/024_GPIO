@@ -1,6 +1,6 @@
 {
  "run_id": "audit_AU9_counter_wrap_saturates",
- "rtl": "C:\\Users\\PC\\AppData\\Local\\Temp\\gpio_audit\\tree\\mut\\AU9_counter_wrap_saturates",
+ "rtl": "tools/Temp/gpio_audit/tree/mut/AU9_counter_wrap_saturates",
  "tests": [
   {
    "test": "t_apb_prdata_hold",

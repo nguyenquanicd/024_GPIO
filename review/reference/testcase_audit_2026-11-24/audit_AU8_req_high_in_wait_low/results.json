@@ -1,6 +1,6 @@
 {
  "run_id": "audit_AU8_req_high_in_wait_low",
- "rtl": "C:\\Users\\PC\\AppData\\Local\\Temp\\gpio_audit\\tree\\mut\\AU8_req_high_in_wait_low",
+ "rtl": "tools/Temp/gpio_audit/tree/mut/AU8_req_high_in_wait_low",
  "tests": [
   {
    "test": "t_apb_prdata_hold",
