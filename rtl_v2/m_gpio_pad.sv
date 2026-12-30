@@ -10,7 +10,8 @@
  *                is combinational on purpose (clockless safe state, REQ-FUNC-023); its status
  *                path uses the library synchronizer u_sync_safe (CDC-008).
  *                Decisions: DEC-012 (update window), DEC-016 (one error pulse per mismatch:
- *                the stored parity reloads after a reported error).
+ *                the stored parity reloads after a reported error), DEC-045 (both safe paths decide
+ *                in the same cycle).
  */
 `timescale 1ns/1ps
 
@@ -148,6 +149,10 @@ module m_gpio_pad #(
   logic [PARA_PIN_NUM-1:0] w_safe_pin_s;
   logic [PARA_PIN_NUM-1:0] w_safe_pin_s2;
   logic                    w_req2_s;
+  logic                    w_rise1;
+  logic                    w_rise2;
+  logic                    w_latch1;
+  logic                    w_rel_we1;
   logic [PARA_PIN_NUM-1:0] w_st1_oe;
   logic [PARA_PIN_NUM-1:0] w_st1_out;
   logic [PARA_PIN_NUM-1:0] w_drv1_oe;
@@ -173,16 +178,16 @@ module m_gpio_pad #(
   assign w_chk_ok     = w_drv_oe & (~w_src_alt | w_safe_pin_s | w_safe_pin_s2);
 
   // Safe control: synchronized request with edge detect, hold flag set on a latched rising
-  // edge and cleared by a release write while the synchronized request is 0 (set wins).
+  // edge and cleared by a release write while the synchronized request is 0 (set wins). With a
+  // second path a rising edge of either request sets both hold flags (DEC-045).
   if (PARA_SAFE_EN == 32'd1) begin : gen_safe
     logic w_safe_req_s;
     logic reg_safe_req_d;
     logic reg_safe_hold;
-    logic w_safe_rise;
 
     // Rising edge of the synchronized request and the clockless active term: the request, the hold
     // flag or an alarm.
-    assign w_safe_rise  = w_safe_req_s & ~reg_safe_req_d;
+    assign w_rise1      = w_safe_req_s & ~reg_safe_req_d;
     assign w_safe_act   = i_safe_req | reg_safe_hold | i_force_p;
     assign w_safe_act_s = w_safe_req_s | reg_safe_hold | i_force_s;
     assign o_safe_req_s = w_safe_req_s;
@@ -201,9 +206,9 @@ module m_gpio_pad #(
     always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_safe_hold
       if (!i_rst_n_apb)
         reg_safe_hold <= 1'b0;
-      else if (w_safe_rise && i_safe_latch)
+      else if ((w_rise1 || w_rise2) && w_latch1)
         reg_safe_hold <= 1'b1;
-      else if (i_safe_rel_we && !w_safe_req_s && !w_req2_s)
+      else if (w_rel_we1 && !w_safe_req_s && !w_req2_s)
         reg_safe_hold <= 1'b0;
       else
         reg_safe_hold <= reg_safe_hold;
@@ -222,6 +227,7 @@ module m_gpio_pad #(
   end
   else begin : gen_no_safe
     // Safe state removed: no override and status outputs tied to 0.
+    assign w_rise1      = 1'b0;
     assign w_safe_act   = 1'b0;
     assign w_safe_act_s = 1'b0;
     assign o_safe_req_s = 1'b0;
@@ -240,6 +246,24 @@ module m_gpio_pad #(
     logic [1:0]              reg_dup_cnt;
     logic                    reg_dup_err;
     logic                    reg_dup_inj;
+    logic [1:0]              reg_latch_d;
+    logic [1:0]              reg_rel_we_d;
+
+    // Settings of the first path, two cycles late like those of the lockstep copy, so both paths
+    // decide in the same cycle about a request that changes next to a write (DEC-045).
+    assign w_latch1  = reg_latch_d[1];
+    assign w_rel_we1 = reg_rel_we_d[1];
+    // Delay of the latch setting and of the release write.
+    always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_set_dly
+      if (!i_rst_n_apb) begin
+        reg_latch_d  <= '0;
+        reg_rel_we_d <= '0;
+      end
+      else begin
+        reg_latch_d  <= {reg_latch_d[0], i_safe_latch};
+        reg_rel_we_d <= {reg_rel_we_d[0], i_safe_rel_we};
+      end
+    end
 
     // Second request synchronizer.
     m_vlsit_afifo_cell_sync #(
@@ -252,6 +276,8 @@ module m_gpio_pad #(
       .o_q         (w_req2_s)
     );
 
+    // Rising edge of the second request.
+    assign w_rise2 = w_req2_s & ~reg_req2_d;
     // Second hold flag, with the same rules as the first one.
     always_ff @(posedge i_clk_apb, negedge i_rst_n_r) begin : p_ff_hold2
       if (!i_rst_n_r) begin
@@ -260,7 +286,7 @@ module m_gpio_pad #(
       end
       else begin
         reg_req2_d <= w_req2_s;
-        reg_hold2  <= (w_req2_s & ~reg_req2_d & i_safe_latch_r)
+        reg_hold2  <= ((w_rise1 | w_rise2) & i_safe_latch_r)
                     | (reg_hold2 & ~(i_safe_rel_we_r & ~o_safe_req_s & ~w_req2_s));
       end
     end
@@ -302,6 +328,9 @@ module m_gpio_pad #(
   else begin : gen_no_safe2
     // One safe path: the first override drives the pads and the loopback check.
     assign w_req2_s      = 1'b0;
+    assign w_rise2       = 1'b0;
+    assign w_latch1      = i_safe_latch;
+    assign w_rel_we1     = i_safe_rel_we;
     assign w_safe_pin_s2 = '0;
     assign o_pad_oe      = w_st1_oe;
     assign o_pad_out     = w_st1_out;

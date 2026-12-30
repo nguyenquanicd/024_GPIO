@@ -130,7 +130,7 @@ AOU-12 to AOU-15 are new in this version. They follow from the built hardware an
 | AOU-11 | Alarm | open | The SoC evaluates both wires of o_safety_alarm_p/n. Each start runs the self-test of all 12 detectors (sequence in section 11.2 of the specification) before the pins are used. |
 | AOU-12 | Response parity | open | The bus host checks the parity of ready, read data and error answer, and treats a parity error as a safety fault. Not needed for the result at ASIL D. |
 | AOU-13 | Preserved copies | open | Synthesis, test insertion and layout keep all instances u_dont_touch_*, and the copies are placed apart from the main logic (specification ASM-016). |
-| AOU-14 | Watched pins | open | A watched pin holds each level longer than one period of the slower destination clock, and an alternate function on it holds each level for at least 8 bus cycles (specification ASM-014, ASM-015). |
+| AOU-14 | Watched pins | open | A watched pin holds each level for at least 1.5 periods of the slower destination clock, and an alternate function on it holds each level for at least 8 bus cycles (specification ASM-014, ASM-015). |
 | AOU-15 | After a lockstep alarm | open | After a real lockstep alarm the SoC resets the domain and configures the GPIO again; a clear alone does not repair two copies that differ. |
 
 ## 3. Malfunctions
@@ -748,6 +748,7 @@ The coverage counts detected faults against all dangerous faults; safe faults ar
 | OI-06 | Bit flips in small groups (pad selection, safe control, resets) gave few dangerous faults, so their lower bounds are low although almost all were detected. | verification | pessimistic; more flips can raise the bound |
 | OI-07 | Upsets in combinational logic were not injected and have no failure rate in the model. | safety engineer | transient failure rate is too low if pulses are captured often |
 | OI-08 | The size of the 32-pin build was measured before the last small change of the pad logic, which removed 12 cells. | designer | none on the verdict |
+| OI-09 | The sizes and the measured fault coverage are from the RTL before the fixes of BUG-019 to BUG-021 (2026-12-29). They add a ready flag, a synchronizer and a compare delay to the check logic (about 9 flops), and 4 flops in the first safe path. Some faults stay hidden and are latent: a delayed latch setting stuck at 1 while the latch is on, and a lost edge of one request, because the edge of the other request sets both hold flags. | verification | expected to be small, not measured; repeat the fault injection before sign-off |
 
 ## 12. Improvement recommendations
 

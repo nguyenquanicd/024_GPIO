@@ -279,6 +279,7 @@ module tb_gpio_top;
   `include "t_sfty_fault.svh"
   `include "t_sfty_quiet.svh"
   `include "t_sfty_load.svh"
+  `include "t_sfty_race.svh"
 
   // ---------------- dispatcher ----------------
 
@@ -317,6 +318,7 @@ module tb_gpio_top;
       "t_sfty_fault"          : t_sfty_fault();
       "t_sfty_quiet"          : t_sfty_quiet();
       "t_sfty_load"           : t_sfty_load();
+      "t_sfty_race"           : t_sfty_race();
       default: begin
         $display("TB ERROR: unknown test %0s", tname);
         tb_error_count = tb_error_count + 1;

@@ -10,6 +10,7 @@
  *                masked. Each alarm wire has its own flops with the opposite polarity. The bits of
  *                CLK-AON act without CLK-APB. The resets come from the reset synchronizers of the
  *                lockstep copies, so a wrong reset of the main logic does not clear an alarm.
+ *                Decision: DEC-046 (ready flag of the request handshake after a reset).
  */
 `timescale 1ns/1ps
 
@@ -31,7 +32,7 @@ module m_gpio_alarm #(
   localparam logic [31:0] LPARA_BIT_RST_AON = 3,
   localparam logic [31:0] LPARA_BIT_SYNC_AON = 5,
   localparam logic [31:0] LPARA_BIT_PAR = 11,
-  localparam logic [31:0] LPARA_STS_W = 2 * LPARA_AON_NUM + LPARA_REQ_NUM + 32'd2,
+  localparam logic [31:0] LPARA_STS_W = 2 * LPARA_AON_NUM + LPARA_REQ_NUM + 32'd3,
   localparam logic [31:0] LPARA_STS_RST = ((32'd1 << LPARA_AON_NUM) - 32'd1) << LPARA_AON_NUM,
   localparam logic [31:0] LPARA_CTL_W = LPARA_REQ_NUM + PARA_PIN_NUM
 ) (
@@ -40,6 +41,9 @@ module m_gpio_alarm #(
   input  wire                      i_rst_n_apb,
   input  wire                      i_clk_aon,
   input  wire                      i_rst_n_aon,
+
+  // Handshake reset in CLK-AON: asserted without a clock by the reset pin of either domain
+  input  wire                      i_rst_n_hs,
 
   // Errors of the detectors of CLK-APB; the bits 1, 3 and 5 are not used
   input  wire  [LPARA_DET_NUM-1:0] i_err_apb,
@@ -93,6 +97,8 @@ module m_gpio_alarm #(
   logic [LPARA_REQ_NUM-1:0] reg_req_d;
   logic [LPARA_REQ_NUM-1:0] w_req_pls;
   logic [LPARA_REQ_NUM-1:0] w_ack_s;
+  logic [3:0]               reg_rdy_dly;
+  logic                     w_rdy_s;
   logic [LPARA_STS_W-1:0]   w_sts_a;
   logic [LPARA_STS_W-1:0]   w_sts_s;
   logic [LPARA_CTL_W-1:0]   w_ctl_a;
@@ -165,18 +171,28 @@ module m_gpio_alarm #(
   end
 
   // Requests to CLK-AON {injections, clears}: level handshake per bit. A request stays until its
-  // acknowledge arrives; a new request is accepted only when the old handshake is over.
+  // acknowledge arrives; a new request is accepted only when the old handshake is over, and after a
+  // reset of either domain only when the ready flag is back (DEC-046).
   assign w_req_new = {i_inj[LPARA_BIT_SYNC_AON[3:0]], i_inj[LPARA_BIT_RST_AON[3:0]],
                       i_inj[LPARA_BIT_DCLS_AON[3:0]], i_clr[LPARA_BIT_SYNC_AON[3:0]],
                       i_clr[LPARA_BIT_RST_AON[3:0]], i_clr[LPARA_BIT_DCLS_AON[3:0]]};
-  // Busy while a clear or injection request waits for its acknowledge.
-  assign o_busy    = (|reg_req) | (|w_ack_s);
+  // Busy while a clear or injection request waits for its acknowledge, and while not ready.
+  assign o_busy    = (|reg_req) | (|w_ack_s) | ~w_rdy_s;
   // Requests: set by software, ended by the acknowledge.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_req
     if (!i_rst_n_apb)
       reg_req <= '0;
     else
-      reg_req <= (reg_req | w_req_new) & ~w_ack_s;
+      reg_req <= (reg_req | (w_req_new & {LPARA_REQ_NUM{w_rdy_s}})) & ~w_ack_s;
+  end
+
+  // Ready flag: falls with a reset of either domain and returns 4 cycles after the synchronous
+  // release of i_rst_n_hs, when no old request is left in the synchronizers.
+  always_ff @(posedge i_clk_aon, negedge i_rst_n_hs) begin : p_ff_rdy
+    if (!i_rst_n_hs)
+      reg_rdy_dly <= '0;
+    else
+      reg_rdy_dly <= {reg_rdy_dly[2:0], 1'b1};
   end
 
   // Request edge in CLK-AON: a one-cycle pulse; the delayed request is the acknowledge.
@@ -190,10 +206,11 @@ module m_gpio_alarm #(
       reg_req_d <= w_req_s;
   end
 
-  // Synchronizers into CLK-APB: alarm bits, acknowledges and the compare state. The negative wires
+  // Synchronizers into CLK-APB: alarm bits, acknowledges, compare state and ready flag. The
+  // negative wires
   // reset to 1, their value without an alarm, so a reset of CLK-APB shows no alarm.
-  assign w_sts_a = {i_dead_aon, i_run_aon, reg_req_d, reg_aon_n, reg_aon_p};
-  assign {w_dead_aon_s, o_run_aon_s, w_ack_s, w_aon_n_s, w_aon_p_s} = w_sts_s;
+  assign w_sts_a = {reg_rdy_dly[3], i_dead_aon, i_run_aon, reg_req_d, reg_aon_n, reg_aon_p};
+  assign {w_rdy_s, w_dead_aon_s, o_run_aon_s, w_ack_s, w_aon_n_s, w_aon_p_s} = w_sts_s;
   for (genvar gen_idx = 0; gen_idx < LPARA_STS_W; gen_idx++) begin : gen_sync_sts
     m_vlsit_afifo_cell_sync #(
       .PARA_AFIFO_CELL_RST_VAL ({31'd0, LPARA_STS_RST[gen_idx]}),

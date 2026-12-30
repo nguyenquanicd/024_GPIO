@@ -214,7 +214,7 @@
    "id": "AOU-14",
    "topic": "Watched pins",
    "status": "open",
-   "text": "A watched pin holds each level longer than one period of the slower destination clock, and an alternate function on it holds each level for at least 8 bus cycles (specification ASM-014, ASM-015).",
+   "text": "A watched pin holds each level for at least 1.5 periods of the slower destination clock, and an alternate function on it holds each level for at least 8 bus cycles (specification ASM-014, ASM-015).",
    "check": "compare the signal timing of each watched pin"
   },
   {
@@ -7857,6 +7857,12 @@
    "text": "The size of the 32-pin build was measured before the last small change of the pad logic, which removed 12 cells.",
    "owner": "designer",
    "impact": "none on the verdict"
+  },
+  {
+   "id": "OI-09",
+   "text": "The sizes and the measured fault coverage are from the RTL before the fixes of BUG-019 to BUG-021 (2026-12-29). They add a ready flag, a synchronizer and a compare delay to the check logic (about 9 flops), and 4 flops in the first safe path. Some faults stay hidden and are latent: a delayed latch setting stuck at 1 while the latch is on, and a lost edge of one request, because the edge of the other request sets both hold flags.",
+   "owner": "verification",
+   "impact": "expected to be small, not measured; repeat the fault injection before sign-off"
   }
  ],
  "systematic": [

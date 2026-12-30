@@ -4,9 +4,9 @@
 |---|---|
 | Document | `024_GPIO/verification_v2/bug_report.md` |
 | IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
-| Version | 0.6 |
-| Date | 2026-12-28 |
-| Status | All 18 bugs are closed. BUG-015 to BUG-018 decided (Fix RTL) and applied on 2026-12-28; BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
+| Version | 0.8 |
+| Date | 2026-12-29 |
+| Status | All 21 bugs are closed. BUG-019 to BUG-021 (crossing review of the safety levels) decided (Fix RTL) and applied on 2026-12-29. BUG-015 to BUG-018 decided (Fix RTL) and applied on 2026-12-28; BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
 | Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
 | Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
 
@@ -44,19 +44,22 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-016 | A stuck reset of a lockstep copy switches the checks of its domain off without an alarm | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-017 | A fault of the loopback error event is not detected at the safety levels | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-018 | The loopback test injection is too deep for the frequency target at 32 pins | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-019 | A request that changes next to a release or latch write gives a false alarm at ASIL D | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-020 | A clear or test injection of an always-on detector can be lost after an APB reset | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-021 | The clear ready flag of the lockstep copy reaches the always-on compare without a synchronizer | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 18 |
+| Bugs | 21 |
 | Critical | 0 |
 | High | 0 |
-| Medium | 11 |
-| Low | 7 |
+| Medium | 12 |
+| Low | 9 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 18 |
-| Closed | 18 |
+| Engineer confirmed | 21 |
+| Closed | 21 |
 
 ---
 
@@ -680,6 +683,114 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | user (IP owner) |
 | Date | 2026-12-28 |
 | Resolution | `m_gpio_pad.sv` selects the lowest pin in two stages, first the lowest group of 4 pins with a candidate, then the lowest pin in this group; no carry chain (DEC-044). |
+| Status | Closed |
+
+---
+
+### BUG-019 A request that changes next to a release or latch write gives a false alarm at ASIL D
+
+| Field | Value |
+|---|---|
+| ID | BUG-019 |
+| Title | A request that changes next to a release or latch write gives a false alarm at ASIL D |
+| Level | top |
+| Found by | clock and reset crossing review with the safety level on, `review/GPIO_v2_cdc_rdc_review_2026-12-29.md`, 2026-12-29 (X-06) |
+| Testcase | temporary probe of the review, not in the repository; CFG-ASILD, both branches |
+| Seed | 1 (synthesis), 1 to 3 (metastable) |
+| Log | summary in `review/GPIO_v2_cdc_rdc_review_2026-12-29.md` section 4 |
+| Reproduction | `PARA_ASIL_TARGET` = 2, latch on, hold set and request 0: write `gpio_safe_rel.rel` = 1 and raise `i_safe_req` for 3 APB cycles at the start of the write |
+| Symptom | `o_safety_alarm_p` = 1 with `gpio_sfty_sts` bit 8, hold flags 1 and 0. A clear alone does not end it; a release write and then a clear does |
+| Expected | Spec says: section 5.4: without a fault no alarm is raised, whatever the phase of the clocks and resets |
+| Root-cause analysis | (RTL before the fix) `m_gpio_pad.sv:201-210` uses the latch bit and release write of the main logic, `m_gpio_pad.sv:256-266` those of the copy 2 cycles later, both with the live synchronized requests. A request that changes in between is taken by one hold flag only. The 2 cycles also use up half of the 4-cycle filter, so an accepted release followed by a new request can reach the limit without a lasting difference |
+| Evidence | false alarms at ASIL D, synthesis branch: 8 of 48 for a release while the request falls, 4 of 40 for the release after the request was read as 0, 8 of 48 for the latch bit; metastable branch: 24 of 144, 3 of 120 and 25 of 144; 0 at ASIL B in all cases |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: false alarm and safe state without a fault; level 2 only; the pins stay safe |
+| Proposed action | Fix RTL |
+| Conclusion | Confirmed in simulation; fixed on 2026-12-29 |
+| Spec says | REQ-FUNC-024 (release rule) and the rule under Expected |
+| RTL does | see root-cause analysis |
+| Test does | `t_sfty_quiet` pulses the request and writes the release at random times and did not hit the case |
+| Candidates | A RTL |
+| Impact | an availability problem: an inverter or motor can stop without a fault, and software must write the release again |
+| Options | Fix RTL: both paths use the settings of the same cycle, set the hold when either request rises and release it only when both are 0, about 4 flops / Update document: a release write is repeated when the alarm bit 8 appears |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-29 |
+| Resolution | `m_gpio_pad.sv`, level 2: the first safe path gets the latch setting and the release write 2 cycles late like the second one, a rising edge of either request sets both hold flags, and both requests must be 0 for a release (DEC-045). `t_sfty_race` (TC-29) at CFG-ASILD, seed 1: fails before the fix (synthesis: C1 8 times, C2 4, C3 8; metastable: C1 7, C3 9) and passes after it in both branches. SFP-006 is proven on the new RTL and fails on the old one. Full regression 2026-12-29 to 2026-12-30: 560 of 560 runs pass, 290 of them with a safety level and 22 on the gate netlist. |
+| Status | Closed |
+
+---
+
+### BUG-020 A clear or test injection of an always-on detector can be lost after an APB reset
+
+| Field | Value |
+|---|---|
+| ID | BUG-020 |
+| Title | A clear or test injection of an always-on detector can be lost after an APB reset |
+| Level | top |
+| Found by | clock and reset crossing review with the safety level on, `review/GPIO_v2_cdc_rdc_review_2026-12-29.md`, 2026-12-29 (X-07) |
+| Testcase | temporary probe of the review, not in the repository; CFG-ASILB and CFG-ASILD |
+| Seed | 1 |
+| Log | summary in `review/GPIO_v2_cdc_rdc_review_2026-12-29.md` section 4 |
+| Reproduction | write `gpio_sfty_clr`, reset CLK-APB alone a few CLK-AON cycles later, wait for `gpio_sfty_sts.busy` = 0, write `gpio_sfty_clr` again |
+| Symptom | no clear pulse in CLK-AON for the second write |
+| Expected | Spec says: OP-023 and step M1604: `busy` = 0 means that the request is done |
+| Root-cause analysis | (RTL before the fix) `m_gpio_alarm.sv:172-192`: the APB reset sets the request and the synchronized acknowledge to 0 while CLK-AON still holds the old request. A new request joins it, so CLK-AON sees no new edge, and the old acknowledge ends it |
+| Evidence | lost requests at ASIL D: 4 of 60 at 100 MHz, 7 of 60 at 25 MHz, 1 of 60 at 5 MHz CLK-AON |
+| Classification | RTL defect |
+| Confidence | FACT for the clear; INFERENCE for the injection, which uses the same circuit |
+| Severity | Low: the alarm stays or a detector test must be repeated; both are on the safe side |
+| Proposed action | Fix RTL |
+| Conclusion | Confirmed in simulation; fixed on 2026-12-29 |
+| Spec says | nothing about a request that an APB reset interrupts |
+| RTL does | see root-cause analysis |
+| Test does | no test resets CLK-APB during a request |
+| Candidates | A RTL |
+| Impact | software sees an alarm that does not clear, or a detector test that fails without a fault |
+| Options | Fix RTL: ready flag of CLK-AON as in DEC-029, `busy` = 1 until it is seen / Update document: wait after an APB reset and repeat a request without effect |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-29 |
+| Resolution | `m_gpio_alarm.sv`, `m_gpio_top.sv`, levels 1 and 2: ready flag in CLK-AON; `busy` stays 1 and new requests are ignored until it is back (DEC-046). `t_sfty_race` C6, synthesis branch, seed 1: before the fix 4 of 60 clears were lost at CFG-ASILB and 5 of 60 at CFG-ASILD, after it none. The metastable branch does not show the bug, because its reset model makes the test wait longer. Full regression 2026-12-29 to 2026-12-30: 560 of 560 runs pass, 290 of them with a safety level and 22 on the gate netlist. |
+| Status | Closed |
+
+---
+
+### BUG-021 The clear ready flag of the lockstep copy reaches the always-on compare without a synchronizer
+
+| Field | Value |
+|---|---|
+| ID | BUG-021 |
+| Title | The clear ready flag of the lockstep copy reaches the always-on compare without a synchronizer |
+| Level | top |
+| Found by | clock and reset crossing review with the safety level on, `review/GPIO_v2_cdc_rdc_review_2026-12-29.md`, 2026-12-29 (X-08) |
+| Testcase | none: structural finding, simulation cannot show it |
+| Seed | not applicable |
+| Log | not applicable |
+| Reproduction | netlist trace at level 1 or 2 with `PARA_WAKE_EN` = 1: `w_clr_rdy_r` to `reg_filt_cnt` of `u_dcls_aon` |
+| Symptom | a flop of CLK-AON has a data input that an APB reset can change at any time |
+| Expected | Spec says: section 7.2: signals between the domains use a synchronizer |
+| Root-cause analysis | (RTL before the fix) the flag falls without a clock (`m_gpio_aon.sv:349-357`) and goes through logic into the filter counter (`m_gpio_dcls.sv:163`, `m_gpio_dcls.sv:177-187`), which has the reset of CLK-AON only |
+| Evidence | netlist trace; the filter counted up to 3 cycles after an APB reset, an alarm needs a fourth cycle |
+| Classification | RTL defect |
+| Confidence | FACT for the structure; INFERENCE for the effect |
+| Severity | Low: possible metastability in front of a 4-cycle filter, no false alarm seen |
+| Proposed action | Fix RTL |
+| Conclusion | Confirmed in the netlist; fixed on 2026-12-29 |
+| Spec says | the path is not listed in 7.2 |
+| RTL does | see root-cause analysis |
+| Test does | no functional test can show it |
+| Candidates | A RTL |
+| Impact | a CDC or RDC tool will report the path; a false alarm is not expected |
+| Options | Fix RTL: two flops for this bit of the copy and two for the main logic, about 4 flops / Ignore (waive): the filter hides the effect |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-29 |
+| Resolution | `m_gpio_dcls.sv`, `m_gpio_top.sv`, levels 1 and 2: the filtered output of the copy passes a synchronizer, and the main side has one flop more than it (DEC-047, CDC-015). In simulation the filter count after a reset of either domain is at most 2 (3 before the fix). A stuck ready flag of the main logic or of the copy still raises the alarm, 1 to 2 CLK-AON cycles later than before. Full regression 2026-12-29 to 2026-12-30: 560 of 560 runs pass, 290 of them with a safety level and 22 on the gate netlist. |
 | Status | Closed |
 
 ---

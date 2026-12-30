@@ -46,7 +46,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
 | Copy interface | function | Two flops per input bit; releases the copy two cycles after the main logic; only the reset synchronizer of the copy asserts its reset; bypassed in scan mode | 2 x `PARA_IN_W` + 3 flops | `i_in`, `i_rst_n_m`, `i_rst_n_c` | `o_in_d`, `o_rst_n_copy`, Compare |
-| Compare | function | Two flops per main output, compare with the copy, start counter, filter of the lowest `PARA_FILT_W` bits, compare of the two reset synchronizers with a filter of 4 cycles, test injection, watchdog counter with the reset of the main logic | 2 x `PARA_OUT_W`, counters, 5 watchdog flops | `i_out_m`, `i_out_c`, Copy interface | `o_cmp_err`, `o_rst_err`, `o_run`, `o_dead` |
+| Compare | function | Two flops per main output, compare with the copy, start counter, synchronizer of the copy and one flop more on the main side for the lowest `PARA_FILT_W` bits (TOP DEC-047) and their filter, compare of the two reset synchronizers with a filter of 4 cycles, test injection, watchdog counter with the reset of the main logic | 2 x `PARA_OUT_W`, counters, 5 watchdog flops | `i_out_m`, `i_out_c`, Copy interface | `o_cmp_err`, `o_rst_err`, `o_run`, `o_dead` |
 
 ### 4.2 Block diagram
 
@@ -290,6 +290,7 @@ All inputs and outputs belong to `i_clk_cmp`. The module contains no synchronize
 | PARA_IN_W | 1 | 1 or more | Width of the input bundle of the copy |
 | PARA_OUT_W | 2 | 2 or more | Width of the compared output bundle |
 | PARA_FILT_W | 0 | 0 to PARA_OUT_W - 1 | Number of compared outputs with the filter, from bit 0 |
+| PARA_SYNC_STAGES | 2 | 2 or 3 | Flops of the synchronizers of the filtered outputs (used with PARA_FILT_W above 0) |
 
 ## 7. FSMs
 

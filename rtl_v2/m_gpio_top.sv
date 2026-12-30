@@ -998,9 +998,10 @@ module m_gpio_top #(
     assign w_aout_r = {w_lvl_aon_r, w_vld_aon_r, w_wake_sts_r, w_int_wake_r, w_clr_ack_tgl_r,
                        w_clr_rdy_r};
     m_gpio_dcls #(
-      .PARA_IN_W   (2 * LPARA_LVL_W + 2 * LPARA_WKCFG_W),
-      .PARA_OUT_W  (LPARA_AOUT_W),
-      .PARA_FILT_W (32'd1)
+      .PARA_IN_W        (2 * LPARA_LVL_W + 2 * LPARA_WKCFG_W),
+      .PARA_OUT_W       (LPARA_AOUT_W),
+      .PARA_FILT_W      (32'd1),
+      .PARA_SYNC_STAGES (PARA_SYNC_STAGES)
     ) u_dcls_aon (
       .i_clk_cmp       (i_clk_aon),
       .i_rst_n_m       (w_rst_n_aon),
@@ -1109,6 +1110,7 @@ module m_gpio_top #(
       .i_rst_n_apb      (w_rst_n_apb_r),
       .i_clk_aon        (i_clk_aon),
       .i_rst_n_aon      (w_rst_n_aon_r),
+      .i_rst_n_hs       (w_rst_n_hs_c),
       .i_err_apb        (w_err_apb),
       .i_err_aon        ({w_err_sync_wk, w_err_sync_lvl, w_err_rst_aon, w_err_dcls_aon}),
       .i_run_aon        (w_run_aon_a),

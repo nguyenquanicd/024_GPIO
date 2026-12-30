@@ -87,3 +87,5 @@ SFP-004,c_sfp_wait,cover,REQ-FUNC-034,VLSIT_GPIO_HDS,REQ-FUNC-024,SFH,pdr,unboun
 SFP-004,c_sfp_rel,cover,REQ-FUNC-034,VLSIT_GPIO_HDS,REQ-FUNC-024,SFH,pdr,unbounded,unbounded,prove,,,COVERED,gpio_formal_results.csv: SFH COVERED,,,,
 SFP-005,as_sfp_dup,assert,REQ-FUNC-034,VLSIT_GPIO_HDS,ERR-015,SFH,pdr,unbounded,unbounded,prove,,,PROVEN,gpio_formal_results.csv: SFH PROVEN,,,,
 SFP-005,c_sfp_dup,cover,REQ-FUNC-034,VLSIT_GPIO_HDS,ERR-015,SFH,pdr,unbounded,unbounded,prove,,,COVERED,gpio_formal_results.csv: SFH COVERED,,,,
+SFP-006,as_sfp_same,assert,REQ-FUNC-034,VLSIT_GPIO_HDS,DEC-045,SFR,pdr,unbounded,unbounded,prove,,,PROVEN,gpio_formal_results.csv: SFR PROVEN,,,,
+SFP-006,c_sfp_same,cover,REQ-FUNC-034,VLSIT_GPIO_HDS,DEC-045,SFR,pdr,unbounded,unbounded,prove,,,COVERED,gpio_formal_results.csv: SFR COVERED,,,,

@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`; for the safety level also `m_gpio_sync`, `m_gpio_dcls` and the second safe path of `m_gpio_pad`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-031). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 40 assertions, 43 covers, 5 assumptions, in 11 wrappers and 19 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
+Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`; for the safety level also `m_gpio_sync`, `m_gpio_dcls` and the second safe path of `m_gpio_pad`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-047). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 41 assertions, 44 covers, 5 assumptions, in 12 wrappers and 20 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
 
 Terms: SystemVerilog Assertions (SVA); Register-Transfer Level (RTL); Clock-Domain Crossing (CDC); Always-On domain (AON); Advanced Peripheral Bus (APB); Direct Memory Access (DMA).
 
@@ -57,6 +57,7 @@ Wake settings change only while the wake enable of the pin is 0 (11.2.9): the ex
 | SFP | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2 | none needed, the checked path has no clock | either path must work alone | hold flags, compare of the two paths, pad monitor |
 | SFE_S2, SFE_S3 | `m_gpio_sync`, 2 bits, doubled, free watch mask, `PARA_SYNC_STAGES` 2 and 3 | reset pin asserted in the first step | without `am_width` every pattern of differences occurs, a stuck synchronizer included; two bits show the watch mask | injection input tied to 0 |
 | SFH | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2, late sampling model of the synchronizers | both resets asserted in the first step | the two requests can differ by one cycle, as in silicon | 3 stages; the compare after an injection |
+| SFR | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2, late sampling model, settings of the second path 2 cycles late as from the copy | both resets asserted in the first step | any request, latch setting and release write, at any distance | a reset distance of the two paths; 3 stages |
 
 Reset: in HS, DMA, LOCK and LTOP the reset is sampled at the clock edge, so a reset pulse between two edges is not covered; in WAKE and VLD every reset and clock edge is a separate step, so it is covered.
 
@@ -98,7 +99,7 @@ Loaded project (R-048): `run_formal.py load` on 2026-12-25, 6 of 6 runs loaded, 
 | `am_ratio`, `am_ratio_w` | REQ-CLK-001 | f(CLK-APB) is at least f(CLK-AON) while both run | at most one CLK-AON edge between two CLK-APB edges (VLD); the second one keeps the edge count from wrapping | integration rule |
 | `am_width` | ASM-014, AOU-14 | a watched level lasts longer than one period of the destination clock | `i_d` does not change before two consecutive clock edges (SFS) | integration rule |
 
-HS, DMA, LOCK, LTOP, SFD, SFE and SFH have no assumption except the start state; SFP has none.
+HS, DMA, LOCK, LTOP, SFD, SFE, SFH and SFR have no assumption except the start state; SFP has none.
 
 ## 7. Property plan
 
@@ -142,8 +143,9 @@ All: engine `pdr`, unbounded.
 | SFP-001 | REQ-FUNC-034 | none | The first safe path alone gives the safe level | `as_sfp_path1` | REQ-FUNC-023 | SFP |
 | SFP-002 | REQ-FUNC-034 | none | The second safe path gives the safe level whatever the first one does | `as_sfp_path2` | REQ-FUNC-034 | SFP |
 | SFP-003 | REQ-FUNC-034 | none | With neither path active the pad follows the pad multiplexer | `as_sfp_off` | REQ-FUNC-021 | SFP |
-| SFP-004 | REQ-FUNC-034 | none | The second hold flag is set by a rising request with the latch setting and cleared only by a release while both synchronized requests are 0; the set wins | `as_sfp_hold` | REQ-FUNC-024 | SFH |
+| SFP-004 | REQ-FUNC-034 | none | The second hold flag is set by a rising edge of either request with the latch setting and cleared only by a release while both synchronized requests are 0; the set wins | `as_sfp_hold` | REQ-FUNC-024 | SFH |
 | SFP-005 | REQ-FUNC-034 | none | A difference of the two requests or hold flags of 4 cycles in a row is reported in the next cycle, and nothing else is | `as_sfp_dup` | ERR-015 | SFH |
+| SFP-006 | REQ-FUNC-034 | none | Without a fault the two hold flags are equal in every cycle | `as_sfp_same` | DEC-045 | SFR |
 
 The properties WCL-001 to WCL-008 and VLD-001 also run with doubled synchronizers (WAKE_S2D, VLD_S2D), because the agreement of two synchronizers changes the time at which a bit arrives.
 
@@ -237,3 +239,10 @@ Added with the same approval: SFS-003 (wrapper `gpio_sfty_find_formal`), SFP-004
 | SFS-003 in a wrapper without `am_width` | with that limit two correct synchronizers never differ for 4 cycles, so the property would be vacuous |
 | SFP-004, SFP-005 in a wrapper of their own | they need a reset in the first step; the approved SFP properties hold without one |
 | Late sampling model in SFH | with ideal synchronizers the fault check did not detect a release that ignores the first request (SP7) |
+
+Revision 7 (2026-12-29): approved by the user (engineer of this repository) on 2026-12-29 with "Apply the fixes" to the question whether to apply the fixes of BUG-019 to BUG-021 with the proof property changes. The proofs had already run on a separate copy of the design to prepare that question. The user approved the description shown in the chat. SHA-256 (LF line ends): `gpio_sfty_hold_formal.sv` a584ccb6c9b3b0973a1c87b06cd81876e0856b4f4918c560ec5b0ea448bab903, `gpio_sfty_race_formal.sv` 93c94c2a7af00314136e91f3987415e172302835680946d89e595146935026fc.
+
+| Change | Reason |
+|---|---|
+| Reference model of SFP-004 and SFP-005: a rising edge of either request sets the hold flag | DEC-045 changed the rule; the old model fails on the fixed RTL |
+| SFP-006, wrapper `gpio_sfty_race_formal`, run SFR added | no property compared the two paths while a request changes next to a write (BUG-019) |

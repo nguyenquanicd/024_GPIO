@@ -40,6 +40,7 @@ RUNS = {
     "SFE_S3": ("gpio_sfty_find_formal", "-G P_S=3", True),
     "SFP": ("gpio_sfty_safe_formal", "", False),
     "SFH": ("gpio_sfty_hold_formal", "", True),
+    "SFR": ("gpio_sfty_race_formal", "", True),
 }
 # Lemmas: assertions of the same run that a proof may assume.  The result counts only when every lemma is
 # PROVEN in this run; a lemma may have lemmas itself, never in a circle (checked at the start).

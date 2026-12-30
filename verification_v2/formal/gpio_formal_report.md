@@ -3,10 +3,10 @@
 | Item | Value |
 |---|---|
 | Date | 2026-12-29 |
-| Design | `rtl_v2` at commit `332ce5c` (GPIO 2.1 with `PARA_ASIL_TARGET`, fixes up to BUG-018) |
-| Plan | `gpio_formal_test_plan.md`, revision 6. The runs of the safety level are step 7 of the approved change plan (2026-12-28); the property code of revision 6 was approved by the user on 2026-12-29 (Q-006), with the order to add SFS-003, SFP-004 and SFP-005 |
+| Design | `rtl_v2` with the fixes up to BUG-021 (GPIO 2.1 with `PARA_ASIL_TARGET`). Runs LTOP, SFS, SFD, SFP, SFE, SFH and SFR were done on this RTL; the other runs are from commit `332ce5c`, whose modules in these runs did not change |
+| Plan | `gpio_formal_test_plan.md`, revision 7 (SFP-004 and SFP-005 follow DEC-045, SFP-006 added; approved by the user on 2026-12-29). The runs of the safety level are step 7 of the approved change plan (2026-12-28); the property code of revision 6 was approved by the user on 2026-12-29 (Q-006), with the order to add SFS-003, SFP-004 and SFP-005 |
 | Tool | Yosys 0.72+51 with the slang plugin, engine ABC `pdr` (unbounded proof) |
-| Overall result | **Not complete: 140 of 142 as expected, 0 failed, 2 undecided** |
+| Overall result | **Not complete: 142 of 144 as expected, 0 failed, 2 undecided** |
 
 ## 1. Summary
 
@@ -25,6 +25,7 @@
 | **Safety:** SFP, two safe paths (SM-13) | 1 | 6 of 6 | proven |
 | **Safety:** SFE, a lasting difference of two synchronizers is reported (SM-11), 2 and 3 stages | 2 | 4 of 4 | proven |
 | **Safety:** SFH, second hold flag and compare of the two paths (SM-13) | 1 | 6 of 6 | proven |
+| **Safety:** SFR, both hold flags always equal without a fault (SM-13, DEC-045) | 1 | 2 of 2 | proven |
 
 Every cover was reached, so no proven assertion is vacuous for lack of its scenario. SFD-002 has no cover of its own; `c_sfd_dist` and `c_sfd_find` of the same runs show that both resets are released and the compare runs.
 
@@ -105,10 +106,10 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | LOCK | `as_lock_viol` | assert | PROVEN | - |
 | LOCK | `c_lock_viol` | cover | COVERED | 6 |
 | LTOP | `as_top_pad` | assert | PROVEN | - |
-| LTOP | `c_top_pad` | cover | COVERED | 20 |
+| LTOP | `c_top_pad` | cover | COVERED | 21 |
 | LTOP | `as_top_undo` | assert | PROVEN | - |
-| LTOP | `c_top_undo` | cover | COVERED | 15 |
-| LTOP | `c_top_undo_od` | cover | COVERED | 15 |
+| LTOP | `c_top_undo` | cover | COVERED | 22 |
+| LTOP | `c_top_undo_od` | cover | COVERED | 24 |
 | WAKE_S2 | `as_wcl_req` | assert | PROVEN | - |
 | WAKE_S2 | `c_wcl_req` | cover | COVERED | 36 |
 | WAKE_S2 | `as_wcl_busy` | assert | PROVEN | - |
@@ -210,11 +211,13 @@ The old RTL fails the edge, level and wake properties: an AON reset alone gave a
 | SFE_S3 | `as_sfs_find` | assert | PROVEN | - |
 | SFE_S3 | `c_sfs_find` | cover | COVERED | 24 |
 | SFH | `as_sfp_dup` | assert | PROVEN | - |
-| SFH | `c_sfp_dup` | cover | COVERED | 17 |
+| SFH | `c_sfp_dup` | cover | COVERED | 14 |
 | SFH | `as_sfp_hold` | assert | PROVEN | - |
 | SFH | `c_sfp_hold` | cover | COVERED | 8 |
 | SFH | `c_sfp_rel` | cover | COVERED | 10 |
-| SFH | `c_sfp_wait` | cover | COVERED | 13 |
+| SFH | `c_sfp_wait` | cover | COVERED | 8 |
+| SFR | `as_sfp_same` | assert | PROVEN | - |
+| SFR | `c_sfp_same` | cover | COVERED | 16 |
 
 ## 5. Fault check
 
@@ -289,8 +292,24 @@ The two undetected faults showed gaps of the property set, not errors of the RTL
 
 A first version of SFH used ideal synchronizers and did not detect SP7, because both synchronized requests then change in the same cycle. The delivered version uses the late sampling model, and `c_sfp_wait` shows that the case is reached.
 
+**After DEC-045** the safe-path faults were repeated with the changed reference model, and five new ones were added: 10 single faults, 10 detected. The RTL before the fix of BUG-019 fails `as_sfp_same`.
+
+| Fault | Run | Change | Result | Failing assertions |
+|---|---|---|---|---|
+| SP6 | SFH, SFR | second hold flag is never set | DETECTED | as_sfp_dup as_sfp_hold as_sfp_same |
+| SP7 | SFH, SFR | release of the second flag does not wait for the first request | DETECTED | as_sfp_dup as_sfp_hold as_sfp_same |
+| SP8 | SFH, SFR | hold flags are not compared | DETECTED | as_sfp_dup |
+| SP9 | SFH, SFR | compare of the two paths without filter | DETECTED | as_sfp_dup |
+| SP10 | SFH, SFR | difference of the two paths is never reported | DETECTED | as_sfp_dup |
+| SP11 | SFH, SFR | first flag ignores the second request edge | DETECTED | as_sfp_same |
+| SP12 | SFH, SFR | second flag ignores the first request edge | DETECTED | as_sfp_dup as_sfp_hold as_sfp_same |
+| SP13 | SFH, SFR | latch setting of the first path not delayed | DETECTED | as_sfp_same |
+| SP14 | SFH, SFR | release write of the first path not delayed | DETECTED | as_sfp_same |
+| SP15 | SFH, SFR | release of the first flag does not wait for the second request | DETECTED | as_sfp_same |
+
 ## 6. Changes since the previous run
 
+- 2026-12-29, fixes of BUG-019 to BUG-021: the reference model of SFH sets the hold flag on a rising edge of either request; SFP-006 (run SFR) added. The two undecided results of WAKE_S2D did not change.
 - RTL: GPIO 2.1 with the safety level, new modules `m_gpio_sync`, `m_gpio_dcls` and `m_gpio_core`, fixes of BUG-015 to BUG-018. All runs were repeated on this RTL, the 9 earlier ones too.
 - Properties: SFS, SFD and SFP added; WAKE and VLD also with doubled synchronizers. The earlier property texts are unchanged except for the connection of the new modules in the WAKE and VLD wrappers (`fv_sides.sv`).
 - SFS-003 (run SFE) and SFP-004, SFP-005 (run SFH) added after the fault check, in wrappers of their own; the other wrappers did not change.

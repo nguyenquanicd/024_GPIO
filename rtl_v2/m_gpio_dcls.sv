@@ -9,7 +9,8 @@
  *                and compares the outputs of the copy with the main outputs of two cycles before.
  *                All signals belong to one clock domain; the two reset inputs come from two
  *                independent reset synchronizers of that domain. The lowest PARA_FILT_W outputs
- *                can fall without a clock and are compared with a filter of 4 cycles.
+ *                can fall without a clock: they pass synchronizers and are compared with a filter
+ *                of 4 cycles (DEC-047).
  */
 `timescale 1ns/1ps
 
@@ -26,6 +27,12 @@ module m_gpio_dcls #(
   // Parameter values: 0 to PARA_OUT_W - 1; default is 0.
   // Parameter unit: bit
   parameter logic [31:0] PARA_FILT_W = 0,
+  // Parameter Description: flops per synchronizer of the filtered outputs (FEAT-024).
+  // Parameter values: 2 or 3; default is 2.
+  // Parameter unit: count
+  parameter logic [31:0] PARA_SYNC_STAGES = 2,
+  localparam logic [31:0] LPARA_SYNC_TYPE = (PARA_SYNC_STAGES == 32'd3) ? 32'd3 : 32'd2,
+  localparam logic [31:0] LPARA_DLY_W = (LPARA_SYNC_TYPE - 32'd1) * PARA_FILT_W,
   localparam logic [31:0] LPARA_LIMIT = 3,
   localparam logic [31:0] LPARA_CMP_W = PARA_OUT_W - PARA_FILT_W
 ) (
@@ -62,7 +69,7 @@ module m_gpio_dcls #(
   logic [PARA_IN_W-1:0]   reg_in_d2;
   logic [PARA_OUT_W-1:0]  reg_out_d1;
   logic [PARA_OUT_W-1:0]  reg_out_d2;
-  logic [PARA_OUT_W-1:0]  w_diff;
+  logic [LPARA_CMP_W-1:0] w_diff;
   logic                   reg_seen_m;
   logic                   reg_seen_c;
   logic                   reg_rel;
@@ -160,17 +167,44 @@ module m_gpio_dcls #(
 
   // Differences of the outputs and of the two reset synchronizers. An injection inverts the
   // reset compare until its filter reports it.
-  assign w_diff     = reg_out_d2 ^ i_out_c;
+  assign w_diff     = reg_out_d2[PARA_FILT_W +: LPARA_CMP_W] ^ i_out_c[PARA_FILT_W +: LPARA_CMP_W];
   assign w_rst_diff = reg_seen_m ^ reg_seen_c ^ reg_inj_rst;
   assign w_rst_hit  = w_rst_diff & (reg_rst_cnt == LPARA_LIMIT[1:0]);
 
   // Filter for the outputs that can fall without a clock: 4 cycles of difference in a row.
   if (PARA_FILT_W != 32'd0) begin : gen_filt
-    logic [1:0] reg_filt_cnt;
-    logic       w_filt_diff;
+    logic [LPARA_DLY_W-1:0] reg_filt_m;
+    logic [PARA_FILT_W-1:0] w_filt_m;
+    logic [PARA_FILT_W-1:0] w_filt_c;
+    logic [1:0]             reg_filt_cnt;
+    logic                   w_filt_diff;
+
+    // Synchronizers for the outputs of the copy.
+    for (genvar gen_idx = 0; gen_idx < PARA_FILT_W; gen_idx++) begin : gen_sync
+      m_vlsit_afifo_cell_sync #(
+        .PARA_AFIFO_CELL_RST_VAL (32'd0),
+        .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
+      ) u_sync_filt (
+        .i_clk_dst   (i_clk_cmp),
+        .i_rst_n_dst (i_rst_n_c),
+        .i_d         (i_out_c[gen_idx]),
+        .o_q         (w_filt_c[gen_idx])
+      );
+    end
+
+    // The main side continues its output delay: one flop more in total than the synchronizer. The
+    // copy starts together with the main logic or 2 cycles later, so both cases are 1 cycle apart.
+    always_ff @(posedge i_clk_cmp, negedge i_rst_n_c) begin : p_ff_filt_m
+      if (!i_rst_n_c)
+        reg_filt_m <= '0;
+      else
+        reg_filt_m <= LPARA_DLY_W'({reg_filt_m, reg_out_d2[PARA_FILT_W-1:0]});
+    end
+    // Oldest stage of the main side.
+    assign w_filt_m = reg_filt_m[LPARA_DLY_W-1 -: PARA_FILT_W];
 
     // Any difference of the filtered outputs, and its fourth cycle.
-    assign w_filt_diff = |w_diff[PARA_FILT_W-1:0];
+    assign w_filt_diff = |(w_filt_m ^ w_filt_c);
     assign w_filt_err  = w_filt_diff & (reg_filt_cnt == LPARA_LIMIT[1:0]);
 
     // Cycle counter of the difference: restarts without a difference, stops at 3.
@@ -213,8 +247,7 @@ module m_gpio_dcls #(
       reg_inj_rst <= 1'b0;
     end
     else begin
-      reg_cmp_err <= w_run & ((|(w_diff[PARA_FILT_W +: LPARA_CMP_W]
-                                 ^ {{(LPARA_CMP_W-1){1'b0}}, i_inj_cmp})) | w_filt_err);
+      reg_cmp_err <= w_run & ((|(w_diff ^ {{(LPARA_CMP_W-1){1'b0}}, i_inj_cmp})) | w_filt_err);
       reg_rst_err <= w_rst_hit | reg_dead_cnt[4];
       reg_inj_rst <= i_inj_rst | (reg_inj_rst & ~w_rst_hit);
     end
