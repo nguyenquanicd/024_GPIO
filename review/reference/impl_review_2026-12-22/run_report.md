@@ -31,7 +31,7 @@ False-positive rate 0 / 2; false-negative rate not measurable (no reference revi
 
 ## Proposed additional tests — waiting for approval (R-024) / Kế hoạch test bổ sung — chờ phê duyệt
 
-None of these was run. Tools available locally: OSS CAD Suite 2026-12-20 (Verilator, Icarus, Yosys, SymbiYosys) under `C:\AIUsage\shared\eda`. All runs would use copies in `C:\AIUsage\sessions\2026-12-22_gpio-impl-review\`; the RTL stays untouched.
+None of these was run. Tools available locally: OSS CAD Suite 2026-12-20 (Verilator, Icarus, Yosys, SymbiYosys) under `work/shared/eda`. All runs would use copies in `work/`; the RTL stays untouched.
 
 | # | Test | Tool | Stimulus | What it proves |
 |---|---|---|---|---|

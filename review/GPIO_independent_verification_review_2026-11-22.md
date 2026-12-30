@@ -100,7 +100,7 @@ Command (out-root outside the project; `--out-root` is the folder that receives 
 ```
 python sim/scripts/run_sim.py --rtl rtl --regs sim/env/regs_description.json --run-id review_tmp \
   --tests t_cnt_clear_race,t_dma_fault_ack,t_cap_abort --seeds 2 \
-  --out-root C:\Users\PC\AppData\Local\Temp\review_runs
+  --out-root tools/Temp/review_runs
 ```
 
 Result: `RESULT: PASS (6 runs, 0 failed, 3.5s)`; per-run logs show `TB_RESULT: PASS`, `t_cnt_clear_race` hit the same-cycle race once per run (`cnt_race=1`, 36 reads: 19 x 0, 16 x 1, 1 x 6). `sim/runs` still holds the same 47 entries as before the review (nothing written there).

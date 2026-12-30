@@ -4,9 +4,9 @@ Do not edit these files by hand (rule R-073). Change the workbook and run `vlsit
 
 | Item | Value |
 |---|---|
-| Generator | C:\HQuan\012_MyGithub\VLSIT_OPEN_IP_CORE\APB-CSR-Generator\CSR_Generation.py |
+| Generator | ../APB-CSR-Generator/CSR_Generation.py |
 | Generator commit | a5ec92e |
-| Workbook | C:\HQuan\012_MyGithub\VLSIT_OPEN_IP_CORE\024_GPIO\spec\VLSIT_GPIO_HDS\VLSIT_GPIO_CSR.xlsx |
+| Workbook | spec/VLSIT_GPIO_HDS/VLSIT_GPIO_CSR.xlsx |
 | Workbook SHA-256 | e899ccc21306ba529b918b7e0441adcb88fa25e1912a42cf8dd6696cf02b6529 |
 | Sheet | CSR |
 | Module | m_vlsit_csr_gpio |

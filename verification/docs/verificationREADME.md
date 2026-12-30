@@ -25,7 +25,7 @@ verification/
 
 ## Tools / Công cụ
 
-Python 3 (standard library only); Icarus Verilog, Yosys, SymbiYosys and Z3 of OSS CAD Suite (`C:\Tools\oss-cad-suite\bin`, the scripts also look there). No code-coverage tool is available (Verilator does not link on this machine). / Python 3, Icarus Verilog, Yosys/SymbiYosys/Z3; chưa có tool đo code coverage.
+Python 3 (standard library only); Icarus Verilog, Yosys, SymbiYosys and Z3 of OSS CAD Suite (`tools/oss-cad-suite/bin`, the scripts also look there). No code-coverage tool is available (Verilator does not link on this machine). / Python 3, Icarus Verilog, Yosys/SymbiYosys/Z3; chưa có tool đo code coverage.
 
 ## Commands / Lệnh chạy (from `024_GPIO`)
 
