@@ -3,7 +3,7 @@
 ## What was reviewed / Phạm vi
 
 - Specification: `spec/GPIO_HDS_legacy_v2.7.docx` (V2.7, 2026-11-25), converted to Markdown with a standard-library script (no pandoc or python-docx on this machine).
-- RTL: the 6 files of `rtl/filelist.f`, read in full; git `d0f5880`.
+- RTL: the 6 files of `rtl/filelist.f`, read in full; git `d7c46e0`.
 - Companion files: the four earlier review reports in `review/`, `research/gpio_dma_feature_research_report.md`, `verification/docs/verification_report_2026-11-25.md`, the requirement list and vplan, the directed testbench list.
 - Scripts run (Python 3.11.18): `vlsit_spec_inventory.py`, `vlsit_rtl_inventory.py`, `vlsit_crosscheck.py` (22/22 ports, 0 mismatch), `vlsit_artifact_scan.py`, `vlsit_rtl_deep_check.py`, `vlsit_scorecard.py` (2.95, Conditional), `vlsit_report_check.py` (PASS), `vlsit_review_report.py check` (PASS), `vlsit_review_gate.py metrics` (`RESULT: PASS, 19 finding(s)`), `sample` (2 of 19), `group` (8 groups).
 - Nothing in the design, the specification or the existing logs was modified.

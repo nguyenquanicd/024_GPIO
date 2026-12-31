@@ -4,7 +4,7 @@
 |---|---|
 | Version / date | 0.2 / 2026-12-28 |
 | Status | **Approved by the user on 2026-12-28, with the proposals for D-1 to D-5.** Implementation on branch `feature/gpio-safety-rtl` |
-| Input | Safety analysis v0.2 (in the history of this folder, commit `5e2bec2`; the folders `asil_b` and `asil_d` hold v0.3 for the built RTL), RTL `rtl_v2/` at commit `b279336` |
+| Input | Safety analysis v0.2 (in the history of this folder, commit `d0871e8`; the folders `asil_b` and `asil_d` hold v0.3 for the built RTL), RTL `rtl_v2/` at commit `18c0bee` |
 | Scope | Only the repository `024_GPIO`. `000_Common` is used but not changed; `rtl/` and `verification/` (release 1.x) are not touched |
 
 ## Tóm tắt tiếng Việt

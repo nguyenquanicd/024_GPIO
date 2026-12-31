@@ -14,7 +14,7 @@ module gpio_sfty_sync_formal #(parameter logic [31:0] P_S = 32'd2) (
     .i_clk_dst(i_clk_dst), .i_rst_n_src(i_rst_pin), .i_scan_mode(1'b0), .o_rst_n_dst(w_rst_n));
   fv_reset_start u_start0 (.i_rst_n(i_rst_pin));
   m_gpio_sync #(.PARA_WIDTH(32'd1), .PARA_DUAL_EN(32'd1), .PARA_SYNC_STAGES(P_S)) u_dut (
-    .i_clk_dst(i_clk_dst), .i_rst_n_dst(w_rst_n), .i_d(i_d), .o_q(w_q), .o_q_r(w_q_r), .i_chk(1'b1), .i_inj(1'b0), .o_err(w_err));
+    .i_clk_dst(i_clk_dst), .i_rst_n_dst(w_rst_n), .i_d(i_d), .i_d_r(i_d), .o_q(w_q), .o_q_r(w_q_r), .i_chk(1'b1), .i_inj(1'b0), .o_err(w_err));
   always_ff @(posedge i_clk_dst) begin m_d1 <= i_d; m_d2 <= m_d1; m_h <= {m_h[3:0], i_d}; end
   am_width: assume property (@(posedge i_clk_dst) i_d == m_d1 || m_d1 == m_d2);
   // Agreement of the two results as in m_gpio_core and m_gpio_aon.

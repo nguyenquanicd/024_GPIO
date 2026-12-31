@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | Date | 2026-12-26 |
-| Design | `m_gpio_top`, `rtl_v2`, commit `3deec93` |
+| Design | `m_gpio_top`, `rtl_v2`, commit `3c0f6ee` |
 | Method | flattened Yosys netlist (synthesis branch); every data and enable pin of every flop traced back to flops and input ports, in seven configurations; findings read again in the RTL |
 | Status | **Not a sign-off.** No CDC or RDC tool was run, and no constraint file (SDC) exists in the repository, so the RTL could not be compared with constraints |
 

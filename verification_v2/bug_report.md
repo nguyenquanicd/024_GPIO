@@ -4,9 +4,9 @@
 |---|---|
 | Document | `024_GPIO/verification_v2/bug_report.md` |
 | IP | VLSIT GPIO 2.0 (VLSIT-GPIO-SPEC 2.0-draft1), top module `m_gpio_top`, RTL `024_GPIO/rtl_v2` as on disk 2026-12-23 (working tree, no commit hash recorded). The analysis rows describe the RTL and specification before the decisions; the Resolution rows describe the change |
-| Version | 0.8 |
-| Date | 2026-12-29 |
-| Status | All 21 bugs are closed. BUG-019 to BUG-021 (crossing review of the safety levels) decided (Fix RTL) and applied on 2026-12-29. BUG-015 to BUG-018 decided (Fix RTL) and applied on 2026-12-28; BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
+| Version | 0.9 |
+| Date | 2026-12-31 |
+| Status | All 24 bugs are closed. BUG-022 to BUG-024 (fault injection at the safety levels) decided (Fix RTL) and applied on 2026-12-31. BUG-019 to BUG-021 (crossing review of the safety levels) decided (Fix RTL) and applied on 2026-12-29. BUG-015 to BUG-018 decided (Fix RTL) and applied on 2026-12-28; BUG-001 to BUG-005 decided by the user on 2026-12-23 (answer "do as proposed") and applied; BUG-006 decided (Fix RTL) and applied the same day; BUG-007 decided (Update document) and applied the same day; BUG-008 decided (Update document) and applied on 2026-12-25; BUG-009 to BUG-012 decided (Fix RTL) and applied on 2026-12-26; BUG-013 and BUG-014 decided (Fix RTL) and applied on 2026-12-27. |
 | Author | AI agent (Claude Opus 5.5, model ID claude-opus-5-5), specification-based testbench of `verification_v2/` |
 | Companion documents | `verification_v2/dv_spec.md`, `verification_v2/logs/regression_summary.csv`, `verification_v2/faults/fault_table.csv`, `verification_v2/faults/review_ledger.csv` |
 
@@ -47,19 +47,22 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-019 | A request that changes next to a release or latch write gives a false alarm at ASIL D | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-020 | A clear or test injection of an always-on detector can be lost after an APB reset | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-021 | The clear ready flag of the lockstep copy reaches the always-on compare without a synchronizer | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-022 | The safe control has no check at ASIL B | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-023 | One upset of a request synchronizer latches the safe state without an alarm at ASIL D | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-024 | An upset of the clear ready flag loses a wake clear without an alarm | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 21 |
+| Bugs | 24 |
 | Critical | 0 |
 | High | 0 |
-| Medium | 12 |
+| Medium | 15 |
 | Low | 9 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 21 |
-| Closed | 21 |
+| Engineer confirmed | 24 |
+| Closed | 24 |
 
 ---
 
@@ -164,7 +167,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
-| Resolution | `rtl_v2/m_gpio_ctrl.sv:1455` to `:1473` (block gen_evt): one event pulse when the level becomes active; the raw bit is still set every cycle. DEC-025. Fail before: `logs/before_fix/t_irq_trigger_types__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C4, INV-002). Pass after: run IDs t_irq_trigger_types__CFG-FULL__synthesis__s1 and t_irq_trigger_types__CFG-SAFE16__synthesis__s1, test source unchanged; full regression 96/96. Commit `300a1bc`. |
+| Resolution | `rtl_v2/m_gpio_ctrl.sv:1455` to `:1473` (block gen_evt): one event pulse when the level becomes active; the raw bit is still set every cycle. DEC-025. Fail before: `logs/before_fix/t_irq_trigger_types__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C4, INV-002). Pass after: run IDs t_irq_trigger_types__CFG-FULL__synthesis__s1 and t_irq_trigger_types__CFG-SAFE16__synthesis__s1, test source unchanged; full regression 96/96. Commit `7c5d513`. |
 | Status | Closed |
 
 ### BUG-004 Pin DMA request rises one cycle after o_evt_pin, WF-016 shows the same cycle
@@ -232,7 +235,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
-| Resolution | `rtl_v2/m_gpio_ctrl.sv:114` (presence mask `LPARA_SYS_PRES`) and `:1504`; three option parameters added to `m_gpio_ctrl` and connected in `m_gpio_top`. DEC-026. Fail before: `logs/before_fix/t_sys_irq_counters__CFG-SAFE16__synthesis__s1.log` (C1, C2) and `logs/before_fix/t_reg_apb_access__CFG-BASE__synthesis__s1.log` (C12). Pass after: the same run IDs in `logs/`, checks unchanged; full regression 96/96. Commit `300a1bc`. |
+| Resolution | `rtl_v2/m_gpio_ctrl.sv:114` (presence mask `LPARA_SYS_PRES`) and `:1504`; three option parameters added to `m_gpio_ctrl` and connected in `m_gpio_top`. DEC-026. Fail before: `logs/before_fix/t_sys_irq_counters__CFG-SAFE16__synthesis__s1.log` (C1, C2) and `logs/before_fix/t_reg_apb_access__CFG-BASE__synthesis__s1.log` (C12). Pass after: the same run IDs in `logs/`, checks unchanged; full regression 96/96. Commit `7c5d513`. |
 | Status | Closed |
 
 ### BUG-006 Configuration check window is 4 cycles, the specification says 3
@@ -266,7 +269,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | VLSI Technology (user) |
 | Date | 2026-12-23 |
-| Resolution | `rtl_v2/m_gpio_pad.sv:55`: `LPARA_UPD_WIN` = 2, so the update cycle plus 2 counted cycles give the 3-cycle window; specification unchanged. Fail before: `logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C9). Pass after: run IDs t_lock_cfgchk__CFG-FULL__synthesis__s1 and t_lock_cfgchk__CFG-SAFE16__synthesis__s1, same test source; full regression 96/96. Commit `300a1bc`. |
+| Resolution | `rtl_v2/m_gpio_pad.sv:55`: `LPARA_UPD_WIN` = 2, so the update cycle plus 2 counted cycles give the 3-cycle window; specification unchanged. Fail before: `logs/before_fix/t_lock_cfgchk__CFG-FULL__synthesis__s1.log` and the CFG-SAFE16 log (C9). Pass after: run IDs t_lock_cfgchk__CFG-FULL__synthesis__s1 and t_lock_cfgchk__CFG-SAFE16__synthesis__s1, same test source; full regression 96/96. Commit `7c5d513`. |
 | Status | Closed |
 
 ### BUG-007 A second key write while the lock is armed: REQ-FUNC-020 and the FSM table disagree
@@ -348,7 +351,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Testcase | formal run WAKE_S3 (`PARA_SYNC_STAGES` = 3); the same property was proven for `PARA_SYNC_STAGES` = 2 in run WAKE_S2. Simulation of the fix: `t_reset_events` C8, C9 |
 | Seed | Not applicable (formal) |
 | Log | build folder of the run, not kept in the repository; the reproduction command creates it again |
-| Reproduction | on the RTL of commit `c287e4b`: `python scripts/run_formal.py --build-dir NEW_FOLDER --only WAKE_S3 prove`, property `as_wcl_mask` of plan revision 2; the wrapper of revision 3 needs the ports of the fix |
+| Reproduction | on the RTL of commit `46a1e23`: `python scripts/run_formal.py --build-dir NEW_FOLDER --only WAKE_S3 prove`, property `as_wcl_mask` of plan revision 2; the wrapper of revision 3 needs the ports of the fix |
 | Symptom | 1. A clear is in progress. 2. An APB reset alone returns the request toggle to 0; the AON side sees this as another request and toggles its acknowledge. 3. Software writes `gpio_wake_clr` again before these changes have settled. The late acknowledge changes are taken as answers to new requests, so the next writes are accepted at once: four more clears are accepted while the first is still on its way, and the mask changes from 0x3 to 0x0. The AON side acts on a request while the mask is no longer the mask of that request. |
 | Expected | Spec says: CDC-004 (`spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md:930`): "Bundled data held stable until the synchronized acknowledge toggle returns". No exception for the time after a reset is stated; 7.2 makes the two resets independent. |
 | Root-cause analysis | RTL does: a request is accepted when `reg_req_tgl == w_ack_s` (`rtl_v2/m_gpio_ctrl.sv:1744`). After an APB reset alone the two toggles can be equal while a request or an acknowledge change is still inside the synchronizers, so the comparison does not mean "idle". Candidates: A (RTL) yes; B (property) no, the property follows CDC-004; C (spec) partly, SR-001: the text gives no wait time after a reset. |
@@ -368,7 +371,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | user (IP owner) |
 | Date | 2026-12-26 |
-| Resolution | Clear ready flag (DEC-029). `m_gpio_aon.sv`: 3-flop flag `reg_rdy_dly`, cleared by a reset of either domain. `m_gpio_top.sv`: reset synchronizer `u_rst_sync_hs` in CLK-AON. `m_gpio_ctrl.sv`: a clear is accepted only while the synchronized flag is 1. Before: `t_reset_events` C8 fails on the RTL of commit `c287e4b` in CFG-FULL and CFG-SAFE16, synthesis and metastable branch, and `as_wcl_mask` fails for 3 stages. After: C8 and C9 pass in every run, regression 270 of 270, formal 64 of 64 as expected. Open: no CDC or RDC tool was run on the new reset path; the AND of the two resets in the top is one more HIE-02 finding of the rule checker |
+| Resolution | Clear ready flag (DEC-029). `m_gpio_aon.sv`: 3-flop flag `reg_rdy_dly`, cleared by a reset of either domain. `m_gpio_top.sv`: reset synchronizer `u_rst_sync_hs` in CLK-AON. `m_gpio_ctrl.sv`: a clear is accepted only while the synchronized flag is 1. Before: `t_reset_events` C8 fails on the RTL of commit `46a1e23` in CFG-FULL and CFG-SAFE16, synthesis and metastable branch, and `as_wcl_mask` fails for 3 stages. After: C8 and C9 pass in every run, regression 270 of 270, formal 64 of 64 as expected. Open: no CDC or RDC tool was run on the new reset path; the AND of the two resets in the top is one more HIE-02 finding of the rule checker |
 | Status | Closed |
 
 ### BUG-010 An APB reset can change the wake clear mask next to the AON edge that uses it
@@ -385,7 +388,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | four pending wake bits, clear in progress, APB reset 1 ps before and 1 ps after the AON edge that applies the clear |
 | Symptom | Reset 1 ps before the edge: status `1111`, `o_int_wake` 1. Reset 1 ps after it: status `0000`, `o_int_wake` 0. The flop inputs change inside the setup and hold window. |
 | Expected | Spec says: CDC-004: the mask is stable when the AON side uses it |
-| Root-cause analysis | the mask flops are cleared asynchronously by RST-APB and went through logic into the wake status and `o_int_wake` flops of CLK-AON (`m_gpio_aon.sv:278` of commit `3deec93`) |
+| Root-cause analysis | the mask flops are cleared asynchronously by RST-APB and went through logic into the wake status and `o_int_wake` flops of CLK-AON (`m_gpio_aon.sv:278` of commit `3c0f6ee`) |
 | Evidence | simulation and netlist trace |
 | Classification | RTL defect |
 | Confidence | FACT for the change at the edge; metastability itself is not simulated |
@@ -419,7 +422,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | netlist trace of a configuration with `PARA_OCHK_EN` = 1 and `PARA_SAFE_EN` = 1 or `PARA_ALT_NUM` > 0 |
 | Symptom | `i_safe_req` and the alternate function inputs reach the CLK-APB flops of the loopback check without a synchronizer. No wrong report was reproduced. |
 | Expected | Spec says: 7.2 requires a synchronizer for every asynchronous input that a flop samples; it calls only the pad path "not a crossing" |
-| Root-cause analysis | the check sampled `o_pad_out` and `o_pad_oe`, which are combinational from these inputs (`m_gpio_pad.sv:294` of commit `3deec93`) |
+| Root-cause analysis | the check sampled `o_pad_out` and `o_pad_oe`, which are combinational from these inputs (`m_gpio_pad.sv:294` of commit `3c0f6ee`) |
 | Evidence | netlist trace |
 | Classification | RTL defect |
 | Confidence | FACT for the structure; INFERENCE for the effect |
@@ -453,7 +456,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | netlist trace of a configuration with `PARA_DBNC_EN` = 1 |
 | Symptom | `o_lvl_aon` came from a multiplexer of the debounced and the filtered level. No wrong event was reproduced. |
 | Expected | Spec says: CDC-003: independent single-bit levels |
-| Root-cause analysis | the enable selected the source behind the flops (`m_gpio_aon.sv:235` of commit `3deec93`) |
+| Root-cause analysis | the enable selected the source behind the flops (`m_gpio_aon.sv:235` of commit `3c0f6ee`) |
 | Evidence | netlist trace |
 | Classification | RTL defect |
 | Confidence | FACT for the structure; INFERENCE for the effect |
@@ -487,7 +490,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | debounce on (presc 3, len 2), pad constant 1; assert and release `i_rst_n_aon` alone, both-edge detection on |
 | Symptom | One rising event although the pad never changed. The top-level run also showed a false wake status and `o_int_wake`. |
 | Expected | Spec says: 7.2 and 7.3 (REQ-RESET-002): an AON reset alone creates no event; pin events are detected only after the valid flag |
-| Root-cause analysis | the debounced level restarts at 0 and the valid flag `reg_vld` follows the filtered level only, so the flag is set before the debounce time is over; the later 0 to 1 change looks like a pin edge. The wake detector uses the same flag; C10 shows the false wake-up at the top level. (`m_gpio_aon.sv:134`, `m_gpio_aon.sv:209` of commit `3deec93`) |
+| Root-cause analysis | the debounced level restarts at 0 and the valid flag `reg_vld` follows the filtered level only, so the flag is set before the debounce time is over; the later 0 to 1 change looks like a pin edge. The wake detector uses the same flag; C10 shows the false wake-up at the top level. (`m_gpio_aon.sv:134`, `m_gpio_aon.sv:209` of commit `3c0f6ee`) |
 | Evidence | simulation with ideal timing |
 | Classification | RTL defect |
 | Confidence | FACT: also reproduced at the top level by C10 on the old RTL in the synthesis, metastable and netlist branches |
@@ -521,7 +524,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | debounce off, pad constant 1; `i_rst_n_aon` asserted alone next to an APB edge, valid flag delayed by 100 ps against the level |
 | Symptom | One false falling event. The formal check with synchronizers that may be one cycle late also finds a false rising event at the release. |
 | Expected | Spec says: 7.2 and 7.3 (REQ-RESET-002): an AON reset alone creates no event; pin events are detected only after the valid flag |
-| Root-cause analysis | level and valid flag change at the same time and cross through separate synchronizers, so one can arrive a cycle before the other; the event detector then sees the reset level as valid (`m_gpio_aon.sv:130`, `m_gpio_ctrl.sv:1439` of commit `3deec93`) |
+| Root-cause analysis | level and valid flag change at the same time and cross through separate synchronizers, so one can arrive a cycle before the other; the event detector then sees the reset level as valid (`m_gpio_aon.sv:130`, `m_gpio_ctrl.sv:1439` of commit `3c0f6ee`) |
 | Evidence | simulation (falling event), formal counterexample (falling and rising event); 40 seeds of `t_reset_events` in the metastable branch did not show it |
 | Classification | RTL defect |
 | Confidence | FACT: also reproduced at the top level by C11 on the old RTL in the metastable branch |
@@ -557,7 +560,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | `PARA_ASIL_TARGET` = 1 or 2; event flop in `u_pad` stuck or flipped |
 | Symptom | the system interrupt of the safe state is lost or false, no alarm |
 | Expected | Spec says: REQ-FUNC-027: a difference of the register-clock logic raises the alarm `dcls_apb` |
-| Root-cause analysis | the event pulse was made once in `u_pad` and given to both lockstep copies, so both copies saw the same wrong value (`m_gpio_pad.sv:202`, `m_gpio_top.sv:772` of commit `45d5a25`) |
+| Root-cause analysis | the event pulse was made once in `u_pad` and given to both lockstep copies, so both copies saw the same wrong value (`m_gpio_pad.sv:202`, `m_gpio_top.sv:772` of commit `64cc5ae`) |
 | Evidence | undetected faults with the first wrong output `o_int_sys` |
 | Classification | RTL defect |
 | Confidence | FACT: named fault sites of the netlist, reproduced again after the fix |
@@ -593,7 +596,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | `PARA_ASIL_TARGET` = 1 or 2; reset synchronizer of a copy held at 0 |
 | Symptom | no alarm; only `gpio_sfty_sts.run_apb` or `run_aon` reads 0 |
 | Expected | Spec says: REQ-FUNC-029: a difference of the two resets of a domain raises `rst_apb` or `rst_aon` |
-| Root-cause analysis | the compare, the reset compare and the alarm flops all had the reset that is stuck (`m_gpio_dcls.sv:188` of commit `45d5a25`) |
+| Root-cause analysis | the compare, the reset compare and the alarm flops all had the reset that is stuck (`m_gpio_dcls.sv:188` of commit `64cc5ae`) |
 | Evidence | coverage of the reset synchronizers of the copies 53.3 percent for permanent faults |
 | Classification | RTL defect |
 | Confidence | FACT: named fault sites of the netlist, reproduced again after the fix |
@@ -610,7 +613,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | user (IP owner) |
 | Date | 2026-12-28 |
-| Resolution | A watchdog with the main reset in `m_gpio_dcls.sv` drives the alarm wires and the safe level past the alarm flops (DEC-043). Before: `t_sfty_fault` fails with 15 errors on the RTL of commit `45d5a25` at both levels. After: it passes in the four safety configurations; SFD-004 is proven for 2 and 3 flops; coverage 100 percent (14 of 14 per level). |
+| Resolution | A watchdog with the main reset in `m_gpio_dcls.sv` drives the alarm wires and the safe level past the alarm flops (DEC-043). Before: `t_sfty_fault` fails with 15 errors on the RTL of commit `64cc5ae` at both levels. After: it passes in the four safety configurations; SFD-004 is proven for 2 and 3 flops; coverage 100 percent (14 of 14 per level). |
 | Status | Closed |
 
 ---
@@ -629,7 +632,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Reproduction | `PARA_ASIL_TARGET` = 1 or 2; gate of the OR of all loopback errors stuck at 1 |
 | Symptom | false loopback interrupt at `o_int_sys`, no alarm |
 | Expected | Spec says: REQ-FUNC-027: a difference of the register-clock logic raises the alarm `dcls_apb` |
-| Root-cause analysis | the OR of the pin errors was made once in `u_pad` and given to both lockstep copies (`m_gpio_pad.sv:425` of commit `45d5a25`) |
+| Root-cause analysis | the OR of the pin errors was made once in `u_pad` and given to both lockstep copies (`m_gpio_pad.sv:425` of commit `64cc5ae`) |
 | Evidence | undetected stuck-at-1 fault with the first wrong output `o_int_sys`, found again after the fix of BUG-015 |
 | Classification | RTL defect |
 | Confidence | FACT: named fault sites of the netlist, reproduced again after the fix |
@@ -791,6 +794,114 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | user (IP owner) |
 | Date | 2026-12-29 |
 | Resolution | `m_gpio_dcls.sv`, `m_gpio_top.sv`, levels 1 and 2: the filtered output of the copy passes a synchronizer, and the main side has one flop more than it (DEC-047, CDC-015). In simulation the filter count after a reset of either domain is at most 2 (3 before the fix). A stuck ready flag of the main logic or of the copy still raises the alarm, 1 to 2 CLK-AON cycles later than before. Full regression 2026-12-29 to 2026-12-30: 560 of 560 runs pass, 290 of them with a safety level and 22 on the gate netlist. |
+| Status | Closed |
+
+---
+
+### BUG-022 The safe control has no check at ASIL B
+
+| Field | Value |
+|---|---|
+| ID | BUG-022 |
+| Title | The safe control has no check at ASIL B |
+| Level | top |
+| Found by | fault injection on the gate netlist, `scripts/run_fi.py`, 2026-12-30 |
+| Testcase | `t_sfty_safe_ctl` (TC-30), written after the finding |
+| Seed | 1 (synthesis), 1 to 3 (metastable) |
+| Log | `logs/fault_injection_summary.csv` (block PADL, part safe) and the logs of `t_sfty_safe_ctl` |
+| Reproduction | `PARA_ASIL_TARGET` = 1, latch on: flip one flop of the request synchronizer, flip the hold flag, or hold the request synchronizer at 0 during a request |
+| Symptom | the pads go to the safe level without a request, or a latched safe level is lost, and `o_safety_alarm_p` stays 0 |
+| Expected | Spec says: nothing for this case. REQ-FUNC-034 asked for a second safe control at level 2 only. Safety goal SG-02 of the safety analysis needs a report when the safe state is lost |
+| Root-cause analysis | (RTL before the fix) at level 1 there is one request synchronizer, one edge detect and one hold flag (`m_gpio_pad.sv:190-215`). The pad monitor takes the same hold flag for its expected value, so it agrees with a wrong one |
+| Evidence | fault injection on CFG-ASILB: all 24 faults of the safe control with a wrong output raised no alarm (18 stuck-at faults, 6 flips). `t_sfty_safe_ctl` on the old RTL: C1 to C4 fail 2 times each and C5 once |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: a second fault is not needed, but the logic is small and only the latched safe state is affected; level 1 only |
+| Proposed action | Fix RTL |
+| Conclusion | Confirmed in simulation; fixed on 2026-12-31 |
+| Spec says | the second safe control was specified for level 2 only; no section named the missing check at level 1 |
+| RTL does | see root-cause analysis |
+| Test does | `t_sfty_fault` forced faults into the pad paths, not into the safe control of level 1 |
+| Candidates | A RTL |
+| Impact | a latched safe level can end without a release, or the function stops without a request, and the SoC is not told |
+| Options | Fix RTL: second hold flag and voted request at level 1 too / Update document: accept the gap in the safety analysis, or use level 2 |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-31 |
+| Resolution | `m_gpio_pad.sv`, blocks `gen_safe` and `gen_safe2`: three request synchronizers with a majority vote and a second hold flag at levels 1 and 2, compared for 4 cycles, reported as detector 8 `safe_dup` (DEC-048). The fixes of BUG-022 to BUG-024 together add 33 flops at ASIL B and 21 at ASIL D (8 pins). `t_sfty_safe_ctl`: CFG-ASILB, CFG-ASILD and CFG-ASILB1; the old RTL fails all 10 runs (CFG-ASILB and CFG-ASILD 4 each, CFG-ASILB1 2), the new RTL passes all 12 runs, CFG-ASILD32 included. In the repeated fault injection 0 of the 27 faults with a wrong output stay without an alarm. SFP-004 to SFP-008 are proven at level 1 (runs SFH_L1 and SFR_L1). Regression 2026-12-30 to 2026-12-31: 572 of 572 runs pass, 302 of them with a safety level and 22 on the gate netlist. |
+| Status | Closed |
+
+---
+
+### BUG-023 One upset of a request synchronizer latches the safe state without an alarm at ASIL D
+
+| Field | Value |
+|---|---|
+| ID | BUG-023 |
+| Title | One upset of a request synchronizer latches the safe state without an alarm at ASIL D |
+| Level | top |
+| Found by | fault injection on the gate netlist, `scripts/run_fi.py`, 2026-12-30 |
+| Testcase | `t_sfty_safe_ctl` (TC-30), written after the finding |
+| Seed | 1 (synthesis), 1 to 3 (metastable) |
+| Log | `logs/fault_injection_summary.csv` (block PADL, parts safe and second) and the logs of `t_sfty_safe_ctl` |
+| Reproduction | `PARA_ASIL_TARGET` = 2, latch on, no request: flip one flop of one of the two request synchronizers |
+| Symptom | both hold flags are set, the pads stay at the safe level until software releases them, and `o_safety_alarm_p` stays 0 |
+| Expected | Spec says: REQ-FUNC-034: the safe control exists twice and a difference is reported; one fault in one of the two must not act on both |
+| Root-cause analysis | (RTL before the fix) since DEC-045, the fix of BUG-019, a rising edge of either synchronized request sets both hold flags (`m_gpio_pad.sv:209`). One upset therefore acts on both paths, they agree, and the compare sees a difference of one cycle only |
+| Evidence | fault injection on CFG-ASILD: 8 of 12 flips and 4 of 28 stuck-at faults of the safe control with a wrong output raised no alarm. `t_sfty_safe_ctl` on the old RTL: C1 and C2 fail 2 times each |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: the pads are at their safe level and `gpio_safe_sts` shows the hold, but the function stops without a report; level 2 only |
+| Proposed action | Fix RTL |
+| Conclusion | Confirmed in simulation; fixed on 2026-12-31 |
+| Spec says | REQ-FUNC-034 and DEC-045 |
+| RTL does | see root-cause analysis |
+| Test does | `t_sfty_race` moves real requests; it does not upset a synchronizer |
+| Candidates | A RTL |
+| Impact | an actuator stops without a request, and the SoC is not told why |
+| Options | Fix RTL: third synchronizer and majority vote / Update document: software reads `gpio_safe_sts` at an interval |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-31 |
+| Resolution | same change as BUG-022: both hold flags use the majority of three request synchronizers, so one wrong synchronizer changes nothing and is reported when it stays wrong (DEC-048 replaces the rule of DEC-045 about the edge of either request; the 2-cycle delay of the settings stays). `t_sfty_safe_ctl`: CFG-ASILB, CFG-ASILD and CFG-ASILB1; the old RTL fails all 10 runs (CFG-ASILB and CFG-ASILD 4 each, CFG-ASILB1 2), the new RTL passes all 12 runs. In the repeated fault injection none of the faults of the safe control with a wrong output (18 stuck-at, 3 flips) stays without an alarm. SFP-006 and SFP-008 show that the change brings back no false alarm for a request that keeps each level for at least 2 APB cycles. Regression 2026-12-30 to 2026-12-31: 572 of 572 runs pass, 302 of them with a safety level and 22 on the gate netlist. |
+| Status | Closed |
+
+---
+
+### BUG-024 An upset of the clear ready flag loses a wake clear without an alarm
+
+| Field | Value |
+|---|---|
+| ID | BUG-024 |
+| Title | An upset of the clear ready flag loses a wake clear without an alarm |
+| Level | top |
+| Found by | fault injection on the gate netlist, `scripts/run_fi.py`, 2026-12-30 |
+| Testcase | `t_sfty_safe_ctl` (TC-30), written after the finding |
+| Seed | 1 (synthesis), 1 to 3 (metastable) |
+| Log | `logs/fault_injection_summary.csv` (block AONL) and the logs of `t_sfty_safe_ctl` |
+| Reproduction | `PARA_ASIL_TARGET` = 1 or 2: flip the last flop of the clear ready flag (`reg_rdy_dly` in `m_gpio_aon`) and write `gpio_wake_clr` while the flag is read as 0 |
+| Symptom | the write is ignored, `gpio_wake_sts` keeps the bit, and `o_safety_alarm_p` stays 0 |
+| Expected | Spec says: REQ-FUNC-013: a `gpio_wake_clr` write is ignored only while the previous clear is in progress or in the wait time after a reset |
+| Root-cause analysis | (RTL before the fix) one flop drives the flag to both synchronizers of CLK-APB (`m_gpio_aon.sv:349-357`), so their agreement does not mask an upset. The always-on compare reports a difference of this output only after 4 cycles in a row, because the flag may fall without a clock |
+| Evidence | fault injection on CFG-ASILD: one flip gave two wrong bus reads without an alarm. `t_sfty_safe_ctl` on the old RTL: C6 fails for 24 of 96 combinations of flop and distance at CFG-ASILB and at CFG-ASILD |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: a lost wake clear without a report; software sees the bit still set when it reads the status |
+| Proposed action | Fix RTL |
+| Conclusion | Confirmed in simulation; fixed on 2026-12-31 |
+| Spec says | REQ-FUNC-013, CDC-004 and DEC-029 |
+| RTL does | see root-cause analysis |
+| Test does | `t_reset_events` and `t_clk_ratio` check the clear without an upset |
+| Candidates | A RTL |
+| Impact | the wake interrupt stays active until the clear is written again |
+| Options | Fix RTL: two flops, one for each synchronizer / Update document: software reads the status back after each clear |
+| Recommendation | Fix RTL |
+| Engineer Confirmation | Fix RTL |
+| Engineer | user (IP owner) |
+| Date | 2026-12-31 |
+| Resolution | `m_gpio_aon.sv`, block `gen_rdy2`: at a safety level two flops of opposite polarity hold the flag, one for each synchronizer of CLK-APB, and either one keeps the other set (DEC-049; new input `i_d_r` of `m_gpio_sync`). Level 0 is unchanged and was proven equivalent. `t_sfty_safe_ctl` C6: 24 lost clears on the old RTL, 0 on the new one. Regression 2026-12-30 to 2026-12-31: 572 of 572 runs pass, 302 of them with a safety level and 22 on the gate netlist. |
 | Status | Closed |
 
 ---

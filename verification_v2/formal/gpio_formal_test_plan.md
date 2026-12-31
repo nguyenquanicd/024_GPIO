@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`; for the safety level also `m_gpio_sync`, `m_gpio_dcls` and the second safe path of `m_gpio_pad`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-047). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 41 assertions, 44 covers, 5 assumptions, in 12 wrappers and 20 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
+Design `m_gpio_top` with `m_gpio_ctrl`, `m_gpio_aon`, `m_gpio_rst_lvl`, `m_gpio_hs`; for the safety level also `m_gpio_sync`, `m_gpio_dcls` and the doubled safe control of `m_gpio_pad`. Specification `spec/VLSIT_GPIO_HDS/VLSIT_GPIO_HDS.md` 2.0-draft1 (DEC-001 to DEC-049). Tool: Yosys 0.72+51 with the slang plugin and ABC `pdr` (Property Directed Reachability) of the OSS CAD Suite. Properties: 43 assertions, 46 covers, 5 assumptions, in 12 wrappers and 22 runs. A PROVEN result is an unbounded proof for the stated configuration. It says nothing about analog behavior, timing or other parameter values.
 
 Terms: SystemVerilog Assertions (SVA); Register-Transfer Level (RTL); Clock-Domain Crossing (CDC); Always-On domain (AON); Advanced Peripheral Bus (APB); Direct Memory Access (DMA).
 
@@ -56,8 +56,8 @@ Wake settings change only while the wake enable of the pin is 0 (11.2.9): the ex
 | SFD_S2, SFD_S3 | `m_gpio_dcls` with a small state machine in place of the core, `PARA_SYNC_STAGES` 2 and 3 | same | start, compare and watchdog do not depend on the content of the core | the real core and its copy; the filtered output bits; injection inputs |
 | SFP | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2 | none needed, the checked path has no clock | either path must work alone | hold flags, compare of the two paths, pad monitor |
 | SFE_S2, SFE_S3 | `m_gpio_sync`, 2 bits, doubled, free watch mask, `PARA_SYNC_STAGES` 2 and 3 | reset pin asserted in the first step | without `am_width` every pattern of differences occurs, a stuck synchronizer included; two bits show the watch mask | injection input tied to 0 |
-| SFH | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2, late sampling model of the synchronizers | both resets asserted in the first step | the two requests can differ by one cycle, as in silicon | 3 stages; the compare after an injection |
-| SFR | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2, late sampling model, settings of the second path 2 cycles late as from the copy | both resets asserted in the first step | any request, latch setting and release write, at any distance | a reset distance of the two paths; 3 stages |
+| SFH, SFH_L1 | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2 and 1, late sampling model of the synchronizers | both resets asserted in the first step | the three synchronized requests can differ by one cycle, as in silicon | 3 stages; the compare after an injection |
+| SFR, SFR_L1 | `m_gpio_pad` with 2 pins, `PARA_ASIL_TARGET` = 2 and 1, late sampling model, settings of the second control 2 cycles late as from the copy | both resets asserted in the first step | any request, latch setting and release write, at any distance | a reset distance of the two controls; 3 stages |
 
 Reset: in HS, DMA, LOCK and LTOP the reset is sampled at the clock edge, so a reset pulse between two edges is not covered; in WAKE and VLD every reset and clock edge is a separate step, so it is covered.
 
@@ -143,9 +143,11 @@ All: engine `pdr`, unbounded.
 | SFP-001 | REQ-FUNC-034 | none | The first safe path alone gives the safe level | `as_sfp_path1` | REQ-FUNC-023 | SFP |
 | SFP-002 | REQ-FUNC-034 | none | The second safe path gives the safe level whatever the first one does | `as_sfp_path2` | REQ-FUNC-034 | SFP |
 | SFP-003 | REQ-FUNC-034 | none | With neither path active the pad follows the pad multiplexer | `as_sfp_off` | REQ-FUNC-021 | SFP |
-| SFP-004 | REQ-FUNC-034 | none | The second hold flag is set by a rising edge of either request with the latch setting and cleared only by a release while both synchronized requests are 0; the set wins | `as_sfp_hold` | REQ-FUNC-024 | SFH |
-| SFP-005 | REQ-FUNC-034 | none | A difference of the two requests or hold flags of 4 cycles in a row is reported in the next cycle, and nothing else is | `as_sfp_dup` | ERR-015 | SFH |
-| SFP-006 | REQ-FUNC-034 | none | Without a fault the two hold flags are equal in every cycle | `as_sfp_same` | DEC-045 | SFR |
+| SFP-004 | REQ-FUNC-034 | none | The second hold flag is set by a rising edge of the voted request with the latch setting and cleared only by a release while the voted request is 0; the set wins | `as_sfp_hold` | REQ-FUNC-024, DEC-048 | SFH, SFH_L1 |
+| SFP-005 | REQ-FUNC-034 | none | A synchronizer that differs from the vote, or two different hold flags, for 4 cycles in a row is reported in the next cycle, and nothing else is | `as_sfp_dup` | ERR-015, DEC-048 | SFH, SFH_L1 |
+| SFP-006 | REQ-FUNC-034 | none | Without a fault the two hold flags are equal in every cycle | `as_sfp_same` | DEC-045, DEC-048 | SFR, SFR_L1 |
+| SFP-007 | REQ-FUNC-034 | none | The voted request is the majority of the three synchronized requests | `as_sfp_vote` | DEC-048 | SFH, SFH_L1 |
+| SFP-008 | REQ-FUNC-034 | none | Without a fault there is no alarm, for every request that keeps each level for at least 2 cycles | `as_sfp_noerr` | DEC-048 | SFR, SFR_L1 |
 
 The properties WCL-001 to WCL-008 and VLD-001 also run with doubled synchronizers (WAKE_S2D, VLD_S2D), because the agreement of two synchronizers changes the time at which a bit arrives.
 
@@ -157,7 +159,7 @@ Every assertion has at least one cover with the same plan ID in the inventory (`
 
 ## 9. Proof strategy
 
-One AIGER file per property; `pdr` with 300 s per property, 4 in parallel; a property without an answer is reported UNDECIDED and not as a pass. Then a fault check on copies of the RTL: at least one injected fault per plan group; a fault that no property detects is reported.
+One AIGER file per property; `pdr` with 300 s per property, 4 in parallel; a property without an answer is reported UNDECIDED and not as a pass. A cover that `pdr` does not reach may be searched with ABC `bmc3`, because a trace is a trace whichever engine finds it. Then a fault check on copies of the RTL: at least one injected fault per plan group; a fault that no property detects is reported.
 
 Lemmas (WAKE_S2D only): `as_wcl_done` and `as_wcl_held` may use other assertions of the same run as assumptions (table `LEMMAS` of `run_formal.py`). Such a result counts only when every lemma is itself PROVEN in that run; no lemma depends on the property that uses it. A property that is undecided after 300 s is repeated alone with a longer limit.
 
@@ -246,3 +248,14 @@ Revision 7 (2026-12-29): approved by the user (engineer of this repository) on 2
 |---|---|
 | Reference model of SFP-004 and SFP-005: a rising edge of either request sets the hold flag | DEC-045 changed the rule; the old model fails on the fixed RTL |
 | SFP-006, wrapper `gpio_sfty_race_formal`, run SFR added | no property compared the two paths while a request changes next to a write (BUG-019) |
+
+Revision 8 (2026-12-31): approved by the user (engineer of this repository) on 2026-12-31 with "Apply the fixes" to the question whether to apply the fixes of BUG-022 to BUG-024. The proofs of the changed blocks had already run on a separate copy of the design to prepare that question. The user approved the description shown in the chat. SHA-256 (LF line ends): `gpio_sfty_hold_formal.sv` b0c99e3d2d0ee700df53210b924602602924d2081de4fbfa78ed56e7b8991b08, `gpio_sfty_race_formal.sv` c43d5bf1c4e3257788edf31fd3f32c2b41fd170a41e6be64482150bbcfe2757b, `gpio_wake_formal.sv` 6e66e577e10e07cb6203d97382fa0322c7bef5779faa82a4c2d47ab8e159d497, `fv_sides.sv` 28a3cb6b53891c9dd12723051b92aa6f9605d0227513cc65609af71f2efa5065.
+
+| Change | Reason |
+|---|---|
+| Reference model of SFP-004 and SFP-005: majority of three synchronized requests | DEC-048 changed the rule |
+| SFP-007 (run SFH) and SFP-008 (run SFR) added | the vote is new; no property checked that the safe control raises no alarm without a fault |
+| Runs SFH_L1 and SFR_L1 added | the doubled safe control exists at level 1 too since DEC-048 |
+| WAKE wrapper and `fv_sides.sv`: clear ready flag with two bits, `i_d_r` connected | DEC-049; no WAKE property changed |
+
+**Changed after this approval, not yet reviewed by the user:** the wrappers of SFS and SFE now connect the new input `i_d_r` of `m_gpio_sync` to the same signal as `i_d`. Without it the tool takes any value for the second synchronizer, which is not the design. No property and no assumption changed. SHA-256 (LF line ends): `gpio_sfty_sync_formal.sv` 45b2c4db49833f93a5d6cf02b6f5e2bbd988546dd14e6cff3cda6c6b03066cb0, `gpio_sfty_find_formal.sv` dee078476a901fbc77bfdae6ac9cca755fa3eafc7b701bf61eb2de228077a5ba.

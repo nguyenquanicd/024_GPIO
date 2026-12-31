@@ -4,7 +4,7 @@
 |---|---|
 | IP | `m_gpio_wrap` (024_GPIO) |
 | Specification reviewed | `spec/GPIO_HDS_legacy_v2.7.docx` (SHA-256 prefix `c29359a7e3c56323`) |
-| RTL reviewed | `rtl/filelist.f`, 6 files, git `d0f5880` |
+| RTL reviewed | `rtl/filelist.f`, 6 files, git `d7c46e0` |
 | Revision and date | V2.7, 2026-11-25 |
 | Reviewer | Claude (AI flow, `vlsit-ip-impl-review`); no engineer review yet |
 | Review date | 2026-12-22 |

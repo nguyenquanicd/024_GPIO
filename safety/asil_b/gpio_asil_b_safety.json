@@ -2,10 +2,10 @@
  "meta": {
   "schema": "vlsit-fusa/2",
   "ip": "GPIO_ASIL_B",
-  "version": "0.4",
-  "date": "2026-12-30",
+  "version": "0.5",
+  "date": "2026-12-31",
   "asil": "B",
-  "source_spec": "VLSIT_GPIO_HDS 2.1 and RTL of commit 5319dea",
+  "source_spec": "VLSIT_GPIO_HDS 2.1 and RTL of commit 1787d7f",
   "selected_config": "CFG-B",
   "development": "SEooC",
   "abbreviations": [
@@ -403,7 +403,7 @@
   {
    "id": "TSR-03",
    "level": "TSR",
-   "text": "The safe-state path shall be checked at the pad output.",
+   "text": "The control of the safe state shall exist twice and be compared, and the pad output shall be checked.",
    "parents": [
     "FSR-02"
    ]
@@ -562,6 +562,18 @@
    "verification": "simulation and fault injection"
   },
   {
+   "id": "HSR-13",
+   "level": "HSR",
+   "text": "Duplicate safe-state path: Three request synchronizers with a majority vote and two hold flags; one wrong synchronizer changes nothing, a lasting difference is an alarm.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-13"
+   ],
+   "verification": "simulation and fault injection"
+  },
+  {
    "id": "HSR-20",
    "level": "HSR",
    "text": "gpio_cchk_ctrl.inj and a write to a locked pin shall make their detector report.",
@@ -592,7 +604,8 @@
     "SM-08",
     "SM-09",
     "SM-10",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "injection_for": [
     "SM-01",
@@ -601,7 +614,8 @@
     "SM-08",
     "SM-09",
     "SM-10",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "verification": "simulation of each bit, with and without the key"
   }
@@ -692,7 +706,7 @@
    "name": "u_csr",
    "function": "all registers, counters, interrupt status",
    "parent": "CORE",
-   "gates": 35962,
+   "gates": 35939,
    "flops": 2542,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
@@ -709,7 +723,7 @@
    "name": "u_ctrl and agreement logic",
    "function": "pad flops, lock, events, interrupts, DMA, level agreement",
    "parent": "CORE",
-   "gates": 16116,
+   "gates": 16127,
    "flops": 766,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
@@ -1438,8 +1452,8 @@
    "name": "u_aon",
    "function": "glitch filter, debounce, wake detector",
    "parent": "TOP",
-   "gates": 7312,
-   "flops": 507,
+   "gates": 7322,
+   "flops": 508,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
    "size_confidence": "measured",
@@ -1472,7 +1486,7 @@
    "name": "Pad mux and checks",
    "function": "function mux, safe override, loopback and parity check",
    "parent": "PAD",
-   "gates": 7851,
+   "gates": 7819,
    "flops": 357,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
@@ -1482,12 +1496,28 @@
    ]
   },
   {
+   "id": "SAFE2",
+   "name": "Second safe-state path",
+   "function": "second and third request synchronizer, vote, second hold flag, compare",
+   "parent": "PAD",
+   "gates": 87,
+   "flops": 14,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
+    "m_gpio_top.u_pad.gen_safe2.u_dont_touch_sync_safe_r",
+    "m_gpio_top.u_pad.gen_safe2.u_dont_touch_sync_safe_v"
+   ],
+   "sm": "SM-13"
+  },
+  {
    "id": "LSA",
    "name": "Core copy",
-   "function": "copy of u_core, 2 cycles late, with its own reset synchronizer",
+   "function": "copy of u_core, 2 cycles late",
    "parent": "TOP",
-   "gates": 52716,
-   "flops": 3366,
+   "gates": 52690,
+   "flops": 3364,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
    "size_confidence": "measured",
@@ -1504,7 +1534,21 @@
     "m_gpio_top.gen_sfty.u_dont_touch_core_r.u_dont_touch_tie_dbnc",
     "m_gpio_top.gen_sfty.u_dont_touch_core_r.u_dont_touch_tie_hw",
     "m_gpio_top.gen_sfty.u_dont_touch_core_r.u_dont_touch_tie_irq",
-    "m_gpio_top.gen_sfty.u_dont_touch_core_r.u_dont_touch_tie_ver",
+    "m_gpio_top.gen_sfty.u_dont_touch_core_r.u_dont_touch_tie_ver"
+   ],
+   "sm": "SM-07"
+  },
+  {
+   "id": "RSTS2",
+   "name": "Bus reset synchronizer of the copies",
+   "function": "reset of the core copy and of the second safe control",
+   "parent": "TOP",
+   "gates": 14,
+   "flops": 2,
+   "mem_bits": 0,
+   "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
+   "size_confidence": "measured",
+   "rtl": [
     "m_gpio_top.gen_sfty.u_dont_touch_rst_sync_apb_r",
     "m_gpio_top.gen_sfty.u_dont_touch_rst_sync_apb_r.u_rst_sync"
    ],
@@ -1530,8 +1574,8 @@
    "name": "AON copy",
    "function": "copy of u_aon, 2 cycles late, with its own reset synchronizers",
    "parent": "TOP",
-   "gates": 7363,
-   "flops": 514,
+   "gates": 7373,
+   "flops": 515,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
    "size_confidence": "measured",
@@ -1551,14 +1595,15 @@
    "name": "u_dcls_aon",
    "function": "2-cycle delays, comparator, watchdog, reset compare",
    "parent": "TOP",
-   "gates": 6518,
-   "flops": 1026,
+   "gates": 6574,
+   "flops": 1031,
    "mem_bits": 0,
    "size_basis": "yosys generic-gate netlist of the 32-pin build with every copy kept, NAND2 equivalents",
    "size_confidence": "measured",
    "rtl": [
     "m_gpio_top.gen_sfty.u_dcls_aon",
-    "m_gpio_top.gen_sfty.u_dcls_aon.gen_filt.gen_sync[0].u_sync_filt"
+    "m_gpio_top.gen_sfty.u_dcls_aon.gen_filt.gen_sync[0].u_sync_filt",
+    "m_gpio_top.gen_sfty.u_dcls_aon.gen_filt.gen_sync[1].u_sync_filt"
    ],
    "sm": "SM-08"
   },
@@ -1995,6 +2040,20 @@
    "draw": true
   },
   {
+   "from": "SOCF",
+   "to": "SAFE2",
+   "label": "i_safe_req",
+   "kind": "control",
+   "draw": true
+  },
+  {
+   "from": "SAFE2",
+   "to": "ALM",
+   "label": "mismatch",
+   "kind": "alarm",
+   "draw": true
+  },
+  {
    "from": "ALM",
    "to": "PADL",
    "label": "safe reaction",
@@ -2019,6 +2078,20 @@
    "from": "CTRLS2",
    "to": "CTRLL",
    "label": "second level",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "SAFE2",
+   "to": "PADL",
+   "label": "voted request",
+   "kind": "data",
+   "draw": true
+  },
+  {
+   "from": "LSA",
+   "to": "SAFE2",
+   "label": "safe settings",
    "kind": "data",
    "draw": true
   }
@@ -2091,12 +2164,12 @@
     "guard": "reset value off and edge triggered; no key; an unintended injection gives one false error report",
     "hardware": "counted in PADL",
     "evidence": [
-     "m_gpio_pad.sv:589"
+     "m_gpio_pad.sv:614"
     ]
    },
    "rtl_evidence": [
-    "m_gpio_pad.sv:568",
-    "m_gpio_pad.sv:588"
+    "m_gpio_pad.sv:593",
+    "m_gpio_pad.sv:613"
    ],
    "runs": "continuous",
    "cost": {
@@ -2132,12 +2205,12 @@
     "guard": "reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key",
     "hardware": "counted in the block of the detector and in ALM",
     "evidence": [
-     "m_gpio_pad.sv:486"
+     "m_gpio_pad.sv:511"
     ]
    },
    "rtl_evidence": [
-    "m_gpio_pad.sv:432",
-    "m_gpio_pad.sv:458"
+    "m_gpio_pad.sv:457",
+    "m_gpio_pad.sv:483"
    ],
    "runs": "continuous",
    "cost": {
@@ -2210,8 +2283,8 @@
     "reason": "it is a reaction, not a detector; the start-up test asserts i_safe_req from the SoC and reads gpio_safe_sts and the pins"
    },
    "rtl_evidence": [
-    "m_gpio_pad.sv:166",
-    "m_gpio_pad.sv:191"
+    "m_gpio_pad.sv:167",
+    "m_gpio_pad.sv:192"
    ],
    "runs": "continuous",
    "cost": {
@@ -2229,7 +2302,7 @@
    "type": "hardware redundancy",
    "principle": "Second copy of u_csr, the control logic and u_cap in the bus clock. Synchronizers stay outside. Inputs of the copy are 2 cycles late; main outputs are delayed only for the compare. The copy has its own reset synchronizer.",
    "alarm": "alarm block, safe level on the safety pins",
-   "dc_rf": 0.9939,
+   "dc_rf": 0.994,
    "dc_latent": 0.99,
    "fdti_ms": 0.001,
    "frti_ms": 0.01,
@@ -2259,11 +2332,11 @@
    },
    "dc_method": "fault_injection",
    "rtl_evidence": [
-    "m_gpio_top.sv:879",
-    "m_gpio_top.sv:926",
+    "m_gpio_top.sv:887",
+    "m_gpio_top.sv:934",
     "m_gpio_dcls.sv:163"
    ],
-   "dc_rf_transient": 0.9939,
+   "dc_rf_transient": 0.994,
    "preserved": "instances u_dont_touch_* keep their name in synthesis, test insertion and layout; the netlist check counts the flops of both copies (AOU-13)",
    "requires": [
     "SM-10",
@@ -2276,7 +2349,7 @@
    "type": "hardware redundancy",
    "principle": "Second copy of filter, debounce and wake-up in the AON clock, 2 cycles late, behind the synchronizers and with its own reset synchronizer.",
    "alarm": "alarm block",
-   "dc_rf": 0.95,
+   "dc_rf": 0.9512,
    "dc_latent": 0.99,
    "fdti_ms": 0.001,
    "frti_ms": 0.01,
@@ -2306,10 +2379,10 @@
    },
    "dc_method": "fault_injection",
    "rtl_evidence": [
-    "m_gpio_top.sv:1011",
+    "m_gpio_top.sv:1014",
     "m_gpio_dcls.sv:163"
    ],
-   "dc_rf_transient": 0.95,
+   "dc_rf_transient": 0.9512,
    "preserved": "instances u_dont_touch_* keep their name in synthesis, test insertion and layout; the netlist check counts the flops of both copies (AOU-13)",
    "requires": [
     "SM-10",
@@ -2322,7 +2395,7 @@
    "type": "output monitoring",
    "principle": "A second pad mux, fed by the SM-07 copy, gives the expected level and enable; a filtered compare with o_pad_out and o_pad_oe.",
    "alarm": "alarm block, safe level on the safety pins",
-   "dc_rf": 0.6561,
+   "dc_rf": 0.8864,
    "dc_latent": 0.99,
    "fdti_ms": 0.001,
    "frti_ms": 0.01,
@@ -2356,7 +2429,7 @@
     "m_gpio_mon.sv:151",
     "m_gpio_mon.sv:200"
    ],
-   "dc_rf_transient": 0.6561,
+   "dc_rf_transient": 0.8864,
    "preserved": "instances u_dont_touch_* keep their name in synthesis, test insertion and layout; the netlist check counts the flops of both copies (AOU-13)",
    "requires": [
     "SM-07",
@@ -2370,10 +2443,10 @@
    "principle": "Sticky alarms that software cannot mask, a two-wire output with opposite levels, keyed one-shot injection for every detector, and the automatic safe level on pins with gpio_safe_en.",
    "alarm": "o_safety_alarm_p/n",
    "dc_rf": 0,
-   "dc_latent": 0.7792,
+   "dc_latent": 0.7998,
    "fdti_ms": 0.001,
    "frti_ms": 0.01,
-   "dc_basis": "measured with the software self-test in the netlist: 462 of 568 stuck-at faults of the alarm block are found, lower 95 % bound; no credit against single faults",
+   "dc_basis": "measured with the software self-test in the netlist: 473 of 568 stuck-at faults of the alarm block are found, lower 95 % bound; no credit against single faults",
    "confidence": "literature",
    "effects": "ALM",
    "rtl_status": "implemented",
@@ -2409,7 +2482,7 @@
    "type": "hardware redundancy",
    "principle": "Second synchronizer for each input and crossing bit. The logic takes a new level only when both agree; a difference of 4 cycles is an alarm.",
    "alarm": "alarm block",
-   "dc_rf": 0.9244,
+   "dc_rf": 0.9299,
    "dc_latent": 0.99,
    "fdti_ms": 0.01,
    "frti_ms": 0.01,
@@ -2427,7 +2500,7 @@
     "guard": "reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key",
     "hardware": "counted in the block of the detector and in ALM",
     "evidence": [
-     "m_gpio_sync.sv:108"
+     "m_gpio_sync.sv:110"
     ]
    },
    "runs": "continuous",
@@ -2439,14 +2512,62 @@
    },
    "dc_method": "fault_injection",
    "rtl_evidence": [
-    "m_gpio_sync.sv:59",
-    "m_gpio_sync.sv:81",
-    "m_gpio_sync.sv:101"
+    "m_gpio_sync.sv:61",
+    "m_gpio_sync.sv:83",
+    "m_gpio_sync.sv:103"
    ],
-   "dc_rf_transient": 0.9695,
+   "dc_rf_transient": 0.977,
    "preserved": "instances u_dont_touch_* keep their name in synthesis, test insertion and layout; the netlist check counts the flops of both copies (AOU-13)",
    "corrects": true,
    "corrected_report": "a lasting difference sets gpio_sfty_sts bit 4 or 5; one short upset leaves no wrong level and is not counted"
+  },
+  {
+   "id": "SM-13",
+   "name": "Duplicate safe-state path",
+   "type": "hardware redundancy",
+   "principle": "Three request synchronizers with a majority vote and two hold flags; one wrong synchronizer changes nothing, a lasting difference is an alarm.",
+   "alarm": "alarm block, safe level on the safety pins",
+   "dc_rf": 0.4385,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent",
+   "confidence": "measured",
+   "effects": "SAFE2",
+   "rtl_status": "implemented",
+   "injection": {
+    "status": "implemented",
+    "scope": "detector",
+    "control": "gpio_sfty_inj.det = 8",
+    "stimulus": "inverts the compare of the two hold flags",
+    "expected": "gpio_sfty_sts bit 8, both alarm wires, safe level on pins with gpio_safe_en",
+    "restore": "the injection ends by itself; software clears the bit with gpio_sfty_clr",
+    "guard": "reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key",
+    "hardware": "counted in the block of the detector and in ALM",
+    "evidence": [
+     "m_gpio_pad.sv:327"
+    ]
+   },
+   "runs": "continuous",
+   "cost": {
+    "source": "measured size of the block",
+    "latency_cycles": 0,
+    "power": "low",
+    "verification": "done in simulation, see dv_spec"
+   },
+   "dc_method": "fault_injection",
+   "rtl_evidence": [
+    "m_gpio_pad.sv:241",
+    "m_gpio_pad.sv:293",
+    "m_gpio_pad.sv:296",
+    "m_gpio_pad.sv:313"
+   ],
+   "dc_rf_transient": 0.4385,
+   "preserved": "instances u_dont_touch_* keep their name in synthesis, test insertion and layout; the netlist check counts the flops of both copies (AOU-13)",
+   "requires": [
+    "SM-07",
+    "SM-10"
+   ]
   },
   {
    "id": "SM-14",
@@ -2700,14 +2821,19 @@
    ],
    "spans": [
     {
+     "sm": "SM-13",
+     "from": "SOCF",
+     "to": "PADL"
+    },
+    {
      "sm": "SM-03",
      "from": "PADL",
      "to": "PADS"
     }
    ],
    "gaps": {
-    "SOCF>PADS1": "one safe path at this level; SM-09 uses the same hold flag and does not see a wrong one (OI-12)",
-    "PADS1>PADL": "one safe path at this level; SM-09 uses the same hold flag and does not see a wrong one (OI-12)"
+    "SOCF>PADS1": "one request wire without SM-13",
+    "PADS1>PADL": "one path without SM-13"
    }
   }
  ],
@@ -2732,8 +2858,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9966,
-     "argument": "measured in the netlist: 1139 of 1139 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9965,
+     "argument": "measured in the netlist: 1113 of 1113 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -2763,8 +2889,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9966,
-     "argument": "measured in the netlist: 1139 of 1139 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9965,
+     "argument": "measured in the netlist: 1113 of 1113 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -2793,8 +2919,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9966,
-     "argument": "measured in the netlist: 1139 of 1139 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9965,
+     "argument": "measured in the netlist: 1113 of 1113 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -2826,8 +2952,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9966,
-     "argument": "measured in the netlist: 1139 of 1139 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9965,
+     "argument": "measured in the netlist: 1113 of 1113 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -2856,8 +2982,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9966,
-     "argument": "measured in the netlist: 1139 of 1139 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9965,
+     "argument": "measured in the netlist: 1113 of 1113 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -2893,8 +3019,8 @@
     },
     {
      "sm": "SM-07",
-     "dc": 0.9966,
-     "argument": "measured in the netlist: 1139 of 1139 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9965,
+     "argument": "measured in the netlist: 1113 of 1113 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -2954,8 +3080,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9924,
-     "argument": "measured in the netlist: 504 of 504 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9926,
+     "argument": "measured in the netlist: 518 of 518 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -2981,8 +3107,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9924,
-     "argument": "measured in the netlist: 504 of 504 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9926,
+     "argument": "measured in the netlist: 518 of 518 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3007,8 +3133,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9924,
-     "argument": "measured in the netlist: 504 of 504 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9926,
+     "argument": "measured in the netlist: 518 of 518 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3036,8 +3162,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9924,
-     "argument": "measured in the netlist: 504 of 504 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9926,
+     "argument": "measured in the netlist: 518 of 518 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3062,8 +3188,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9924,
-     "argument": "measured in the netlist: 504 of 504 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9926,
+     "argument": "measured in the netlist: 518 of 518 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3095,8 +3221,8 @@
     },
     {
      "sm": "SM-07",
-     "dc": 0.9924,
-     "argument": "measured in the netlist: 504 of 504 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9926,
+     "argument": "measured in the netlist: 518 of 518 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3147,7 +3273,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3181,7 +3307,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3211,7 +3337,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3241,7 +3367,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3272,7 +3398,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3302,7 +3428,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3332,7 +3458,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3363,7 +3489,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3393,7 +3519,7 @@
     {
      "sm": "SM-07",
      "dc": 0.9986,
-     "argument": "measured in the netlist: 2771 of 2771 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 2765 of 2765 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3426,8 +3552,8 @@
     },
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3453,8 +3579,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3479,8 +3605,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3505,8 +3631,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3532,8 +3658,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3558,8 +3684,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3585,8 +3711,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3611,8 +3737,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9643,
-     "argument": "measured in the netlist: 104 of 104 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9619,
+     "argument": "measured in the netlist: 97 of 97 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3639,7 +3765,7 @@
     {
      "sm": "SM-08",
      "dc": 0.997,
-     "argument": "measured in the netlist: 1277 of 1277 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 1297 of 1297 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3670,7 +3796,7 @@
     {
      "sm": "SM-08",
      "dc": 0.997,
-     "argument": "measured in the netlist: 1277 of 1277 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 1297 of 1297 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3700,7 +3826,7 @@
     {
      "sm": "SM-08",
      "dc": 0.997,
-     "argument": "measured in the netlist: 1277 of 1277 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 1297 of 1297 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3730,7 +3856,7 @@
     {
      "sm": "SM-08",
      "dc": 0.997,
-     "argument": "measured in the netlist: 1277 of 1277 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 1297 of 1297 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3760,8 +3886,8 @@
    "sm_rf": [
     {
      "sm": "SM-08",
-     "dc": 0.9425,
-     "argument": "measured in the netlist: 63 of 63 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9441,
+     "argument": "measured in the netlist: 65 of 65 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3787,8 +3913,8 @@
    "sm_rf": [
     {
      "sm": "SM-08",
-     "dc": 0.9425,
-     "argument": "measured in the netlist: 63 of 63 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9441,
+     "argument": "measured in the netlist: 65 of 65 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3813,8 +3939,8 @@
    "sm_rf": [
     {
      "sm": "SM-08",
-     "dc": 0.9425,
-     "argument": "measured in the netlist: 63 of 63 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9441,
+     "argument": "measured in the netlist: 65 of 65 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3839,8 +3965,8 @@
    "sm_rf": [
     {
      "sm": "SM-08",
-     "dc": 0.9425,
-     "argument": "measured in the netlist: 63 of 63 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9441,
+     "argument": "measured in the netlist: 65 of 65 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -3866,8 +3992,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9897,
-     "argument": "measured in the netlist: 370 of 370 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9896,
+     "argument": "measured in the netlist: 368 of 368 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3897,8 +4023,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9897,
-     "argument": "measured in the netlist: 370 of 370 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9896,
+     "argument": "measured in the netlist: 368 of 368 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3928,8 +4054,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9897,
-     "argument": "measured in the netlist: 370 of 370 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9896,
+     "argument": "measured in the netlist: 368 of 368 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -3959,8 +4085,8 @@
    "sm_rf": [
     {
      "sm": "SM-07",
-     "dc": 0.9897,
-     "argument": "measured in the netlist: 370 of 370 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9896,
+     "argument": "measured in the netlist: 368 of 368 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4056,8 +4182,8 @@
    "sm_rf": [
     {
      "sm": "SM-08",
-     "dc": 0.7008,
-     "argument": "measured in the netlist: 9 of 9 dangerous faults detected, lower 95 % bound"
+     "dc": 0.7224,
+     "argument": "measured in the netlist: 10 of 10 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4087,8 +4213,8 @@
    "sm_rf": [
     {
      "sm": "SM-08",
-     "dc": 0.7008,
-     "argument": "measured in the netlist: 9 of 9 dangerous faults detected, lower 95 % bound"
+     "dc": 0.7224,
+     "argument": "measured in the netlist: 10 of 10 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4338,8 +4464,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9244,
-     "argument": "measured in the netlist: 47 of 47 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9299,
+     "argument": "measured in the netlist: 51 of 51 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4369,8 +4495,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9244,
-     "argument": "measured in the netlist: 47 of 47 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9299,
+     "argument": "measured in the netlist: 51 of 51 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4400,8 +4526,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9244,
-     "argument": "measured in the netlist: 47 of 47 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9299,
+     "argument": "measured in the netlist: 51 of 51 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4431,8 +4557,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9244,
-     "argument": "measured in the netlist: 47 of 47 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9299,
+     "argument": "measured in the netlist: 51 of 51 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4462,8 +4588,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9244,
-     "argument": "measured in the netlist: 47 of 47 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9299,
+     "argument": "measured in the netlist: 51 of 51 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4628,8 +4754,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9647,
-     "argument": "measured in the netlist: 105 of 105 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9662,
+     "argument": "measured in the netlist: 110 of 110 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4659,8 +4785,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9647,
-     "argument": "measured in the netlist: 105 of 105 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9662,
+     "argument": "measured in the netlist: 110 of 110 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4690,8 +4816,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9647,
-     "argument": "measured in the netlist: 105 of 105 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9662,
+     "argument": "measured in the netlist: 110 of 110 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4721,8 +4847,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9647,
-     "argument": "measured in the netlist: 105 of 105 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9662,
+     "argument": "measured in the netlist: 110 of 110 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4752,8 +4878,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9647,
-     "argument": "measured in the netlist: 105 of 105 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9662,
+     "argument": "measured in the netlist: 110 of 110 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4783,8 +4909,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9935,
-     "argument": "measured in the netlist: 592 of 592 upsets controlled, lower 95 % bound"
+     "dc": 0.9904,
+     "argument": "measured in the netlist: 591 of 592 upsets controlled, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -4810,8 +4936,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9935,
-     "argument": "measured in the netlist: 592 of 592 upsets controlled, lower 95 % bound"
+     "dc": 0.9904,
+     "argument": "measured in the netlist: 591 of 592 upsets controlled, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -4837,8 +4963,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9935,
-     "argument": "measured in the netlist: 592 of 592 upsets controlled, lower 95 % bound"
+     "dc": 0.9904,
+     "argument": "measured in the netlist: 591 of 592 upsets controlled, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -4864,8 +4990,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9935,
-     "argument": "measured in the netlist: 592 of 592 upsets controlled, lower 95 % bound"
+     "dc": 0.9904,
+     "argument": "measured in the netlist: 591 of 592 upsets controlled, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -4891,8 +5017,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9935,
-     "argument": "measured in the netlist: 592 of 592 upsets controlled, lower 95 % bound"
+     "dc": 0.9904,
+     "argument": "measured in the netlist: 591 of 592 upsets controlled, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -4904,7 +5030,7 @@
    "type": "permanent",
    "mode": "Level or enable wrong",
    "mode_class": "value",
-   "share": 0.066484,
+   "share": 0.062016,
    "share_basis": "netlist",
    "local_effect": "wrong level or direction at the output",
    "goal_effect": "pin driven wrongly or safe level missing",
@@ -4922,7 +5048,7 @@
     {
      "sm": "SM-09",
      "dc": 0.9882,
-     "argument": "measured in the netlist: 324 of 324 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 323 of 323 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4938,7 +5064,7 @@
    "type": "permanent",
    "mode": "Output driven without request",
    "mode_class": "commission",
-   "share": 0.014247,
+   "share": 0.013289,
    "share_basis": "netlist",
    "local_effect": "wrong level or direction at the output",
    "goal_effect": "pin driven wrongly or safe level missing",
@@ -4956,7 +5082,7 @@
     {
      "sm": "SM-09",
      "dc": 0.9882,
-     "argument": "measured in the netlist: 324 of 324 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 323 of 323 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -4972,7 +5098,7 @@
    "type": "permanent",
    "mode": "Drive lost",
    "mode_class": "omission",
-   "share": 0.012347,
+   "share": 0.011517,
    "share_basis": "netlist",
    "local_effect": "wrong level or direction at the output",
    "goal_effect": "pin driven wrongly or safe level missing",
@@ -4990,7 +5116,7 @@
     {
      "sm": "SM-09",
      "dc": 0.9882,
-     "argument": "measured in the netlist: 324 of 324 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 323 of 323 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -5006,7 +5132,7 @@
    "type": "permanent",
    "mode": "Output changes late",
    "mode_class": "timing",
-   "share": 0.001899,
+   "share": 0.001773,
    "share_basis": "netlist",
    "local_effect": "wrong level or direction at the output",
    "goal_effect": "pin driven wrongly or safe level missing",
@@ -5024,7 +5150,7 @@
     {
      "sm": "SM-09",
      "dc": 0.9882,
-     "argument": "measured in the netlist: 324 of 324 dangerous faults detected, lower 95 % bound"
+     "argument": "measured in the netlist: 323 of 323 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -5040,7 +5166,7 @@
    "type": "permanent",
    "mode": "Selection bit wrong or stuck",
    "mode_class": "value",
-   "share": 0.054747,
+   "share": 0.051068,
    "share_basis": "netlist",
    "local_effect": "wrong source on the pin",
    "goal_effect": "pin driven by the wrong function",
@@ -5073,7 +5199,7 @@
    "type": "permanent",
    "mode": "Hold flag or request lost",
    "mode_class": "omission",
-   "share": 0.008563,
+   "share": 0.03112,
    "share_basis": "netlist",
    "local_effect": "safe level not reached or released early",
    "goal_effect": "safe state lost",
@@ -5085,14 +5211,14 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 18 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.8241,
+     "argument": "measured in the netlist: 18 of 18 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
     {
-     "sm": "SM-09"
+     "sm": "SM-13"
     }
    ]
   },
@@ -5103,7 +5229,7 @@
    "type": "permanent",
    "mode": "Safe level without request",
    "mode_class": "commission",
-   "share": 0.005708,
+   "share": 0.020747,
    "share_basis": "netlist",
    "local_effect": "safe level not reached or released early",
    "goal_effect": "safe state lost",
@@ -5115,14 +5241,14 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 18 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.8241,
+     "argument": "measured in the netlist: 18 of 18 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
     {
-     "sm": "SM-09"
+     "sm": "SM-13"
     }
    ]
   },
@@ -5133,7 +5259,7 @@
    "type": "permanent",
    "mode": "Wrong level to the peripheral",
    "mode_class": "value",
-   "share": 0.016631,
+   "share": 0.015513,
    "share_basis": "netlist",
    "local_effect": "peripheral sees the idle or a stuck level",
    "goal_effect": "wrong pin level delivered",
@@ -5153,7 +5279,7 @@
    "type": "permanent",
    "mode": "Bit wrong or stuck",
    "mode_class": "value",
-   "share": 0.021413,
+   "share": 0.019974,
    "share_basis": "netlist",
    "local_effect": "wrong gpio_in when gpio_sync_en = 0",
    "goal_effect": "software reads a wrong level; not used by safety pins (AOU-09)",
@@ -5173,7 +5299,7 @@
    "type": "permanent",
    "mode": "Check dead or false",
    "mode_class": "omission",
-   "share": 0.797961,
+   "share": 0.772983,
    "share_basis": "netlist",
    "local_effect": "fault not seen, or a false report",
    "goal_effect": "a second fault stays hidden",
@@ -5198,7 +5324,7 @@
    "type": "transient",
    "mode": "Selection bit wrong",
    "mode_class": "value",
-   "share": 0.094118,
+   "share": 0.084211,
    "share_basis": "netlist",
    "local_effect": "wrong source on the pin",
    "goal_effect": "pin driven by the wrong function",
@@ -5214,8 +5340,8 @@
     },
     {
      "sm": "SM-09",
-     "dc": 0.8754,
-     "argument": "measured in the netlist: 27 of 27 dangerous faults detected, lower 95 % bound"
+     "dc": 0.8864,
+     "argument": "measured in the netlist: 30 of 30 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5227,7 +5353,7 @@
    "type": "transient",
    "mode": "Function taken without request",
    "mode_class": "commission",
-   "share": 0.020168,
+   "share": 0.018045,
    "share_basis": "netlist",
    "local_effect": "wrong source on the pin",
    "goal_effect": "pin driven by the wrong function",
@@ -5243,8 +5369,8 @@
     },
     {
      "sm": "SM-09",
-     "dc": 0.8754,
-     "argument": "measured in the netlist: 27 of 27 dangerous faults detected, lower 95 % bound"
+     "dc": 0.8864,
+     "argument": "measured in the netlist: 30 of 30 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5256,7 +5382,7 @@
    "type": "transient",
    "mode": "Function lost",
    "mode_class": "omission",
-   "share": 0.017479,
+   "share": 0.015639,
    "share_basis": "netlist",
    "local_effect": "wrong source on the pin",
    "goal_effect": "pin driven by the wrong function",
@@ -5272,8 +5398,8 @@
     },
     {
      "sm": "SM-09",
-     "dc": 0.8754,
-     "argument": "measured in the netlist: 27 of 27 dangerous faults detected, lower 95 % bound"
+     "dc": 0.8864,
+     "argument": "measured in the netlist: 30 of 30 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5285,7 +5411,7 @@
    "type": "transient",
    "mode": "Function late",
    "mode_class": "timing",
-   "share": 0.002689,
+   "share": 0.002406,
    "share_basis": "netlist",
    "local_effect": "wrong source on the pin",
    "goal_effect": "pin driven by the wrong function",
@@ -5301,8 +5427,8 @@
     },
     {
      "sm": "SM-09",
-     "dc": 0.8754,
-     "argument": "measured in the netlist: 27 of 27 dangerous faults detected, lower 95 % bound"
+     "dc": 0.8864,
+     "argument": "measured in the netlist: 30 of 30 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5314,7 +5440,7 @@
    "type": "transient",
    "mode": "Hold flag or request lost",
    "mode_class": "omission",
-   "share": 0.020168,
+   "share": 0.081203,
    "share_basis": "netlist",
    "local_effect": "safe level not reached or released early",
    "goal_effect": "safe state lost",
@@ -5326,9 +5452,9 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 6 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.3423,
+     "argument": "measured in the netlist: 2 of 2 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5340,7 +5466,7 @@
    "type": "transient",
    "mode": "Safe level without request",
    "mode_class": "commission",
-   "share": 0.013445,
+   "share": 0.054135,
    "share_basis": "netlist",
    "local_effect": "safe level not reached or released early",
    "goal_effect": "safe state lost",
@@ -5352,9 +5478,9 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 6 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.3423,
+     "argument": "measured in the netlist: 2 of 2 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5366,7 +5492,7 @@
    "type": "transient",
    "mode": "Bit wrong or stuck",
    "mode_class": "value",
-   "share": 0.067227,
+   "share": 0.06015,
    "share_basis": "netlist",
    "local_effect": "wrong gpio_in when gpio_sync_en = 0",
    "goal_effect": "software reads a wrong level; not used by safety pins (AOU-09)",
@@ -5386,7 +5512,7 @@
    "type": "transient",
    "mode": "Check dead or false",
    "mode_class": "omission",
-   "share": 0.764706,
+   "share": 0.684211,
    "share_basis": "netlist",
    "local_effect": "fault not seen, or a false report",
    "goal_effect": "a second fault stays hidden",
@@ -5419,14 +5545,14 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 18 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.8241,
+     "argument": "measured in the netlist: 18 of 18 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
     {
-     "sm": "SM-09"
+     "sm": "SM-13"
     }
    ]
   },
@@ -5449,14 +5575,14 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 18 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.8241,
+     "argument": "measured in the netlist: 18 of 18 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
     {
-     "sm": "SM-09"
+     "sm": "SM-13"
     }
    ]
   },
@@ -5479,14 +5605,14 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 18 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.8241,
+     "argument": "measured in the netlist: 18 of 18 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
     {
-     "sm": "SM-09"
+     "sm": "SM-13"
     }
    ]
   },
@@ -5509,14 +5635,14 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 18 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.8241,
+     "argument": "measured in the netlist: 18 of 18 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
     {
-     "sm": "SM-09"
+     "sm": "SM-13"
     }
    ]
   },
@@ -5539,9 +5665,9 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 6 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.3423,
+     "argument": "measured in the netlist: 2 of 2 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5565,9 +5691,9 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 6 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.3423,
+     "argument": "measured in the netlist: 2 of 2 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5591,9 +5717,9 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 6 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.3423,
+     "argument": "measured in the netlist: 2 of 2 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
@@ -5617,15 +5743,243 @@
    "f_safe_basis": "",
    "sm_rf": [
     {
-     "sm": "SM-09",
-     "dc": 0.0,
-     "argument": "measured in the netlist: 0 of 6 dangerous faults detected, lower 95 % bound"
+     "sm": "SM-13",
+     "dc": 0.3423,
+     "argument": "measured in the netlist: 2 of 2 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": []
   },
   {
    "id": "FM-102",
+   "block": "SAFE2",
+   "subpart": "Second control",
+   "type": "permanent",
+   "mode": "Hold flag or vote lost",
+   "mode_class": "omission",
+   "share": 0.6,
+   "share_basis": "expert",
+   "local_effect": "one of two controls wrong",
+   "goal_effect": "safe level lost, or pin at the safe level without a request",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13",
+     "dc": 0.6096,
+     "argument": "measured in the netlist: 6 of 6 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    }
+   ]
+  },
+  {
+   "id": "FM-103",
+   "block": "SAFE2",
+   "subpart": "Second control",
+   "type": "permanent",
+   "mode": "Hold flag or vote set falsely",
+   "mode_class": "commission",
+   "share": 0.4,
+   "share_basis": "expert",
+   "local_effect": "one of two controls wrong",
+   "goal_effect": "safe level lost, or pin at the safe level without a request",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13",
+     "dc": 0.6096,
+     "argument": "measured in the netlist: 6 of 6 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    }
+   ]
+  },
+  {
+   "id": "FM-104",
+   "block": "RSTS2",
+   "subpart": "Bus reset of the copies",
+   "type": "permanent",
+   "mode": "Copies stay in reset",
+   "mode_class": "omission",
+   "share": 0.5,
+   "share_basis": "expert",
+   "local_effect": "copy stopped; two of three request votes at 0",
+   "goal_effect": "safe request not latched and not reported",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07",
+     "dc": 0.9229,
+     "argument": "measured in the netlist: 46 of 46 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-105",
+   "block": "RSTS2",
+   "subpart": "Bus reset of the copies",
+   "type": "permanent",
+   "mode": "Reset asserted without request or never asserted",
+   "mode_class": "commission",
+   "share": 0.5,
+   "share_basis": "expert",
+   "local_effect": "copy stopped; two of three request votes at 0",
+   "goal_effect": "safe request not latched and not reported",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07",
+     "dc": 0.9229,
+     "argument": "measured in the netlist: 46 of 46 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    }
+   ]
+  },
+  {
+   "id": "FM-106",
+   "block": "SAFE2",
+   "subpart": "Second control",
+   "type": "transient",
+   "mode": "Hold flag or vote lost",
+   "mode_class": "omission",
+   "share": 0.6,
+   "share_basis": "expert",
+   "local_effect": "one of two controls wrong",
+   "goal_effect": "safe level lost, or pin at the safe level without a request",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13",
+     "dc": 0.2065,
+     "argument": "measured in the netlist: 1 of 1 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-107",
+   "block": "SAFE2",
+   "subpart": "Second control",
+   "type": "transient",
+   "mode": "Hold flag or vote set falsely",
+   "mode_class": "commission",
+   "share": 0.4,
+   "share_basis": "expert",
+   "local_effect": "one of two controls wrong",
+   "goal_effect": "safe level lost, or pin at the safe level without a request",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13",
+     "dc": 0.2065,
+     "argument": "measured in the netlist: 1 of 1 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-108",
+   "block": "RSTS2",
+   "subpart": "Bus reset of the copies",
+   "type": "transient",
+   "mode": "Copies stay in reset",
+   "mode_class": "omission",
+   "share": 0.5,
+   "share_basis": "expert",
+   "local_effect": "copy stopped; two of three request votes at 0",
+   "goal_effect": "safe request not latched and not reported",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07",
+     "dc": 0.2065,
+     "argument": "measured in the netlist: 1 of 1 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-109",
+   "block": "RSTS2",
+   "subpart": "Bus reset of the copies",
+   "type": "transient",
+   "mode": "Reset asserted without request or never asserted",
+   "mode_class": "commission",
+   "share": 0.5,
+   "share_basis": "expert",
+   "local_effect": "copy stopped; two of three request votes at 0",
+   "goal_effect": "safe request not latched and not reported",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07",
+     "dc": 0.2065,
+     "argument": "measured in the netlist: 1 of 1 dangerous faults detected, lower 95 % bound"
+    }
+   ],
+   "sm_latent": []
+  },
+  {
+   "id": "FM-110",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "permanent",
@@ -5647,8 +6001,8 @@
    "sm_rf": [
     {
      "sm": "SM-01",
-     "dc": 0.9036,
-     "argument": "measured in the netlist: 212 of 225 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9024,
+     "argument": "measured in the netlist: 209 of 222 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -5658,7 +6012,7 @@
    ]
   },
   {
-   "id": "FM-103",
+   "id": "FM-111",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "permanent",
@@ -5680,8 +6034,8 @@
    "sm_rf": [
     {
      "sm": "SM-01",
-     "dc": 0.9036,
-     "argument": "measured in the netlist: 212 of 225 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9024,
+     "argument": "measured in the netlist: 209 of 222 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -5691,7 +6045,7 @@
    ]
   },
   {
-   "id": "FM-104",
+   "id": "FM-112",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "permanent",
@@ -5713,8 +6067,8 @@
    "sm_rf": [
     {
      "sm": "SM-01",
-     "dc": 0.9036,
-     "argument": "measured in the netlist: 212 of 225 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9024,
+     "argument": "measured in the netlist: 209 of 222 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -5724,7 +6078,7 @@
    ]
   },
   {
-   "id": "FM-105",
+   "id": "FM-113",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "permanent",
@@ -5746,8 +6100,8 @@
    "sm_rf": [
     {
      "sm": "SM-01",
-     "dc": 0.9036,
-     "argument": "measured in the netlist: 212 of 225 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9024,
+     "argument": "measured in the netlist: 209 of 222 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -5757,7 +6111,7 @@
    ]
   },
   {
-   "id": "FM-106",
+   "id": "FM-114",
    "block": "TOPL",
    "subpart": "Parity and status",
    "type": "permanent",
@@ -5784,7 +6138,7 @@
    ]
   },
   {
-   "id": "FM-107",
+   "id": "FM-115",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "transient",
@@ -5813,7 +6167,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-108",
+   "id": "FM-116",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "transient",
@@ -5842,7 +6196,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-109",
+   "id": "FM-117",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "transient",
@@ -5871,7 +6225,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-110",
+   "id": "FM-118",
    "block": "TOPL",
    "subpart": "Response and access gate",
    "type": "transient",
@@ -5900,7 +6254,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-111",
+   "id": "FM-119",
    "block": "TOPL",
    "subpart": "Parity and status",
    "type": "transient",
@@ -5923,7 +6277,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-112",
+   "id": "FM-120",
    "block": "LSA",
    "subpart": "Core copy",
    "type": "permanent",
@@ -5949,13 +6303,13 @@
     },
     {
      "sm": "SM-07",
-     "dc": 0.534,
-     "argument": "operation in the netlist: 222 of 380 stuck-at faults raise the alarm by themselves, lower 95 % bound"
+     "dc": 0.5446,
+     "argument": "operation in the netlist: 226 of 380 stuck-at faults raise the alarm by themselves, lower 95 % bound"
     }
    ]
   },
   {
-   "id": "FM-113",
+   "id": "FM-121",
    "block": "LSA",
    "subpart": "Core copy",
    "type": "transient",
@@ -5978,7 +6332,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-114",
+   "id": "FM-122",
    "block": "LSAC",
    "subpart": "Comparator and delays",
    "type": "permanent",
@@ -6004,18 +6358,18 @@
     },
     {
      "sm": "SM-10",
-     "dc": 0.5469,
-     "argument": "software self-test in the netlist: 2195 of 3902 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
+     "dc": 0.5474,
+     "argument": "software self-test in the netlist: 2197 of 3902 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
     },
     {
      "sm": "SM-07",
-     "dc": 0.6903,
-     "argument": "operation in the netlist: 280 of 380 stuck-at faults raise the alarm by themselves, lower 95 % bound"
+     "dc": 0.6848,
+     "argument": "operation in the netlist: 278 of 380 stuck-at faults raise the alarm by themselves, lower 95 % bound"
     }
    ]
   },
   {
-   "id": "FM-115",
+   "id": "FM-123",
    "block": "LSAC",
    "subpart": "Comparator and delays",
    "type": "transient",
@@ -6038,7 +6392,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-116",
+   "id": "FM-124",
    "block": "LSN",
    "subpart": "AON copy",
    "type": "permanent",
@@ -6064,18 +6418,18 @@
     },
     {
      "sm": "SM-10",
-     "dc": 0.1591,
-     "argument": "software self-test in the netlist: 402 of 2310 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
+     "dc": 0.1617,
+     "argument": "software self-test in the netlist: 412 of 2332 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
     },
     {
      "sm": "SM-08",
-     "dc": 0.5393,
-     "argument": "operation in the netlist: 224 of 380 stuck-at faults raise the alarm by themselves, lower 95 % bound"
+     "dc": 0.5552,
+     "argument": "operation in the netlist: 230 of 380 stuck-at faults raise the alarm by themselves, lower 95 % bound"
     }
    ]
   },
   {
-   "id": "FM-117",
+   "id": "FM-125",
    "block": "LSN",
    "subpart": "AON copy",
    "type": "transient",
@@ -6098,7 +6452,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-118",
+   "id": "FM-126",
    "block": "LSNC",
    "subpart": "Comparator and delays",
    "type": "permanent",
@@ -6124,8 +6478,8 @@
     },
     {
      "sm": "SM-10",
-     "dc": 0.2523,
-     "argument": "software self-test in the netlist: 250 of 890 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
+     "dc": 0.2675,
+     "argument": "software self-test in the netlist: 277 of 936 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
     },
     {
      "sm": "SM-08",
@@ -6135,7 +6489,7 @@
    ]
   },
   {
-   "id": "FM-119",
+   "id": "FM-127",
    "block": "LSNC",
    "subpart": "Comparator and delays",
    "type": "transient",
@@ -6158,7 +6512,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-120",
+   "id": "FM-128",
    "block": "PMON",
    "subpart": "Monitor",
    "type": "permanent",
@@ -6195,7 +6549,7 @@
    ]
   },
   {
-   "id": "FM-121",
+   "id": "FM-129",
    "block": "PMON",
    "subpart": "Monitor",
    "type": "transient",
@@ -6218,7 +6572,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-122",
+   "id": "FM-130",
    "block": "ALM",
    "subpart": "Alarm status, outputs, injection",
    "type": "permanent",
@@ -6244,13 +6598,13 @@
     },
     {
      "sm": "SM-10",
-     "dc": 0.7792,
-     "argument": "software self-test in the netlist: 462 of 568 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
+     "dc": 0.7998,
+     "argument": "software self-test in the netlist: 473 of 568 stuck-at faults change an answer or an alarm wire, lower 95 % bound"
     }
    ]
   },
   {
-   "id": "FM-123",
+   "id": "FM-131",
    "block": "ALM",
    "subpart": "Alarm status, outputs, injection",
    "type": "transient",
@@ -6273,7 +6627,7 @@
    "sm_latent": []
   },
   {
-   "id": "FM-124",
+   "id": "FM-132",
    "block": "AONS2",
    "subpart": "Second channel",
    "type": "permanent",
@@ -6293,8 +6647,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9725,
-     "argument": "measured in the netlist: 136 of 136 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9727,
+     "argument": "measured in the netlist: 137 of 137 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -6304,7 +6658,7 @@
    ]
   },
   {
-   "id": "FM-125",
+   "id": "FM-133",
    "block": "AONS2",
    "subpart": "Second channel",
    "type": "transient",
@@ -6324,14 +6678,14 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9695,
-     "argument": "measured in the netlist: 375 of 380 upsets controlled, lower 95 % bound"
+     "dc": 0.977,
+     "argument": "measured in the netlist: 377 of 380 upsets controlled, lower 95 % bound"
     }
    ],
    "sm_latent": []
   },
   {
-   "id": "FM-126",
+   "id": "FM-134",
    "block": "CTRLS2",
    "subpart": "Second channel",
    "type": "permanent",
@@ -6351,8 +6705,8 @@
    "sm_rf": [
     {
      "sm": "SM-11",
-     "dc": 0.9776,
-     "argument": "measured in the netlist: 168 of 168 dangerous faults detected, lower 95 % bound"
+     "dc": 0.9748,
+     "argument": "measured in the netlist: 149 of 149 dangerous faults detected, lower 95 % bound"
     }
    ],
    "sm_latent": [
@@ -6362,7 +6716,7 @@
    ]
   },
   {
-   "id": "FM-127",
+   "id": "FM-135",
    "block": "CTRLS2",
    "subpart": "Second channel",
    "type": "transient",
@@ -6425,6 +6779,7 @@
     "SM-09",
     "SM-10",
     "SM-11",
+    "SM-13",
     "SM-14",
     "SM-15",
     "SM-16"
@@ -6443,7 +6798,7 @@
     "SM-07": "main check of the core",
     "SM-11": "keeps one upset from becoming an event",
     "SM-12": "approved for ASIL D",
-    "SM-13": "approved for ASIL D",
+    "SM-13": "approved on 2026-12-31 (DEC-048): the only check of the safe control",
     "SM-17": "approved for ASIL D",
     "SM-14": "common cause: clock",
     "SM-15": "common cause: reset",
@@ -6463,7 +6818,8 @@
     "SM-08",
     "SM-09",
     "SM-10",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "note": "when the integrator leaves out SM-14 to SM-16",
    "extra_reason": {
@@ -6478,7 +6834,7 @@
     "SM-07": "main check of the core",
     "SM-11": "keeps one upset from becoming an event",
     "SM-12": "approved for ASIL D",
-    "SM-13": "approved for ASIL D",
+    "SM-13": "approved on 2026-12-31 (DEC-048): the only check of the safe control",
     "SM-17": "approved for ASIL D",
     "SM-14": "common cause: clock",
     "SM-15": "common cause: reset",
@@ -6529,7 +6885,8 @@
     "SM-07",
     "SM-08",
     "SM-09",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "verification": "SoC test of the monitors",
    "result": "open until the integrator confirms AOU-07",
@@ -6546,7 +6903,8 @@
     "SM-07",
     "SM-08",
     "SM-09",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "verification": "distance check in the layout",
    "result": "open, no layout",
@@ -6563,7 +6921,8 @@
     "SM-07",
     "SM-08",
     "SM-09",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "verification": "fault injection with the self-test",
    "result": "measured, see section FMEDA",
@@ -6585,6 +6944,20 @@
    "class": "configuration"
   },
   {
+   "id": "DFI-10",
+   "initiator": "Reset of the copies",
+   "elements": "second and third request synchronizer, second hold flag",
+   "coupling": "one reset synchronizer feeds two of the three votes",
+   "measure": "reset compare of SM-07 (detector rst_apb)",
+   "residual": "low",
+   "applies_to": [
+    "SM-13"
+   ],
+   "verification": "fault injection in the reset synchronizers of the copies",
+   "result": "every fault with a wrong output raised an alarm (46 stuck-at injections and 1 flip)",
+   "class": "reset"
+  },
+  {
    "id": "DFI-07",
    "initiator": "Test logic",
    "elements": "whole IP",
@@ -6595,7 +6968,8 @@
     "SM-07",
     "SM-08",
     "SM-09",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "verification": "review of the SoC test control",
    "result": "open until the integrator confirms AOU-07",
@@ -6627,7 +7001,8 @@
     "SM-07",
     "SM-08",
     "SM-09",
-    "SM-11"
+    "SM-11",
+    "SM-13"
    ],
    "verification": "physical verification",
    "result": "open, no layout",
@@ -6722,6 +7097,22 @@
    "status": "done"
   },
   {
+   "id": "REC-07",
+   "priority": "must",
+   "finding": "The control of the safe state had no check at this level; the fault injection of 2026-12-30 showed it (BUG-022).",
+   "change": "Voted request and compared second hold flag at level 1 too (DEC-048).",
+   "mechanisms": [
+    "SM-13"
+   ],
+   "blocks": [
+    "PADS1",
+    "PADL"
+   ],
+   "alternative": "The SoC cuts the supply of the outputs instead.",
+   "verification": "Force one request synchronizer or one hold flag; the pins must still reach the safe level, or an alarm must follow.",
+   "status": "done"
+  },
+  {
    "id": "REC-08",
    "priority": "should",
    "finding": "The configuration parity loads its reference again after an error, so an error is reported once, and it does not cover gpio_out or the lock copies.",
@@ -6793,23 +7184,23 @@
  "fault_injection": [
   {
    "id": "FI-01",
-   "target": "u_csr, u_ctrl, u_cap, bus reset",
+   "target": "u_csr, u_ctrl, u_cap, bus reset, resets of the copies",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
    "sm": "SM-07",
-   "population": 7938,
-   "sample": 7938,
+   "population": 8320,
+   "sample": 8320,
    "confidence": 0.95,
    "error_margin": 0.05,
    "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
    "observation": "all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut",
    "diagnostic": "o_safety_alarm_p/n",
    "window_ms": 0.018,
-   "criterion": "u_csr: random sample of 2000, size fixed before the run; other blocks: every fault of the list",
+   "criterion": "u_csr: random sample of 2000, size fixed before the run; resets of the copies: random sample of 380; other blocks: every fault of the list",
    "result": {
-    "detected": 4283,
+    "detected": 4295,
     "undetected": 0,
-    "safe": 3655
+    "safe": 4025
    }
   },
   {
@@ -6818,8 +7209,8 @@
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
    "sm": "SM-08",
-   "population": 2332,
-   "sample": 2332,
+   "population": 2354,
+   "sample": 2354,
    "confidence": 0.95,
    "error_margin": 0.05,
    "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
@@ -6828,19 +7219,19 @@
    "window_ms": 0.018,
    "criterion": "every fault of the list once",
    "result": {
-    "detected": 1286,
+    "detected": 1307,
     "undetected": 0,
-    "safe": 1046
+    "safe": 1047
    }
   },
   {
    "id": "FI-03",
-   "target": "pad mux and selection, safe control",
+   "target": "pad mux and selection",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
    "sm": "SM-09",
-   "population": 410,
-   "sample": 410,
+   "population": 388,
+   "sample": 388,
    "confidence": 0.95,
    "error_margin": 0.05,
    "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
@@ -6849,13 +7240,34 @@
    "window_ms": 0.018,
    "criterion": "every fault of the list once",
    "result": {
-    "detected": 387,
-    "undetected": 18,
-    "safe": 5
+    "detected": 386,
+    "undetected": 0,
+    "safe": 2
    }
   },
   {
    "id": "FI-04",
+   "target": "safe control, both copies",
+   "fault_model": "stuck-at 0 and 1",
+   "level": "netlist",
+   "sm": "SM-13",
+   "population": 64,
+   "sample": 64,
+   "confidence": 0.95,
+   "error_margin": 0.05,
+   "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
+   "observation": "all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut",
+   "diagnostic": "o_safety_alarm_p/n",
+   "window_ms": 0.018,
+   "criterion": "every fault of the list once",
+   "result": {
+    "detected": 24,
+    "undetected": 0,
+    "safe": 40
+   }
+  },
+  {
+   "id": "FI-05",
    "target": "first synchronizers AONS",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
@@ -6870,13 +7282,13 @@
    "window_ms": 0.018,
    "criterion": "every fault of the list once",
    "result": {
-    "detected": 105,
+    "detected": 110,
     "undetected": 0,
-    "safe": 2147
+    "safe": 2142
    }
   },
   {
-   "id": "FI-05",
+   "id": "FI-06",
    "target": "first synchronizers CTRLS",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
@@ -6891,13 +7303,13 @@
    "window_ms": 0.018,
    "criterion": "every fault of the list once",
    "result": {
-    "detected": 47,
+    "detected": 51,
     "undetected": 0,
-    "safe": 785
+    "safe": 781
    }
   },
   {
-   "id": "FI-06",
+   "id": "FI-07",
    "target": "second synchronizers AONS2",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
@@ -6912,13 +7324,13 @@
    "window_ms": 0.018,
    "criterion": "random sample, size fixed before the run",
    "result": {
-    "detected": 136,
+    "detected": 137,
     "undetected": 0,
-    "safe": 244
+    "safe": 243
    }
   },
   {
-   "id": "FI-07",
+   "id": "FI-08",
    "target": "second synchronizers CTRLS2",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
@@ -6933,13 +7345,13 @@
    "window_ms": 0.018,
    "criterion": "random sample, size fixed before the run",
    "result": {
-    "detected": 168,
+    "detected": 149,
     "undetected": 0,
-    "safe": 212
+    "safe": 231
    }
   },
   {
-   "id": "FI-08",
+   "id": "FI-09",
    "target": "bus response and access gate",
    "fault_model": "stuck-at 0 and 1",
    "level": "netlist",
@@ -6954,40 +7366,40 @@
    "window_ms": 0.018,
    "criterion": "every fault of the list once",
    "result": {
-    "detected": 212,
+    "detected": 209,
     "undetected": 13,
-    "safe": 73
+    "safe": 76
    }
   },
   {
-   "id": "FI-09",
-   "target": "u_csr, u_ctrl, u_cap, bus reset",
+   "id": "FI-10",
+   "target": "u_csr, u_ctrl, u_cap, bus reset, resets of the copies",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
    "sm": "SM-07",
-   "population": 2318,
-   "sample": 2318,
+   "population": 2698,
+   "sample": 2698,
    "confidence": 0.95,
    "error_margin": 0.05,
    "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
    "observation": "all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut",
    "diagnostic": "o_safety_alarm_p/n",
    "window_ms": 0.018,
-   "criterion": "u_csr: random sample of 1726, size fixed before the run; other blocks: every fault of the list",
+   "criterion": "u_csr: random sample of 1726, size fixed before the run; resets of the copies: random sample of 380; other blocks: every fault of the list",
    "result": {
-    "detected": 635,
+    "detected": 643,
     "undetected": 0,
-    "safe": 1683
+    "safe": 2055
    }
   },
   {
-   "id": "FI-10",
+   "id": "FI-11",
    "target": "u_aon, AON resets",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
    "sm": "SM-08",
-   "population": 356,
-   "sample": 356,
+   "population": 358,
+   "sample": 358,
    "confidence": 0.95,
    "error_margin": 0.05,
    "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
@@ -6996,19 +7408,19 @@
    "window_ms": 0.018,
    "criterion": "every flop at least twice at random times",
    "result": {
-    "detected": 73,
+    "detected": 75,
     "undetected": 0,
     "safe": 283
    }
   },
   {
-   "id": "FI-11",
-   "target": "pad mux and selection, safe control",
+   "id": "FI-12",
+   "target": "pad mux and selection",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
    "sm": "SM-09",
-   "population": 40,
-   "sample": 40,
+   "population": 32,
+   "sample": 32,
    "confidence": 0.95,
    "error_margin": 0.05,
    "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
@@ -7017,13 +7429,34 @@
    "window_ms": 0.018,
    "criterion": "every flop at least twice at random times",
    "result": {
-    "detected": 27,
-    "undetected": 6,
-    "safe": 7
+    "detected": 30,
+    "undetected": 0,
+    "safe": 2
    }
   },
   {
-   "id": "FI-12",
+   "id": "FI-13",
+   "target": "safe control, both copies",
+   "fault_model": "bit flip in a flop",
+   "level": "netlist",
+   "sm": "SM-13",
+   "population": 36,
+   "sample": 36,
+   "confidence": 0.95,
+   "error_margin": 0.05,
+   "workload": "t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time",
+   "observation": "all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut",
+   "diagnostic": "o_safety_alarm_p/n",
+   "window_ms": 0.018,
+   "criterion": "every flop at least twice at random times",
+   "result": {
+    "detected": 3,
+    "undetected": 0,
+    "safe": 33
+   }
+  },
+  {
+   "id": "FI-14",
    "target": "first synchronizers AONS",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
@@ -7038,13 +7471,13 @@
    "window_ms": 0.018,
    "criterion": "controlled: no wrong output, or an alarm; every flop at least twice at random times",
    "result": {
-    "detected": 592,
-    "undetected": 0,
+    "detected": 591,
+    "undetected": 1,
     "safe": 0
    }
   },
   {
-   "id": "FI-13",
+   "id": "FI-15",
    "target": "first synchronizers CTRLS",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
@@ -7065,7 +7498,7 @@
    }
   },
   {
-   "id": "FI-14",
+   "id": "FI-16",
    "target": "second synchronizers AONS2",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
@@ -7080,13 +7513,13 @@
    "window_ms": 0.018,
    "criterion": "controlled: no wrong output, or an alarm; random sample, size fixed before the run",
    "result": {
-    "detected": 375,
-    "undetected": 5,
+    "detected": 377,
+    "undetected": 3,
     "safe": 0
    }
   },
   {
-   "id": "FI-15",
+   "id": "FI-17",
    "target": "second synchronizers CTRLS2",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
@@ -7107,7 +7540,7 @@
    }
   },
   {
-   "id": "FI-16",
+   "id": "FI-18",
    "target": "bus response and access gate",
    "fault_model": "bit flip in a flop",
    "level": "netlist",
@@ -7172,16 +7605,10 @@
    "impact": "transient failure rate is too low if pulses are captured often"
   },
   {
-   "id": "OI-10",
-   "text": "A single upset of the clear ready flag of the wake logic (reg_rdy_dly in m_gpio_aon, 4 flops) makes the output fall for one AON cycle. The comparator reports a difference of this output only after 4 cycles in a row, because the output may fall without a clock. One such upset gave two wrong bus reads without an alarm.",
-   "owner": "RTL designer",
-   "impact": "counted as undetected in the transient coverage of the always-on logic; decide whether to change the RTL"
-  },
-  {
-   "id": "OI-12",
-   "text": "The safe control (request synchronizer, edge detect and hold flag) has no check at this level. The pad monitor takes the same hold flag for its expected value, so it agrees with a wrong one. In the campaign none of the 24 faults with a wrong output raised an alarm: the safe level came without a request, or a latched safe level was released too early.",
+   "id": "OI-08",
+   "text": "A fault of the safe control stays hidden while it does not change the behavior, for example a delayed latch setting stuck at 1 while the latch is on.",
    "owner": "safety engineer",
-   "impact": "counted as undetected; SG-02 still passes because the logic is small (about 10 cells); decide whether to accept it, to use level 2, or to check the hold flag"
+   "impact": "latent; no output is wrong without a second fault"
   }
  ],
  "systematic": [
@@ -7207,13 +7634,13 @@
    "id": "SYS-04",
    "activity": "verification",
    "status": "done",
-   "evidence": "verification_v2/dv_spec.md: 560 of 560 runs, 31 of 31 planted faults found; engineer sign-off open"
+   "evidence": "verification_v2/dv_spec.md: 572 of 572 runs, 33 of 33 planted faults found; engineer sign-off open"
   },
   {
    "id": "SYS-05",
    "activity": "configuration",
    "status": "done",
-   "evidence": "git, commit 5319dea"
+   "evidence": "git, commit 1787d7f"
   },
   {
    "id": "SYS-06",
@@ -7388,7 +7815,7 @@
  ],
  "rtl_candidates": {
   "SC-001": "SM-10 or its status wiring",
-  "SC-002": "SM-07, SM-08",
+  "SC-002": "SM-07, SM-08, SM-13",
   "SC-003": "SM-09; no clock or reset monitor exists in the RTL",
   "SC-004": "library synchronizer cell; no alarm",
   "SC-005": "injection of the detectors, gpio_sfty_inj",
@@ -7397,7 +7824,7 @@
   "SC-008": "SM-10 or its status wiring",
   "SC-009": "SM-09; no clock or reset monitor exists in the RTL",
   "SC-010": "injection of the detectors, gpio_sfty_inj",
-  "SC-011": "SM-07, SM-08",
+  "SC-011": "SM-07, SM-08, SM-13",
   "SC-012": "SM-01 and SM-02",
   "SC-013": "SM-04",
   "SC-014": "SM-10 or its status wiring",
@@ -7411,24 +7838,25 @@
   "SC-022": "SM-10 or its status wiring",
   "SC-023": "SM-09; no clock or reset monitor exists in the RTL",
   "SC-024": "injection of the detectors, gpio_sfty_inj",
-  "SC-025": "SM-07, SM-08",
+  "SC-025": "SM-07, SM-08, SM-13",
   "SC-026": "SM-01 and SM-02",
   "SC-027": "injection of the detectors, gpio_sfty_inj",
   "SC-028": "SM-10 or its status wiring",
   "SC-029": "SM-09; no clock or reset monitor exists in the RTL",
   "SC-030": "injection of the detectors, gpio_sfty_inj",
-  "SC-031": "SM-07, SM-08",
+  "SC-031": "SM-07, SM-08, SM-13",
   "SC-032": "SM-01 and SM-02",
   "SC-033": "SM-04",
   "SC-034": "SM-10 or its status wiring",
   "SC-035": "SM-09; no clock or reset monitor exists in the RTL",
   "SC-036": "injection of the detectors, gpio_sfty_inj",
-  "SC-037": "SM-07, SM-08",
+  "SC-037": "SM-07, SM-08, SM-13",
   "SC-038": "SM-01 and SM-02",
   "SC-039": "SM-04"
  },
  "rtl_findings": {
-  "RF-001": "no redundant pair: the synchronizer of the filtered output of the copy (DEC-047) and the reset level synchronizer use the same library cell for different signals"
+  "RF-001": "no redundant pair: the synchronizer of the filtered output of the copy (DEC-047) and the reset level synchronizer use the same library cell for different signals",
+  "RF-002": "no redundant pair: the synchronizer of the filtered output of the copy (DEC-047) and the reset level synchronizer use the same library cell for different signals"
  },
  "optimize": {
   "must": [],
@@ -7436,12 +7864,12 @@
   "margin": 0.0
  },
  "sections": {
-  "summary_vi": "**Kết quả vẫn là ước tính, chưa phải bằng chứng sign-off.** Bản 0.4 đo lại trên RTL đã sửa BUG-019 đến BUG-021. Độ bao phủ của lockstep, bộ giám sát chân và synchronizer kép lấy từ phép tiêm lỗi trên netlist, dùng cận dưới 95 %.\n\n**ASIL B (CFG-B, `PARA_ASIL_TARGET` = 1): đạt**: 99,33 % lỗi vĩnh viễn, 99,22 % lỗi thoáng qua (ngưỡng 90 %), lỗi tiềm ẩn 93,38 % (ngưỡng 60 %).\n\n**Nếu chỉ tính phần cứng của GPIO** (không tính mạch an toàn thêm vào): 98,67 % và 98,30 %: vẫn đạt 90 %.\n\n**Việc bắt buộc của người tích hợp SoC:** LBIST khi khởi động (SM-16), giám sát clock (SM-14), giám sát reset (SM-15). Nếu thiếu LBIST, chỉ số lỗi tiềm ẩn còn 70,29 %, vẫn trên 60 %.\n\n**Giả định mới, người dùng đã duyệt ngày 2026-12-29 (cùng với giới hạn 12 giờ của AOU-06):** AOU-12 (bus host kiểm tra parity của phản hồi), AOU-13 (giữ và đặt cách xa các bản sao), AOU-14 (điều kiện tín hiệu của chân được giám sát), AOU-15 (reset lại sau cảnh báo lockstep thật).\n\n**Rủi ro chính:**\n\n1. Tỉ lệ lỗi cơ bản, FTTI và độ bao phủ của ba cơ chế ngoài IP là số giả định.\n2. Phép tiêm lỗi dùng bản 8 chân, cổng logic chung, một kịch bản với hai seed; kết quả được áp cho bản 32 chân.\n3. Lỗi thoáng qua trong mạch tổ hợp chưa được tính (OI-07).\n4. Mạch điều khiển trạng thái an toàn không có cơ chế kiểm tra ở mức này (OI-12); bản 0.3 đã tính độ bao phủ quá cao do lỗi phương pháp đo.\n5. Diện tích thêm khoảng 117 % so với phần chức năng của cùng cấu hình.",
-  "scope": "The analysed design is the RTL of `rtl_v2` at commit 5319dea with `PARA_ASIL_TARGET` = 1, all options on and 32 pins. The GPIO is a Safety Element out of Context: goals, FTTI and safe states are assumed and were approved for this analysis on 2026-12-27. This analysis changed no RTL.\n\nThis version replaces 0.3. What changed:\n\n- **RTL:** the fixes of BUG-019 to BUG-021 (DEC-045 to DEC-047 of the specification) are in the analysed code.\n- **Coverage:** the whole fault injection campaign was repeated on the new RTL, with the same fault selection and sample sizes. OI-09 is closed.\n- **Method corrected:** in the earlier campaign the pads kept their recorded level when a fault drove them wrongly, so the loopback check reported faults that it cannot see on a chip. Now a driven pad follows the driven level. The coverage of the safe control in version 0.3 was too high for this reason; it is 0 now, see OI-12.\n- **Sizes corrected:** version 0.3 took the sizes from a synthesis that merged the two channels of each double synchronizer. The new sizes keep both channels, so the failure rate of the synchronizers is higher. This corrects the analysis and does not come from the fixes.\n- **New finding OI-10:** an upset of the clear ready flag of the wake logic can pass the comparator without an alarm. The weakness was already in the earlier RTL; the earlier campaign did not hit it.",
+  "summary_vi": "**Kết quả vẫn là ước tính, chưa phải bằng chứng sign-off.** Bản 0.5 đo lại trên RTL đã sửa BUG-022 đến BUG-024 (đóng OI-10, OI-11, OI-12). Độ bao phủ của lockstep, bộ giám sát chân và synchronizer kép lấy từ phép tiêm lỗi trên netlist, dùng cận dưới 95 %.\n\n**ASIL B (CFG-B, `PARA_ASIL_TARGET` = 1): đạt**: 99,36 % lỗi vĩnh viễn, 99,24 % lỗi thoáng qua (ngưỡng 90 %), lỗi tiềm ẩn 93,39 % (ngưỡng 60 %).\n\n**Nếu chỉ tính phần cứng của GPIO** (không tính mạch an toàn thêm vào): 98,74 % và 98,30 %: vẫn đạt 90 %.\n\n**Việc bắt buộc của người tích hợp SoC:** LBIST khi khởi động (SM-16), giám sát clock (SM-14), giám sát reset (SM-15). Nếu thiếu LBIST, chỉ số lỗi tiềm ẩn còn 70,83 %, vẫn trên 60 %.\n\n**Giả định mới, người dùng đã duyệt ngày 2026-12-29 (cùng với giới hạn 12 giờ của AOU-06):** AOU-12 (bus host kiểm tra parity của phản hồi), AOU-13 (giữ và đặt cách xa các bản sao), AOU-14 (điều kiện tín hiệu của chân được giám sát), AOU-15 (reset lại sau cảnh báo lockstep thật).\n\n**Rủi ro chính:**\n\n1. Tỉ lệ lỗi cơ bản, FTTI và độ bao phủ của ba cơ chế ngoài IP là số giả định.\n2. Phép tiêm lỗi dùng bản 8 chân, cổng logic chung, một kịch bản với hai seed; kết quả được áp cho bản 32 chân.\n3. Lỗi thoáng qua trong mạch tổ hợp chưa được tính (OI-07).\n4. Hai trong ba bộ đồng bộ của yêu cầu an toàn dùng chung reset của bản sao. Lỗi reset này được phát hiện trong mọi lần tiêm có ngõ ra sai (46 lần kẹt, 1 lần lật bit), nhưng số mẫu lật bit rất ít.\n5. Diện tích thêm khoảng 117 % so với phần chức năng của cùng cấu hình.",
+  "scope": "The analysed design is the RTL of `rtl_v2` at commit 1787d7f with `PARA_ASIL_TARGET` = 1, all options on and 32 pins. The GPIO is a Safety Element out of Context: goals, FTTI and safe states are assumed and were approved for this analysis on 2026-12-27. This analysis changed no RTL.\n\nThis version replaces 0.4. What changed:\n\n- **RTL:** the fixes of BUG-022 to BUG-024 (DEC-048 and DEC-049 of the specification) are in the analysed code. The user approved them on 2026-12-31.\n- **OI-12 closed:** the control of the safe state now has its check at ASIL B too. SM-13 is therefore part of both configurations.\n- **OI-11 closed:** the safe control uses the majority of three request synchronizers, so one wrong synchronizer changes nothing.\n- **OI-10 closed:** two flops of opposite polarity hold the clear ready flag of the wake logic.\n- **Coverage:** the whole fault injection campaign was repeated on the new RTL, with the same selection rules and sample sizes.\n- **New rows:** the reset synchronizer of the copies on the bus clock is a block of its own. Two of the three request synchronizers use it, so it is no longer check logic only.\n- **More exact rows:** the second safe control has its own measured coverage. In version 0.4 the permanent faults of the whole second path used the coverage of the pad mux.",
   "assumptions": "AOU-12 to AOU-15 were added in version 0.3. They follow from the built hardware and from the measurements, and were approved for this analysis on 2026-12-29, together with the limit of 12 h in AOU-06. The status \"open\" means that the integrator still has to confirm the assumption for the item.",
-  "mechanisms": "All mechanisms of the IP are built. SM-14 to SM-16 belong to the SoC.\n\n- **SM-02 to SM-04 give no measured credit.** Their 60 % is a judgement; in each row the better mechanism counts, so they do not change the result.\n- **SM-05** is a reaction, not a detector. **SM-14 and SM-15** act on the common causes DFI-01 and DFI-02 and cover no row.\n- **SM-01** is the only check of the bus response at this level, together with the lockstep. Its measured value counts the parity check at the bus host (AOU-12).\n- **SM-07:** the watchdog of the comparator has no error injection (DEC-043 of the specification).\n- **Lockstep:** each copy holds logic of one clock only. All synchronizers stay outside.",
+  "mechanisms": "All mechanisms of the IP are built. SM-14 to SM-16 belong to the SoC.\n\n- **SM-02 to SM-04 give no measured credit.** Their 60 % is a judgement; in each row the better mechanism counts, so they do not change the result.\n- **SM-05** is a reaction, not a detector. **SM-14 and SM-15** act on the common causes DFI-01 and DFI-02 and cover no row.\n- **SM-01** is the only check of the bus response at this level, together with the lockstep. Its measured value counts the parity check at the bus host (AOU-12).\n- **SM-07:** the watchdog of the comparator has no error injection (DEC-043 of the specification).\n- **SM-13** is built at both levels since DEC-048. The second override on the pads exists at level 2 only.\n- **Lockstep:** each copy holds logic of one clock only. All synchronizers stay outside.",
   "dfa": "The two copies share the clock, the supply and the layout. No measurement of this analysis covers these causes; they rest on the SoC monitors and on the physical separation (AOU-04, AOU-05, AOU-07, AOU-13).",
-  "fmeda": "### Result with other ways of counting\n\nThe method counts the hardware of the mechanisms in the total failure rate. This raises the percentage, because a fault in a copy cannot violate a goal alone. The second row counts only the hardware of the GPIO itself. The gates use the first row. Bold values miss the limit of ASIL B (90 %, 90 %, 60 %). Each value is that of the weakest goal, cut and not rounded.\n\n| Case | SPFM permanent | SPFM transient | LFM |\n|---|---|---|---|\n| As counted by the method | 99.33 % | 99.22 % | 93.38 % |\n| GPIO hardware only | 98.67 % | 98.30 % | 98.44 % |\n| Bus host does not check the response parity (AOU-12 not met) | 99.26 % | 99.22 % | 93.40 % |\n| Direct readback flops not used by any safety pin (AOU-09), counted as safe | 99.43 % | 99.35 % | 93.38 % |\n| SM-16 finds 80 % instead of 90 % | 99.33 % | 99.22 % | 86.94 % |\n| SM-16 finds 60 % | 99.33 % | 99.22 % | 75.57 % |\n| No SM-14 to SM-16 in the SoC | 99.33 % | 99.22 % | 70.29 % |\n\nAll four goals together in one sum, which the gates do not use: 99.22 % permanent and 98.86 % transient.\n\n### Measured faults\n\nFaults with a wrong output, given as: alarm / only the response parity at the host / not detected. The reaction from the alarm to the pads was cut, so a wrong pad is a real failure and not the safe level.\n\n| Part | Permanent | Transient |\n|---|---|---|\n| Registers u_csr | 1139 / 0 / 0 | 504 / 0 / 0 |\n| Pin control u_ctrl | 2771 / 0 / 0 | 104 / 0 / 0 |\n| Capture u_cap | 370 / 0 / 0 | 23 / 0 / 0 |\n| Always-on logic u_aon | 1277 / 0 / 0 | 63 / 0 / 0 |\n| Bus reset synchronizer | 3 / 0 / 0 | 4 / 0 / 0 |\n| AON reset synchronizers | 9 / 0 / 0 | 10 / 0 / 0 |\n| Synchronizers to the bus clock, first channel | 47 / 0 / 0 | 0 / 0 / 0 |\n| Synchronizers to the bus clock, second channel | 168 / 0 / 0 | 0 / 0 / 0 |\n| Synchronizers to the AON clock, first channel | 105 / 0 / 0 | 0 / 0 / 0 |\n| Synchronizers to the AON clock, second channel | 136 / 0 / 0 | 0 / 0 / 5 |\n| Pad mux | 324 / 0 / 0 | - |\n| Pad function selection | 63 / 0 / 0 | 27 / 0 / 0 |\n| Safe control | 0 / 0 / 18 | 0 / 0 / 6 |\n| Alternate input gates | 0 / 0 / 32 | - |\n| Direct readback flops | 0 / 0 / 16 | 0 / 0 / 0 |\n| Bus response and access gate | 116 / 96 / 13 | 4 / 0 / 2 |\n\n- **Direct readback flops** have no check. They matter only for pins with `gpio_sync_en` = 0, which AOU-09 excludes for safety inputs. The model still counts them as undetected.\n- **Alternate input gates** have no check at ASIL B; SM-17 exists at level 2 only.\n- **Safe control:** no check at this level; the pad monitor uses the same hold flag (OI-12).\n- **Few faults, low bound:** a part with four detected faults and none missed gets only 51 %. The low values of the reset rows come mainly from this, not from missed faults.\n\n### Self-test\n\nStuck-at faults that the software self-test finds in the check logic:\n\n| Part | Found |\n|---|---|\n| Alarm block | 462 of 568 |\n| Comparator of the bus clock | 2195 of 3902 |\n| Comparator of the AON clock | 250 of 890 |\n| Pad monitor | 329 of 656 |\n| AON copy | 402 of 2310 |\n\nThe self-test finds 81 % of the faults in the alarm block. It reaches only part of the comparators, because it cannot make each compared bit differ. SM-16 has to find the rest.\n\n### Inputs\n\n- **Shares:** pad and bus logic from the netlist, by the outputs that each cell can reach. Shares inside the other blocks are estimates; one coverage applies to all modes of such a block, so they hardly matter.\n- **Safe faults:** none are claimed. Many injected faults had no effect in the test, but another test could show an effect.\n- **Synchronizer upsets:** nearly all have no effect, because the logic waits for both channels. Their coverage is the share of all upsets that caused no undetected wrong output.",
+  "fmeda": "### Result with other ways of counting\n\nThe method counts the hardware of the mechanisms in the total failure rate. This raises the percentage, because a fault in a copy cannot violate a goal alone. The second row counts only the hardware of the GPIO itself. The gates use the first row. Bold values miss the limit of ASIL B (90 %, 90 %, 60 %). Each value is that of the weakest goal, cut and not rounded.\n\n| Case | SPFM permanent | SPFM transient | LFM |\n|---|---|---|---|\n| As counted by the method | 99.36 % | 99.24 % | 93.39 % |\n| GPIO hardware only | 98.74 % | 98.30 % | 98.48 % |\n| Bus host does not check the response parity (AOU-12 not met) | 99.29 % | 99.24 % | 93.42 % |\n| Direct readback flops not used by any safety pin (AOU-09), counted as safe | 99.45 % | 99.36 % | 93.39 % |\n| SM-16 finds 80 % instead of 90 % | 99.36 % | 99.24 % | 86.97 % |\n| SM-16 finds 60 % | 99.36 % | 99.24 % | 75.57 % |\n| No SM-14 to SM-16 in the SoC | 99.36 % | 99.24 % | 70.83 % |\n\nAll four goals together in one sum, which the gates do not use: 99.26 % permanent and 98.66 % transient.\n\n### Measured faults\n\nFaults with a wrong output, given as: alarm / only the response parity at the host / not detected. The reaction from the alarm to the pads was cut, so a wrong pad is a real failure and not the safe level.\n\n| Part | Permanent | Transient |\n|---|---|---|\n| Registers u_csr | 1113 / 0 / 0 | 518 / 0 / 0 |\n| Pin control u_ctrl | 2765 / 0 / 0 | 97 / 0 / 0 |\n| Capture u_cap | 368 / 0 / 0 | 23 / 0 / 0 |\n| Always-on logic u_aon | 1297 / 0 / 0 | 65 / 0 / 0 |\n| Bus reset synchronizer | 3 / 0 / 0 | 4 / 0 / 0 |\n| AON reset synchronizers | 10 / 0 / 0 | 10 / 0 / 0 |\n| Synchronizers to the bus clock, first channel | 51 / 0 / 0 | 0 / 0 / 0 |\n| Synchronizers to the bus clock, second channel | 149 / 0 / 0 | 0 / 0 / 0 |\n| Synchronizers to the AON clock, first channel | 110 / 0 / 0 | 0 / 0 / 1 |\n| Synchronizers to the AON clock, second channel | 137 / 0 / 0 | 0 / 0 / 3 |\n| Pad mux | 323 / 0 / 0 | - |\n| Pad function selection | 63 / 0 / 0 | 30 / 0 / 0 |\n| Safe control | 18 / 0 / 0 | 2 / 0 / 0 |\n| Second safe control | 6 / 0 / 0 | 1 / 0 / 0 |\n| Reset synchronizers of the copies | 46 / 0 / 0 | 1 / 0 / 0 |\n| Alternate input gates | 0 / 0 / 32 | - |\n| Direct readback flops | 0 / 0 / 16 | 0 / 0 / 0 |\n| Bus response and access gate | 113 / 96 / 13 | 4 / 0 / 2 |\n\n- **Direct readback flops** have no check. They matter only for pins with `gpio_sync_en` = 0, which AOU-09 excludes for safety inputs. The model still counts them as undetected.\n- **Alternate input gates** have no check at ASIL B; SM-17 exists at level 2 only.\n- **Safe control:** every fault with a wrong output raised an alarm. The low bounds of these rows come from the small number of such faults.\n- **Few faults, low bound:** a part with four detected faults and none missed gets only 51 %. The low values of the reset rows come mainly from this, not from missed faults.\n\n### Self-test\n\nStuck-at faults that the software self-test finds in the check logic:\n\n| Part | Found |\n|---|---|\n| Alarm block | 473 of 568 |\n| Comparator of the bus clock | 2197 of 3902 |\n| Comparator of the AON clock | 277 of 936 |\n| Pad monitor | 329 of 656 |\n| AON copy | 412 of 2332 |\n| Reset synchronizers of the copies | 20 of 28 |\n\nThe self-test finds 83 % of the faults in the alarm block. It reaches only part of the comparators, because it cannot make each compared bit differ. SM-16 has to find the rest.\n\n### Inputs\n\n- **Shares:** pad and bus logic from the netlist, by the outputs that each cell can reach. Shares inside the other blocks are estimates; one coverage applies to all modes of such a block, so they hardly matter.\n- **Safe faults:** none are claimed. Many injected faults had no effect in the test, but another test could show an effect.\n- **Synchronizer upsets:** nearly all have no effect, because the logic waits for both channels. Their coverage is the share of all upsets that caused no undetected wrong output.",
   "configs": "CFG-B is the design as built and the approved set. CFG-1 is the same RTL with `PARA_ASIL_TARGET` = 0. CFG-BN shows the result when the SoC part is missing.\n\nThe added area is 117 % of the functional logic of the same build. That logic already contains the difference filters of the synchronizers; compared with the build of level 0 the total grows by about 161 %.",
   "recommendations": "Status `done` means that the change is in the RTL and passed the regression.",
   "verification": "The campaigns ran on 2026-12-30 on a generic gate netlist of the 8-pin build (CFG-ASILB). Every gate and flop of the functional blocks was tested with both stuck-at faults; u_csr and the copies by random samples. The sample sizes were fixed before the run. The script is `verification_v2/scripts/run_fi.py`, the results are in `verification_v2/logs/fault_injection_summary.csv`.\n\nAn earlier campaign, which `verification_v2/dv_spec.md` reported until 2026-12-29, counted pins that the alarm itself had put into the safe state as wrong outputs. It showed too many detected faults. None of its values is used here.\n\nThe coverage values do not contain faults in the clock tree, in the reset source, in the supply, or between wires.",

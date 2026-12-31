@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | Date | 2026-12-29 |
-| Design | `m_gpio_top`, `rtl_v2`, commit `672d1ad`, `PARA_ASIL_TARGET` = 1 (ASIL B) and 2 (ASIL D) |
+| Design | `m_gpio_top`, `rtl_v2`, commit `b694e8b`, `PARA_ASIL_TARGET` = 1 (ASIL B) and 2 (ASIL D) |
 | Method | flattened Yosys netlist (synthesis branch), every data and enable pin of every flop traced back to flops and input ports in CFG-ASILB, CFG-ASILB1, CFG-ASILD and CFG-ASILD32, with CFG-FULL (level 0) as reference; reading of the RTL; simulation of the whole IP for the doubtful cases |
 | Status | **Not a sign-off.** No CDC or RDC tool was run, and no constraint file (SDC) exists in the repository |
 | Earlier review | `GPIO_v2_cdc_rdc_review_2026-12-26.md` (level 0). X-04 and X-05 of that review are still open and apply here too |

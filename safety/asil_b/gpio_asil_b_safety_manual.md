@@ -4,12 +4,12 @@ For the integrator of this element. The analysis behind it is in the safety spec
 
 | Item | Value |
 |---|---|
-| Version / date | 0.4 / 2026-12-30 |
+| Version / date | 0.5 / 2026-12-31 |
 | Capability | ASIL B |
 | Development | SEooC |
 | Configuration | CFG-B As built, level 1 |
 | Result | PASS (estimate, not for sign-off) |
-| PMHF of the weakest goal | 0.0570 FIT |
+| PMHF of the weakest goal | 0.0550 FIT |
 | Share of the item target used as budget | 10.00 % |
 | Operating hours | 10000 |
 | Multiple-point fault detection interval | 12 h |
@@ -69,6 +69,7 @@ Collector: ALM (u_alarm). Output: o_safety_alarm_p/n. Reaction: Each detector se
 | SM-09 | Pad output monitor | alarm block, safe level on the safety pins | 0.001 | 0.01 | - |
 | SM-10 | Alarm block and error injection | o_safety_alarm_p/n | 0.001 | 0.01 | - |
 | SM-11 | Duplicate synchronizers | alarm block | 0.01 | 0.01 | a lasting difference sets gpio_sfty_sts bit 4 or 5; one short upset leaves no wrong level and is not counted |
+| SM-13 | Duplicate safe-state path | alarm block, safe level on the safety pins | 0.001 | 0.01 | - |
 | SM-14 | External clock monitors | SoC alarm, not through the IP | 1 | 1 | - |
 | SM-15 | External reset monitor | SoC alarm, not through the IP | 1 | 1 | - |
 | SM-16 | External start-up LBIST | SoC alarm, not through the IP | 100 | 1 | - |
@@ -87,6 +88,7 @@ Collector: ALM (u_alarm). Output: o_safety_alarm_p/n. Reaction: Each detector se
 | SM-09 | Pad output monitor | continuous | - | gpio_sfty_inj.det = 6 | gpio_sfty_sts bit 6, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key |
 | SM-10 | Alarm block and error injection | continuous | - | gpio_sfty_inj.det = 0 to 11 | the bit of each detector, both alarm wires, then no alarm after the clear | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key |
 | SM-11 | Duplicate synchronizers | continuous | - | gpio_sfty_inj.det = 4 or 5 | gpio_sfty_sts bit 4 or 5, both alarm wires, safe level | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key |
+| SM-13 | Duplicate safe-state path | continuous | - | gpio_sfty_inj.det = 8 | gpio_sfty_sts bit 8, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key |
 
 For each row with an error injection: bring the element into the state that the guard requires, clear the status, activate the control, wait for the expected reaction, return to normal and check that no alarm is left. Treat a missing reaction as a failure of the mechanism.
 
@@ -94,10 +96,10 @@ For each row with an error injection: bring the element into the state that the 
 
 | Config | Mechanisms | Result | Area | PMHF (FIT) | Note |
 |---|---|---|---|---|---|
-| CFG-0 | none | FAIL | 0.00 % | 2.1355 | reference point |
-| CFG-1 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-14, SM-15, SM-16 | FAIL | 0.00 % | 2.1345 | safety level off: only the checks that existed before |
-| CFG-B (this manual) | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-14, SM-15, SM-16 | PASS | 116.98 % | 0.0570 | PARA_ASIL_TARGET = 1, with the SoC part |
-| CFG-BN | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11 | PASS | 116.98 % | 0.0570 | when the integrator leaves out SM-14 to SM-16 |
+| CFG-0 | none | FAIL | 0.00 % | 2.1345 | reference point |
+| CFG-1 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-14, SM-15, SM-16 | FAIL | 0.00 % | 2.1336 | safety level off: only the checks that existed before |
+| CFG-B (this manual) | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-13, SM-14, SM-15, SM-16 | PASS | 117.20 % | 0.0550 | PARA_ASIL_TARGET = 1, with the SoC part |
+| CFG-BN | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-13 | PASS | 117.20 % | 0.0550 | when the integrator leaves out SM-14 to SM-16 |
 
 ## 6. Failure modes at the boundary
 
@@ -105,12 +107,12 @@ The rate is the total of the goals that the failure can violate. It must not be 
 
 | Port | Failure mode | Goals | Residual rate of these goals (FIT, upper bound) | How the integrator sees it |
 |---|---|---|---|---|
-| o_pad_out, o_pad_oe | wrong level or direction | SG-01, SG-02 | 0.0177 | o_safety_alarm_p/n and the safe level |
-| APB response | wrong data or no answer | SG-01, SG-02, SG-03, SG-04 | 0.0570 | response parity at the host, or alarm |
-| o_int_*, o_evt_pin, DMA requests | lost, late or false | SG-04 | 0.0458 | o_safety_alarm_p/n |
-| o_int_wake | lost or false | SG-04 | 0.0458 | o_safety_alarm_p/n, also in sleep |
-| o_alt0_in, o_alt1_in | wrong level | SG-03 | 0.0570 | none at ASIL B |
-| o_safety_alarm_p/n | one wire stuck | SG-01, SG-02, SG-03, SG-04 | 0.0570 | wires not opposite, or the self-test |
+| o_pad_out, o_pad_oe | wrong level or direction | SG-01, SG-02 | 0.0339 | o_safety_alarm_p/n and the safe level |
+| APB response | wrong data or no answer | SG-01, SG-02, SG-03, SG-04 | 0.0550 | response parity at the host, or alarm |
+| o_int_*, o_evt_pin, DMA requests | lost, late or false | SG-04 | 0.0453 | o_safety_alarm_p/n |
+| o_int_wake | lost or false | SG-04 | 0.0453 | o_safety_alarm_p/n, also in sleep |
+| o_alt0_in, o_alt1_in | wrong level | SG-03 | 0.0550 | none at ASIL B |
+| o_safety_alarm_p/n | one wire stuck | SG-01, SG-02, SG-03, SG-04 | 0.0550 | wires not opposite, or the self-test |
 
 ## 7. Failure rate assumptions
 

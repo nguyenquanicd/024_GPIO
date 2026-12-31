@@ -4,12 +4,12 @@ For the integrator of this element. The analysis behind it is in the safety spec
 
 | Item | Value |
 |---|---|
-| Version / date | 0.4 / 2026-12-30 |
+| Version / date | 0.5 / 2026-12-31 |
 | Capability | ASIL D |
 | Development | SEooC |
 | Configuration | CFG-D As built, level 2 |
 | Result | PASS (estimate, not for sign-off) |
-| PMHF of the weakest goal | 0.0590 FIT |
+| PMHF of the weakest goal | 0.0539 FIT |
 | Share of the item target used as budget | 10.00 % |
 | Operating hours | 10000 |
 | Multiple-point fault detection interval | 12 h |
@@ -100,10 +100,10 @@ For each row with an error injection: bring the element into the state that the 
 
 | Config | Mechanisms | Result | Area | PMHF (FIT) | Note |
 |---|---|---|---|---|---|
-| CFG-0 | none | FAIL | 0.00 % | 2.1343 | reference point |
-| CFG-1 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-14, SM-15, SM-16 | FAIL | 0.00 % | 2.1343 | safety level off: only the checks that existed before |
-| CFG-D (this manual) | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-12, SM-13, SM-17, SM-14, SM-15, SM-16 | PASS | 122.04 % | 0.0590 | PARA_ASIL_TARGET = 2, with the SoC part |
-| CFG-DN | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-12, SM-13, SM-17 | FAIL | 122.04 % | 0.0591 | when the integrator leaves out SM-14 to SM-16 |
+| CFG-0 | none | FAIL | 0.00 % | 2.1344 | reference point |
+| CFG-1 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-14, SM-15, SM-16 | FAIL | 0.00 % | 2.1344 | safety level off: only the checks that existed before |
+| CFG-D (this manual) | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-12, SM-13, SM-17, SM-14, SM-15, SM-16 | PASS | 121.98 % | 0.0539 | PARA_ASIL_TARGET = 2, with the SoC part |
+| CFG-DN | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-12, SM-13, SM-17 | FAIL | 121.98 % | 0.0539 | when the integrator leaves out SM-14 to SM-16 |
 
 ## 6. Failure modes at the boundary
 
@@ -111,12 +111,12 @@ The rate is the total of the goals that the failure can violate. It must not be 
 
 | Port | Failure mode | Goals | Residual rate of these goals (FIT, upper bound) | How the integrator sees it |
 |---|---|---|---|---|
-| o_pad_out, o_pad_oe | wrong level or direction | SG-01, SG-02 | 0.0371 | o_safety_alarm_p/n and the safe level |
-| APB response | wrong data or no answer | SG-01, SG-02, SG-03, SG-04 | 0.0590 | alarm |
-| o_int_*, o_evt_pin, DMA requests | lost, late or false | SG-04 | 0.0509 | o_safety_alarm_p/n |
-| o_int_wake | lost or false | SG-04 | 0.0509 | o_safety_alarm_p/n, also in sleep |
-| o_alt0_in, o_alt1_in | wrong level | SG-03 | 0.0590 | o_safety_alarm_p/n |
-| o_safety_alarm_p/n | one wire stuck | SG-01, SG-02, SG-03, SG-04 | 0.0590 | wires not opposite, or the self-test |
+| o_pad_out, o_pad_oe | wrong level or direction | SG-01, SG-02 | 0.0358 | o_safety_alarm_p/n and the safe level |
+| APB response | wrong data or no answer | SG-01, SG-02, SG-03, SG-04 | 0.0539 | alarm |
+| o_int_*, o_evt_pin, DMA requests | lost, late or false | SG-04 | 0.0445 | o_safety_alarm_p/n |
+| o_int_wake | lost or false | SG-04 | 0.0445 | o_safety_alarm_p/n, also in sleep |
+| o_alt0_in, o_alt1_in | wrong level | SG-03 | 0.0539 | o_safety_alarm_p/n |
+| o_safety_alarm_p/n | one wire stuck | SG-01, SG-02, SG-03, SG-04 | 0.0539 | wires not opposite, or the self-test |
 
 ## 7. Failure rate assumptions
 

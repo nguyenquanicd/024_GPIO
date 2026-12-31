@@ -2,7 +2,7 @@
 
 Reference U1 is a licensed, user-supplied databook of a commercial APB GPIO IP. At the user's request, this extract records only the notable, useful and distinctive features and functions. It leaves out the document's origin, vendor, product name, revision, links, people and any personal information, and it reproduces no text, tables or figures. U1 is context evidence only: it is not counted in the corpus occurrence rates of the research report, and the file itself is not stored in this repository.
 
-Extract date: 2026-12-22. Every row is a paraphrase. "Use for 024_GPIO" compares against spec v2.7 and RTL d0f5880 of 024_GPIO.
+Extract date: 2026-12-22. Every row is a paraphrase. "Use for 024_GPIO" compares against spec v2.7 and RTL d7c46e0 of 024_GPIO.
 
 ## 1. Port and data path
 
