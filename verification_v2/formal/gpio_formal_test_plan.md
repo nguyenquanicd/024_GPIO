@@ -179,6 +179,7 @@ Every assertion PROVEN and every cover COVERED in every run of its configuration
 | Q-004 | Apply the RTL fixes of BUG-010 to BUG-012, the two longer bounds and the property changes of revision 4 (section 12) | approve, do not approve | "yes" (user, 2026-12-26) | approved without changes |
 | Q-005 | Apply the RTL fixes of BUG-013 and BUG-014 with their tests and proofs (revision 5, section 12) | approve, do not approve | "Apply the fixes" (user, 2026-12-27) | approved without changes |
 | Q-006 | Review the property code of revision 6 (safety level: SFS, SFD with SFD-004, SFP, WAKE_S2D, VLD_S2D) | approve, approve with changes | "Approve and add them" (user, 2026-12-29) | approved without changes; SFS-003, SFP-004 and SFP-005 to be added |
+| Q-007 | Review the connection of `i_d_r` in the wrappers of SFS and SFE (revision 8) | approve, do not approve | "Approve the connection" (user, 2026-12-31) | approved without changes |
 
 ## 12. Approval record
 
@@ -258,4 +259,4 @@ Revision 8 (2026-12-31): approved by the user (engineer of this repository) on 2
 | Runs SFH_L1 and SFR_L1 added | the doubled safe control exists at level 1 too since DEC-048 |
 | WAKE wrapper and `fv_sides.sv`: clear ready flag with two bits, `i_d_r` connected | DEC-049; no WAKE property changed |
 
-**Changed after this approval, not yet reviewed by the user:** the wrappers of SFS and SFE now connect the new input `i_d_r` of `m_gpio_sync` to the same signal as `i_d`. Without it the tool takes any value for the second synchronizer, which is not the design. No property and no assumption changed. SHA-256 (LF line ends): `gpio_sfty_sync_formal.sv` 45b2c4db49833f93a5d6cf02b6f5e2bbd988546dd14e6cff3cda6c6b03066cb0, `gpio_sfty_find_formal.sv` dee078476a901fbc77bfdae6ac9cca755fa3eafc7b701bf61eb2de228077a5ba.
+Added after this approval (2026-12-31): approved by the user (engineer of this repository) on 2026-12-31 with "Approve the connection" (Q-007), after the runs. The wrappers of SFS and SFE now connect the new input `i_d_r` of `m_gpio_sync` to the same signal as `i_d`. Without it the tool takes any value for the second synchronizer, which is not the design. No property and no assumption changed. SHA-256 (LF line ends): `gpio_sfty_sync_formal.sv` 45b2c4db49833f93a5d6cf02b6f5e2bbd988546dd14e6cff3cda6c6b03066cb0, `gpio_sfty_find_formal.sv` dee078476a901fbc77bfdae6ac9cca755fa3eafc7b701bf61eb2de228077a5ba.

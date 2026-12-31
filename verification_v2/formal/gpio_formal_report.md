@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-31 |
 | Design | `rtl_v2` at commit `1787d7f` (GPIO 2.1 with `PARA_ASIL_TARGET`, fixes up to BUG-024). All 22 runs were done on this RTL |
-| Plan | `gpio_formal_test_plan.md`, revision 8 (SFP-004 and SFP-005 follow DEC-048, SFP-007 and SFP-008 added; approved by the user on 2026-12-31). The connection of `i_d_r` in the wrappers of SFS and SFE came after this approval and is not yet reviewed (end of section 12 of the plan) |
+| Plan | `gpio_formal_test_plan.md`, revision 8 (SFP-004 and SFP-005 follow DEC-048, SFP-007 and SFP-008 added; approved by the user on 2026-12-31). The connection of `i_d_r` in the wrappers of SFS and SFE came after this approval and was approved by the user on the same day, after the runs (Q-007) |
 | Tool | Yosys 0.72+51 with the slang plugin, engine ABC `pdr` (unbounded proof); one cover found with ABC `bmc3` |
 | Overall result | **Not complete: 158 of 160 as expected, 0 failed, 2 undecided** |
 
