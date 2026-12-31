@@ -45,6 +45,8 @@ initial begin
       "F26_real_fault_lost":  ;                                                // read by t_sfty_fault (first fault not applied)
       "F27_false_alarm":      ;                                                // applied by t_sfty_quiet (compare of the core copy)
       "F28_load_false_alarm": ;                                                // applied by t_sfty_load (compare of the core copy)
+      "F31_double_flip":      ;                                                // applied by t_sfty_safe_ctl (two synchronizers at once)
+      "F32_clear_dropped":    ;                                                // read by t_sfty_safe_ctl (one wake clear not written)
       "F14_int_gpio_glitch": ;                                                  // applied by t_reset_events after release
       default: $display("FAULT INJECTION: unknown fault id %0s (no fault applied)", fault_id);
     endcase

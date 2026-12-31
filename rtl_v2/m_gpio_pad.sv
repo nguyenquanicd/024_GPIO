@@ -3,15 +3,16 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-30
  * Description  : GPIO 2.0 pad-side logic (spec M05): alternate-function pad mux and input gate,
  *                safe-state override with hold and release, output loopback check and the
  *                configuration parity check. The safe override path from i_safe_req to the pads
  *                is combinational on purpose (clockless safe state, REQ-FUNC-023); its status
  *                path uses the library synchronizer u_sync_safe (CDC-008).
  *                Decisions: DEC-012 (update window), DEC-016 (one error pulse per mismatch:
- *                the stored parity reloads after a reported error), DEC-045 (both safe paths decide
- *                in the same cycle).
+ *                the stored parity reloads after a reported error), DEC-045 (both safe controls
+ *                decide in the same cycle), DEC-048 (vote of three request synchronizers and a
+ *                compared second hold flag at both safety levels).
  */
 `timescale 1ns/1ps
 
@@ -44,7 +45,8 @@ module m_gpio_pad #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_CFG_CHK_EN = 1,
-  // Parameter Description: safety level: no added mechanism, ASIL B or ASIL D (second safe path).
+  // Parameter Description: safety level: no added mechanism, ASIL B (checked safe control) or
+  // ASIL D (also a second override on the pads).
   // Parameter values: 0, 1 (ASIL B) or 2 (ASIL D); default is 0.
   // Parameter unit: none
   parameter logic [31:0] PARA_ASIL_TARGET = 0,
@@ -148,9 +150,8 @@ module m_gpio_pad #(
   logic                    w_safe_act_s;
   logic [PARA_PIN_NUM-1:0] w_safe_pin_s;
   logic [PARA_PIN_NUM-1:0] w_safe_pin_s2;
-  logic                    w_req2_s;
-  logic                    w_rise1;
-  logic                    w_rise2;
+  logic                    w_req1_s;
+  logic                    w_req_v;
   logic                    w_latch1;
   logic                    w_rel_we1;
   logic [PARA_PIN_NUM-1:0] w_st1_oe;
@@ -178,19 +179,19 @@ module m_gpio_pad #(
   assign w_chk_ok     = w_drv_oe & (~w_src_alt | w_safe_pin_s | w_safe_pin_s2);
 
   // Safe control: synchronized request with edge detect, hold flag set on a latched rising
-  // edge and cleared by a release write while the synchronized request is 0 (set wins). With a
-  // second path a rising edge of either request sets both hold flags (DEC-045).
+  // edge and cleared by a release write while the synchronized request is 0 (set wins). At a
+  // safety level the synchronized request is the vote of three synchronizers (DEC-048).
   if (PARA_SAFE_EN == 32'd1) begin : gen_safe
-    logic w_safe_req_s;
+    logic w_rise1;
     logic reg_safe_req_d;
     logic reg_safe_hold;
 
     // Rising edge of the synchronized request and the clockless active term: the request, the hold
     // flag or an alarm.
-    assign w_rise1      = w_safe_req_s & ~reg_safe_req_d;
+    assign w_rise1      = w_req_v & ~reg_safe_req_d;
     assign w_safe_act   = i_safe_req | reg_safe_hold | i_force_p;
-    assign w_safe_act_s = w_safe_req_s | reg_safe_hold | i_force_s;
-    assign o_safe_req_s = w_safe_req_s;
+    assign w_safe_act_s = w_req_v | reg_safe_hold | i_force_s;
+    assign o_safe_req_s = w_req_v;
     assign o_safe_hold  = reg_safe_hold;
 
     // Request delay flop.
@@ -198,7 +199,7 @@ module m_gpio_pad #(
       if (!i_rst_n_apb)
         reg_safe_req_d <= 1'b0;
       else
-        reg_safe_req_d <= w_safe_req_s;
+        reg_safe_req_d <= w_req_v;
     end
 
     // Hold flag: set on a latched rising edge, cleared by a release write while the
@@ -206,9 +207,9 @@ module m_gpio_pad #(
     always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_safe_hold
       if (!i_rst_n_apb)
         reg_safe_hold <= 1'b0;
-      else if ((w_rise1 || w_rise2) && w_latch1)
+      else if (w_rise1 && w_latch1)
         reg_safe_hold <= 1'b1;
-      else if (w_rel_we1 && !w_safe_req_s && !w_req2_s)
+      else if (w_rel_we1 && !w_req_v)
         reg_safe_hold <= 1'b0;
       else
         reg_safe_hold <= reg_safe_hold;
@@ -222,35 +223,36 @@ module m_gpio_pad #(
       .i_clk_dst   (i_clk_apb),
       .i_rst_n_dst (i_rst_n_apb),
       .i_d         (i_safe_req),
-      .o_q         (w_safe_req_s)
+      .o_q         (w_req1_s)
     );
   end
   else begin : gen_no_safe
     // Safe state removed: no override and status outputs tied to 0.
-    assign w_rise1      = 1'b0;
+    assign w_req1_s     = 1'b0;
     assign w_safe_act   = 1'b0;
     assign w_safe_act_s = 1'b0;
     assign o_safe_req_s = 1'b0;
     assign o_safe_hold  = 1'b0;
   end
 
-  // Second safe path (SM-13), after the first one: its own request synchronizer, hold flag and
-  // override with the settings of the lockstep copy. Either path alone sets the safe level
-  // without a clock; a release needs both synchronized requests at 0.
-  if (PARA_ASIL_TARGET >= 32'd2) begin : gen_safe2
-    logic                    reg_req2_d;
-    logic                    reg_hold2;
-    logic [PARA_PIN_NUM-1:0] w_safe_pin2;
-    logic                    w_dup_diff;
-    logic                    w_dup_hit;
-    logic [1:0]              reg_dup_cnt;
-    logic                    reg_dup_err;
-    logic                    reg_dup_inj;
-    logic [1:0]              reg_latch_d;
-    logic [1:0]              reg_rel_we_d;
+  // Second control of the safe state (SM-13): a second and a third request synchronizer, a
+  // majority vote for both controls, and a second hold flag with the settings of the lockstep
+  // copy. One wrong synchronizer changes nothing, and it is reported when it stays wrong (DEC-048).
+  if (PARA_ASIL_TARGET != 32'd0) begin : gen_safe2
+    logic       w_req2_s;
+    logic       w_req3_s;
+    logic       reg_req2_d;
+    logic       reg_hold2;
+    logic       w_dup_diff;
+    logic       w_dup_hit;
+    logic [1:0] reg_dup_cnt;
+    logic       reg_dup_err;
+    logic       reg_dup_inj;
+    logic [1:0] reg_latch_d;
+    logic [1:0] reg_rel_we_d;
 
-    // Settings of the first path, two cycles late like those of the lockstep copy, so both paths
-    // decide in the same cycle about a request that changes next to a write (DEC-045).
+    // Settings of the first control, two cycles late like those of the lockstep copy, so both
+    // controls decide in the same cycle about a request that changes next to a write (DEC-045).
     assign w_latch1  = reg_latch_d[1];
     assign w_rel_we1 = reg_rel_we_d[1];
     // Delay of the latch setting and of the release write.
@@ -276,8 +278,20 @@ module m_gpio_pad #(
       .o_q         (w_req2_s)
     );
 
-    // Rising edge of the second request.
-    assign w_rise2 = w_req2_s & ~reg_req2_d;
+    // Third request synchronizer, for the vote only.
+    m_vlsit_afifo_cell_sync #(
+      .PARA_AFIFO_CELL_RST_VAL (32'd0),
+      .PARA_AFIFO_CELL_TYPE    (LPARA_SYNC_TYPE)
+    ) u_dont_touch_sync_safe_v (
+      .i_clk_dst   (i_clk_apb),
+      .i_rst_n_dst (i_rst_n_r),
+      .i_d         (i_safe_req),
+      .o_q         (w_req3_s)
+    );
+
+    // Majority of the three results.
+    assign w_req_v = (w_req1_s & w_req2_s) | (w_req1_s & w_req3_s) | (w_req2_s & w_req3_s);
+
     // Second hold flag, with the same rules as the first one.
     always_ff @(posedge i_clk_apb, negedge i_rst_n_r) begin : p_ff_hold2
       if (!i_rst_n_r) begin
@@ -285,29 +299,23 @@ module m_gpio_pad #(
         reg_hold2  <= 1'b0;
       end
       else begin
-        reg_req2_d <= w_req2_s;
-        reg_hold2  <= ((w_rise1 | w_rise2) & i_safe_latch_r)
-                    | (reg_hold2 & ~(i_safe_rel_we_r & ~o_safe_req_s & ~w_req2_s));
+        reg_req2_d <= w_req_v;
+        reg_hold2  <= (w_req_v & ~reg_req2_d & i_safe_latch_r)
+                    | (reg_hold2 & ~(i_safe_rel_we_r & ~w_req_v));
       end
     end
-
-    // Second override on the pads and in the driven value of the loopback check.
-    assign w_safe_pin2   = {PARA_PIN_NUM{i_safe_req | reg_hold2 | ~i_force_n}} & i_safe_en_r;
-    assign w_safe_pin_s2 = {PARA_PIN_NUM{w_req2_s | reg_hold2 | i_force_s}} & i_safe_en_r;
-    assign o_pad_oe      = (w_safe_pin2 & i_safe_oe_r) | (~w_safe_pin2 & w_st1_oe);
-    assign o_pad_out     = (w_safe_pin2 & i_safe_val_r & i_safe_oe_r) | (~w_safe_pin2 & w_st1_out);
-    assign w_drv_oe      = (w_safe_pin_s2 & i_safe_oe_r) | (~w_safe_pin_s2 & w_drv1_oe);
-    assign w_drv_out     = (w_safe_pin_s2 & i_safe_val_r & i_safe_oe_r)
-                         | (~w_safe_pin_s2 & w_drv1_out);
-    // Hold flag of the second path for u_mon and the status.
+    // Hold flag of the second control for the second override and for u_mon.
     assign o_safe_hold_r = reg_hold2;
 
-    // Compare of the two paths: 4 cycles of difference in a row. An injection inverts the compare
-    // until it is found, so it tests the filter too.
-    assign w_dup_diff = (o_safe_req_s ^ w_req2_s) | (o_safe_hold ^ reg_hold2) ^ reg_dup_inj;
+    // Compare of the voted request with each synchronizer, and of the two hold flags: 4 cycles of
+    // difference in a row. An injection inverts the compare until it is found, so it tests the
+    // filter too.
+    assign w_dup_diff = (w_req_v ^ w_req1_s) | (w_req_v ^ w_req2_s) | (w_req_v ^ w_req3_s)
+                      | (o_safe_hold ^ reg_hold2 ^ reg_dup_inj);
+    // Fourth difference in a row, and the error output.
     assign w_dup_hit  = w_dup_diff & (reg_dup_cnt == LPARA_LIMIT[1:0]);
     assign o_dup_err  = reg_dup_err;
-    // Filter counter, error and pending injection of the path compare.
+    // Filter counter, error and pending injection of the compare.
     always_ff @(posedge i_clk_apb, negedge i_rst_n_r) begin : p_ff_dup
       if (!i_rst_n_r) begin
         reg_dup_cnt <= '0;
@@ -326,18 +334,35 @@ module m_gpio_pad #(
     end
   end
   else begin : gen_no_safe2
-    // One safe path: the first override drives the pads and the loopback check.
-    assign w_req2_s      = 1'b0;
-    assign w_rise2       = 1'b0;
+    // One control: the request of the one synchronizer and the settings without a delay.
+    assign w_req_v       = w_req1_s;
     assign w_latch1      = i_safe_latch;
     assign w_rel_we1     = i_safe_rel_we;
+    assign o_safe_hold_r = o_safe_hold;
+    assign o_dup_err     = 1'b0;
+  end
+
+  // Second override on the pads (SM-13, level 2), after the first one, with the settings of the
+  // lockstep copy. Either override alone sets the safe level without a clock.
+  if (PARA_ASIL_TARGET >= 32'd2) begin : gen_ovr2
+    logic [PARA_PIN_NUM-1:0] w_safe_pin2;
+
+    // Second override on the pads and in the driven value of the loopback check.
+    assign w_safe_pin2   = {PARA_PIN_NUM{i_safe_req | o_safe_hold_r | ~i_force_n}} & i_safe_en_r;
+    assign w_safe_pin_s2 = {PARA_PIN_NUM{w_req_v | o_safe_hold_r | i_force_s}} & i_safe_en_r;
+    assign o_pad_oe      = (w_safe_pin2 & i_safe_oe_r) | (~w_safe_pin2 & w_st1_oe);
+    assign o_pad_out     = (w_safe_pin2 & i_safe_val_r & i_safe_oe_r) | (~w_safe_pin2 & w_st1_out);
+    assign w_drv_oe      = (w_safe_pin_s2 & i_safe_oe_r) | (~w_safe_pin_s2 & w_drv1_oe);
+    assign w_drv_out     = (w_safe_pin_s2 & i_safe_val_r & i_safe_oe_r)
+                         | (~w_safe_pin_s2 & w_drv1_out);
+  end
+  else begin : gen_no_ovr2
+    // One override: it drives the pads and the loopback check.
     assign w_safe_pin_s2 = '0;
     assign o_pad_oe      = w_st1_oe;
     assign o_pad_out     = w_st1_out;
     assign w_drv_oe      = w_drv1_oe;
     assign w_drv_out     = w_drv1_out;
-    assign o_safe_hold_r = o_safe_hold;
-    assign o_dup_err     = 1'b0;
   end
 
   // Direct pad level for the readback: at a safety level the sampling flop is here, outside the

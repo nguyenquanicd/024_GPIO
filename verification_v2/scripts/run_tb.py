@@ -75,7 +75,8 @@ CFG_TESTS = {
                   "t_apb_parity", "t_capture_dma", "t_dout_pin_dma", "t_reset_events", "t_pin_sweep_out",
                   "t_cnt_carry", "t_upset_recovery", "t_opt_cross", "t_set_clear_race", "t_upset_sweep"],
 }
-SFTY_TESTS = ["t_sfty_ctrl", "t_sfty_fault", "t_sfty_quiet", "t_sfty_load", "t_sfty_race"]
+SFTY_TESTS = ["t_sfty_ctrl", "t_sfty_fault", "t_sfty_quiet", "t_sfty_load", "t_sfty_race",
+              "t_sfty_safe_ctl"]
 CFG_TESTS["CFG-ASILB"] = ALL_TESTS + SFTY_TESTS
 CFG_TESTS["CFG-ASILD"] = ALL_TESTS + SFTY_TESTS
 CFG_TESTS["CFG-ASILD32"] = CFG_TESTS["CFG-ALL32"] + SFTY_TESTS

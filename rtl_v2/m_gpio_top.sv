@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-30
  * Description  : GPIO 2.0 top (spec TOP section 14.2): reset synchronizers, the synchronizer
  *                banks u_sync_apb, u_sync_lvl and u_sync_wake, the bus logic u_bus, the
  *                register-clock core u_core, the always-on input path u_aon and the pad-side
@@ -146,7 +146,8 @@ module m_gpio_top #(
   localparam logic [31:0] LPARA_COUT_W = LPARA_SYNC_W + LPARA_LVLCFG_W + LPARA_WKCFG_W + 18 * PARA_PIN_NUM + 89,
   localparam logic [31:0] LPARA_REQ_W = (PARA_ASIL_TARGET >= 32'd2) ? 32'd11 : 32'd21,
   localparam logic [31:0] LPARA_RSP_W = (PARA_ASIL_TARGET >= 32'd2) ? 32'd40 : 32'd0,
-  localparam logic [31:0] LPARA_AOUT_W = 2 * PARA_PIN_NUM + 4
+  localparam logic [31:0] LPARA_RDY_W = 2,
+  localparam logic [31:0] LPARA_AOUT_W = 2 * PARA_PIN_NUM + 3 + LPARA_RDY_W
 ) (
   // Clocks, resets and integration controls
   input  wire                     i_clk_apb,
@@ -226,6 +227,7 @@ module m_gpio_top #(
 
   // Internal signal declarations: synchronizer banks and the always-on path
   logic [LPARA_SYNC_W-1:0]           w_apb_a;
+  logic [LPARA_SYNC_W-1:0]           w_apb_a_r;
   logic [LPARA_SYNC_W-1:0]           w_apb_s;
   logic [LPARA_LVL_W-1:0]            w_lvl_a;
   logic [LPARA_LVL_W-1:0]            w_lvl_s;
@@ -234,7 +236,7 @@ module m_gpio_top #(
   logic                              w_vld_aon;
   logic [PARA_PIN_NUM-1:0]           w_wake_sts;
   logic                              w_clr_ack_tgl;
-  logic                              w_clr_rdy;
+  logic [1:0]                        w_clr_rdy;
   logic [LPARA_SYNC_W-1:0]           w_apb_r;
   logic [LPARA_SYNC_W-1:0]           w_sync_chk;
   logic [LPARA_LVL_W-1:0]            w_lvl_r;
@@ -377,8 +379,11 @@ module m_gpio_top #(
   );
 
   // Inputs of the CLK-APB bank.
-  assign w_apb_a = {i_cap_strb, w_clr_rdy, w_clr_ack_tgl, w_wake_sts, w_vld_aon, w_lvl_aon,
-                    i_pad_in};
+  assign w_apb_a   = {i_cap_strb, w_clr_rdy[0], w_clr_ack_tgl, w_wake_sts, w_vld_aon, w_lvl_aon,
+                      i_pad_in};
+  // The second synchronizers get the second flop of the clear ready flag (DEC-049).
+  assign w_apb_a_r = {i_cap_strb, w_clr_rdy[1], w_clr_ack_tgl, w_wake_sts, w_vld_aon, w_lvl_aon,
+                      i_pad_in};
 
   // Synchronizer bank u_sync_apb (CDC-001, CDC-003, CDC-006, CDC-007).
   m_gpio_sync #(
@@ -389,6 +394,7 @@ module m_gpio_top #(
     .i_clk_dst   (i_clk_apb),
     .i_rst_n_dst (w_rst_n_apb),
     .i_d         (w_apb_a),
+    .i_d_r       (w_apb_a_r),
     .o_q         (w_apb_s),
     .o_q_r       (w_apb_r),
     .i_chk       (w_sync_chk),
@@ -510,6 +516,7 @@ module m_gpio_top #(
     .i_clk_dst   (i_clk_aon),
     .i_rst_n_dst (w_rst_n_lvl),
     .i_d         (w_lvl_a),
+    .i_d_r       (w_lvl_a),
     .o_q         (w_lvl_s),
     .o_q_r       (w_lvl_r),
     .i_chk       (w_lvl_chk),
@@ -528,6 +535,7 @@ module m_gpio_top #(
       .i_clk_dst   (i_clk_aon),
       .i_rst_n_dst (w_rst_n_aon),
       .i_d         (w_wake_cfg),
+      .i_d_r       (w_wake_cfg),
       .o_q         (w_wake_s),
       .o_q_r       (w_wake_r),
       .i_chk       (w_wake_chk),
@@ -738,7 +746,7 @@ module m_gpio_top #(
     logic [PARA_PIN_NUM-1:0]           w_wake_sts_r;
     logic                              w_int_wake_r;
     logic                              w_clr_ack_tgl_r;
-    logic                              w_clr_rdy_r;
+    logic [1:0]                        w_clr_rdy_r;
 
     // Reset synchronizers of the copies.
     m_vlsit_rst_sync_scan #(
@@ -993,14 +1001,15 @@ module m_gpio_top #(
       .o_dma_pin_req      (w_dma_pin_req_r)
     );
 
-    // Lockstep in CLK-AON (SM-08): the clear ready flag can fall without a clock and is bit 0.
+    // Lockstep in CLK-AON (SM-08): the clear ready flag can fall without a clock and
+    // is in the bits 1:0.
     assign w_aout   = {w_lvl_aon, w_vld_aon, w_wake_sts, o_int_wake, w_clr_ack_tgl, w_clr_rdy};
     assign w_aout_r = {w_lvl_aon_r, w_vld_aon_r, w_wake_sts_r, w_int_wake_r, w_clr_ack_tgl_r,
                        w_clr_rdy_r};
     m_gpio_dcls #(
       .PARA_IN_W        (2 * LPARA_LVL_W + 2 * LPARA_WKCFG_W),
       .PARA_OUT_W       (LPARA_AOUT_W),
-      .PARA_FILT_W      (32'd1),
+      .PARA_FILT_W      (LPARA_RDY_W),
       .PARA_SYNC_STAGES (PARA_SYNC_STAGES)
     ) u_dcls_aon (
       .i_clk_cmp       (i_clk_aon),

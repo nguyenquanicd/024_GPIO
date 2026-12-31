@@ -10,7 +10,8 @@ module fv_aon_side #(parameter logic [31:0] PARA_PIN_NUM = 1, parameter logic [3
   input  logic [19:0]             i_dbnc_presc,
   input  logic [3:0]              i_dbnc_len,
   input  logic                    i_clr_req_tgl,
-  output logic                    o_clr_ack_tgl, o_clr_rdy, o_vld_aon, o_int_wake, o_err,
+  output logic [1:0]              o_clr_rdy,
+  output logic                    o_clr_ack_tgl, o_vld_aon, o_int_wake, o_err,
   output logic [PARA_PIN_NUM-1:0] o_lvl_aon, o_wake_sts
 );
   localparam logic [31:0] LPARA_L = 2 * PARA_PIN_NUM + 24;
@@ -21,10 +22,12 @@ module fv_aon_side #(parameter logic [31:0] PARA_PIN_NUM = 1, parameter logic [3
 
   m_gpio_sync #(.PARA_WIDTH(LPARA_L), .PARA_DUAL_EN(P_DU), .PARA_SYNC_STAGES(PARA_SYNC_STAGES)) u_sync_lvl (
     .i_clk_dst(i_clk_aon), .i_rst_n_dst(i_rst_n_lvl), .i_d({i_dbnc_len, i_dbnc_presc, i_dbnc_en, i_pad_in}),
+    .i_d_r({i_dbnc_len, i_dbnc_presc, i_dbnc_en, i_pad_in}),
     .o_q(w_l), .o_q_r(w_l_r), .i_chk('1), .i_inj(1'b0), .o_err(w_err_l));
   m_gpio_sync #(.PARA_WIDTH(LPARA_C), .PARA_DUAL_EN(P_DU), .PARA_SYNC_STAGES(PARA_SYNC_STAGES)) u_sync_wake (
     .i_clk_dst(i_clk_aon), .i_rst_n_dst(i_rst_n_aon),
     .i_d({i_clr_mask, i_clr_req_tgl, i_wake_both, i_wake_fall, i_wake_en}),
+    .i_d_r({i_clr_mask, i_clr_req_tgl, i_wake_both, i_wake_fall, i_wake_en}),
     .o_q(w_c), .o_q_r(w_c_r), .i_chk('1), .i_inj(1'b0), .o_err(w_err_c));
   m_gpio_aon #(.PARA_PIN_NUM(PARA_PIN_NUM), .PARA_DBNC_EN(PARA_DBNC_EN), .PARA_WAKE_EN(32'd1),
                .PARA_DUAL_EN(P_DU), .PARA_SYNC_STAGES(PARA_SYNC_STAGES)) u_aon (
@@ -38,7 +41,8 @@ endmodule
 // CLK-APB half: u_sync_apb, the agreement of u_core and u_ctrl.
 module fv_apb_side #(parameter logic [31:0] PARA_PIN_NUM = 1, parameter logic [31:0] PARA_WAKE_EN = 1,
                      parameter logic [31:0] PARA_SYNC_STAGES = 2, parameter logic [31:0] P_DU = 0) (
-  input  logic                    i_clk_apb, i_rst_n_apb, i_vld_aon, i_clr_ack_tgl, i_clr_rdy, i_reg_wr_en,
+  input  logic                    i_clk_apb, i_rst_n_apb, i_vld_aon, i_clr_ack_tgl, i_reg_wr_en,
+  input  logic [1:0]              i_clr_rdy,
   input  logic [15:0]             i_reg_wr_addr,
   input  logic [31:0]             i_gpio_wake_clr_clr,
   input  logic [PARA_PIN_NUM-1:0] i_lvl_aon, i_wake_sts,
@@ -51,7 +55,8 @@ module fv_apb_side #(parameter logic [31:0] PARA_PIN_NUM = 1, parameter logic [3
 
   m_gpio_sync #(.PARA_WIDTH(LPARA_W), .PARA_DUAL_EN(P_DU), .PARA_SYNC_STAGES(PARA_SYNC_STAGES)) u_sync_apb (
     .i_clk_dst(i_clk_apb), .i_rst_n_dst(i_rst_n_apb),
-    .i_d({i_clr_rdy, i_clr_ack_tgl, i_wake_sts, i_vld_aon, i_lvl_aon}),
+    .i_d({i_clr_rdy[0], i_clr_ack_tgl, i_wake_sts, i_vld_aon, i_lvl_aon}),
+    .i_d_r({i_clr_rdy[1], i_clr_ack_tgl, i_wake_sts, i_vld_aon, i_lvl_aon}),
     .o_q(w_q), .o_q_r(w_q_r), .i_chk('1), .i_inj(1'b0), .o_err(o_err));
   // Agreement as in m_gpio_core.
   assign w_s = (P_DU == 32'd0) ? w_q : ((w_q & w_q_r) | ((w_q | w_q_r) & reg_old));

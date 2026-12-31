@@ -2,12 +2,12 @@
 
 | Item | Value |
 |---|---|
-| Version / date | 0.3 / 2026-12-29 |
+| Version / date | 0.4 / 2026-12-30 |
 | Target | ASIL B |
-| Source specification | VLSIT_GPIO_HDS 2.1 and RTL of commit 5e2bec2 |
+| Source specification | VLSIT_GPIO_HDS 2.1 and RTL of commit 5319dea |
 | Development | SEooC |
 | Selected configuration | CFG-B As built, level 1 |
-| Result | PASS (estimate), score 92.8 |
+| Result | PASS (estimate), score 93.0 |
 | Credited mechanisms at integration | SM-14, SM-15, SM-16 |
 | Evidence level | ESTIMATE |
 | Diagrams | gpio_asil_b_safety.drawio |
@@ -18,13 +18,13 @@
 
 ## Tóm tắt tiếng Việt (Vietnamese summary)
 
-**Kết quả vẫn là ước tính, chưa phải bằng chứng sign-off.** Khác với bản 0.2, các cơ chế đã có trong RTL và độ bao phủ của lockstep, bộ giám sát chân và synchronizer kép lấy từ phép tiêm lỗi trên netlist, dùng cận dưới 95 %.
+**Kết quả vẫn là ước tính, chưa phải bằng chứng sign-off.** Bản 0.4 đo lại trên RTL đã sửa BUG-019 đến BUG-021. Độ bao phủ của lockstep, bộ giám sát chân và synchronizer kép lấy từ phép tiêm lỗi trên netlist, dùng cận dưới 95 %.
 
-**ASIL B (CFG-B, `PARA_ASIL_TARGET` = 1): đạt**: 99,43 % lỗi vĩnh viễn, 99,25 % lỗi thoáng qua (ngưỡng 90 %), lỗi tiềm ẩn 93,41 % (ngưỡng 60 %).
+**ASIL B (CFG-B, `PARA_ASIL_TARGET` = 1): đạt**: 99,33 % lỗi vĩnh viễn, 99,22 % lỗi thoáng qua (ngưỡng 90 %), lỗi tiềm ẩn 93,38 % (ngưỡng 60 %).
 
-**Nếu chỉ tính phần cứng của GPIO** (không tính mạch an toàn thêm vào): 98,87 % và 98,17 %: vẫn đạt 90 %.
+**Nếu chỉ tính phần cứng của GPIO** (không tính mạch an toàn thêm vào): 98,67 % và 98,30 %: vẫn đạt 90 %.
 
-**Việc bắt buộc của người tích hợp SoC:** LBIST khi khởi động (SM-16), giám sát clock (SM-14), giám sát reset (SM-15). Nếu thiếu LBIST, chỉ số lỗi tiềm ẩn còn 70,66 %, vẫn trên 60 %.
+**Việc bắt buộc của người tích hợp SoC:** LBIST khi khởi động (SM-16), giám sát clock (SM-14), giám sát reset (SM-15). Nếu thiếu LBIST, chỉ số lỗi tiềm ẩn còn 70,29 %, vẫn trên 60 %.
 
 **Giả định mới, người dùng đã duyệt ngày 2026-12-29 (cùng với giới hạn 12 giờ của AOU-06):** AOU-12 (bus host kiểm tra parity của phản hồi), AOU-13 (giữ và đặt cách xa các bản sao), AOU-14 (điều kiện tín hiệu của chân được giám sát), AOU-15 (reset lại sau cảnh báo lockstep thật).
 
@@ -33,20 +33,20 @@
 1. Tỉ lệ lỗi cơ bản, FTTI và độ bao phủ của ba cơ chế ngoài IP là số giả định.
 2. Phép tiêm lỗi dùng bản 8 chân, cổng logic chung, một kịch bản với hai seed; kết quả được áp cho bản 32 chân.
 3. Lỗi thoáng qua trong mạch tổ hợp chưa được tính (OI-07).
-4. Diện tích thêm khoảng 123 % so với phần chức năng của cùng cấu hình.
+4. Mạch điều khiển trạng thái an toàn không có cơ chế kiểm tra ở mức này (OI-12); bản 0.3 đã tính độ bao phủ quá cao do lỗi phương pháp đo.
+5. Diện tích thêm khoảng 117 % so với phần chức năng của cùng cấu hình.
 
 ## 1. Scope and element description
 
-The analysed design is the RTL of `rtl_v2` at commit 5e2bec2 with `PARA_ASIL_TARGET` = 1, all options on and 32 pins. The GPIO is a Safety Element out of Context: goals, FTTI and safe states are assumed and were approved for this analysis on 2026-12-27. This analysis changed no RTL.
+The analysed design is the RTL of `rtl_v2` at commit 5319dea with `PARA_ASIL_TARGET` = 1, all options on and 32 pins. The GPIO is a Safety Element out of Context: goals, FTTI and safe states are assumed and were approved for this analysis on 2026-12-27. This analysis changed no RTL.
 
-This version replaces 0.2, which was written before the mechanisms existed in the RTL. What changed:
+This version replaces 0.3. What changed:
 
-- **Mechanisms:** SM-07 to SM-11 are now built. SM-06 was never built and is gone, with the comparison sets that used it, the first proposals (CFG-B0, CFG-D0) and REC-11.
-- **Coverage:** 99 % and 90 % by judgement are replaced by the lower 95 % bound of a fault injection campaign, for each part of the design.
-- **Sizes:** all blocks are measured by synthesis; in 0.2 the new hardware was an estimate.
-- **Campaign numbers:** FI-01 and the following are new numbers; the plan of 0.2 used the same names for other targets.
-- **Second synchronizers** can cause a wrong output alone, because the logic uses both channels. Version 0.2 called them multiple-point; they are now single-point rows.
-- **Latent faults** of the check logic now have measured values, and the result depends on SM-16.
+- **RTL:** the fixes of BUG-019 to BUG-021 (DEC-045 to DEC-047 of the specification) are in the analysed code.
+- **Coverage:** the whole fault injection campaign was repeated on the new RTL, with the same fault selection and sample sizes. OI-09 is closed.
+- **Method corrected:** in the earlier campaign the pads kept their recorded level when a fault drove them wrongly, so the loopback check reported faults that it cannot see on a chip. Now a driven pad follows the driven level. The coverage of the safe control in version 0.3 was too high for this reason; it is 0 now, see OI-12.
+- **Sizes corrected:** version 0.3 took the sizes from a synthesis that merged the two channels of each double synchronizer. The new sizes keep both channels, so the failure rate of the synchronizers is higher. This corrects the analysis and does not come from the fixes.
+- **New finding OI-10:** an upset of the clear ready flag of the wake logic can pass the comparator without an alarm. The weakness was already in the earlier RTL; the earlier campaign did not hit it.
 
 This analysis describes the RTL below `m_gpio_top` (85 files, inventory `m_gpio_top_rtl_inventory.json`). Blocks, sizes and mechanisms come from the RTL; CFG-B is the design as built.
 
@@ -88,30 +88,30 @@ This analysis describes the RTL below `m_gpio_top` (85 files, inventory `m_gpio_
 | SOCF | SoC fault manager | - | collects alarms, raises the safe request | - | - | - | external |
 | PERI | Peripherals | - | alternate functions behind the pad mux | - | - | - | external |
 | TOP | m_gpio_top | - | GPIO 2.0 | - | - | - | yes |
-| TOPL | Bus logic u_bus | TOP | bus parity check, error response, read parity | 504 | 22 | 0 | yes |
-| RSTS | Reset synchronizers | TOP | reset synchronizers of both clocks and the delayed AON reset | 64 | 9 | 0 | yes |
+| TOPL | Bus logic u_bus | TOP | bus parity check, error response, read parity | 561 | 22 | 0 | yes |
+| RSTS | Reset synchronizers | TOP | reset synchronizers of both clocks and the delayed AON reset | 65 | 9 | 0 | yes |
 | CORE | u_core | TOP | register-clock core | - | - | - | yes |
-| CSR | u_csr | CORE | all registers, counters, interrupt status | 36406 | 2542 | 0 | yes |
-| CTRLL | u_ctrl and agreement logic | CORE | pad flops, lock, events, interrupts, DMA, level agreement | 15435 | 769 | 0 | yes |
-| CAP | u_cap | CORE | parallel capture with buffer and DMA request | 626 | 57 | 0 | yes |
-| CTRLS | u_sync_apb, first channel | TOP | synchronizers to the bus clock, difference filter | 2728 | 202 | 0 | yes |
+| CSR | u_csr | CORE | all registers, counters, interrupt status | 35962 | 2542 | 0 | yes |
+| CTRLL | u_ctrl and agreement logic | CORE | pad flops, lock, events, interrupts, DMA, level agreement | 16116 | 766 | 0 | yes |
+| CAP | u_cap | CORE | parallel capture with buffer and DMA request | 624 | 56 | 0 | yes |
+| CTRLS | u_sync_apb, first channel | TOP | synchronizers to the bus clock, difference filter | 3815 | 402 | 0 | yes |
 | CTRLS2 | u_sync_apb, second channel | TOP | second synchronizer of each bit | 1200 | 200 | 0 | yes |
-| AONS | u_sync_lvl, u_sync_wake, first | TOP | synchronizers to the AON clock, difference filter | 5920 | 438 | 0 | yes |
+| AONS | u_sync_lvl, u_sync_wake, first | TOP | synchronizers to the AON clock, difference filter | 8375 | 872 | 0 | yes |
 | AONS2 | u_sync_lvl, u_sync_wake, second | TOP | second synchronizer of each bit | 2604 | 434 | 0 | yes |
-| AONL | u_aon | TOP | glitch filter, debounce, wake detector | 6695 | 507 | 0 | yes |
+| AONL | u_aon | TOP | glitch filter, debounce, wake detector | 7312 | 507 | 0 | yes |
 | PAD | u_pad | TOP | pad boundary logic | - | - | - | yes |
 | PADS1 | Safe request synchronizer | PAD | request to the bus clock for hold and status | 12 | 2 | 0 | yes |
-| PADL | Pad mux and checks | PAD | function mux, safe override, loopback and parity check | 7069 | 357 | 0 | yes |
-| LSA | Core copy | TOP | copy of u_core, 2 cycles late, with its own reset synchronizer | 52456 | 3370 | 0 | yes |
-| LSAC | u_dcls_core | TOP | 2-cycle delays, comparator, watchdog, reset compare | 19763 | 2651 | 0 | yes |
-| LSN | AON copy | TOP | copy of u_aon, 2 cycles late, with its own reset synchronizers | 6746 | 514 | 0 | yes |
-| LSNC | u_dcls_aon | TOP | 2-cycle delays, comparator, watchdog, reset compare | 6491 | 1023 | 0 | yes |
-| PMON | u_mon | TOP | second pad mux fed by the copy, filtered compare | 2689 | 194 | 0 | yes |
-| ALM | u_alarm | TOP | sticky alarms, two-wire output, error injection, safe reaction | 993 | 140 | 0 | yes |
+| PADL | Pad mux and checks | PAD | function mux, safe override, loopback and parity check | 7851 | 357 | 0 | yes |
+| LSA | Core copy | TOP | copy of u_core, 2 cycles late, with its own reset synchronizer | 52716 | 3366 | 0 | yes |
+| LSAC | u_dcls_core | TOP | 2-cycle delays, comparator, watchdog, reset compare | 20209 | 2647 | 0 | yes |
+| LSN | AON copy | TOP | copy of u_aon, 2 cycles late, with its own reset synchronizers | 7363 | 514 | 0 | yes |
+| LSNC | u_dcls_aon | TOP | 2-cycle delays, comparator, watchdog, reset compare | 6518 | 1026 | 0 | yes |
+| PMON | u_mon | TOP | second pad mux fed by the copy, filtered compare | 2695 | 194 | 0 | yes |
+| ALM | u_alarm | TOP | sticky alarms, two-wire output, error injection, safe reaction | 1090 | 146 | 0 | yes |
 
 ## 2. Assumptions and Assumptions of Use
 
-AOU-12 to AOU-15 are new in this version. They follow from the built hardware and from the measurements, and were approved for this analysis on 2026-12-29, together with the limit of 12 h in AOU-06. The status "open" means that the integrator still has to confirm the assumption for the item.
+AOU-12 to AOU-15 were added in version 0.3. They follow from the built hardware and from the measurements, and were approved for this analysis on 2026-12-29, together with the limit of 12 h in AOU-06. The status "open" means that the integrator still has to confirm the assumption for the item.
 
 | ID | Topic | Status | Assumption |
 |---|---|---|---|
@@ -211,11 +211,11 @@ All mechanisms of the IP are built. SM-14 to SM-16 belong to the SoC.
 | SM-03 | Output loopback check | output monitoring | Compares the synchronized pad level with the output flop for driven GPIO pins. | gpio_sraw, and gpio_sfty_sts bit 9 with the safe level | 60.00 % | 60.00 % | 2 | 10 | engineering judgment: low; it compares with the pad flop, not with the register, and stops for a pin whose enable is lost | literature |
 | SM-04 | Pin lock with restore | redundant register copy | A locked pin keeps a copy of six settings; a field that differs is restored and reported. | gpio_sraw.lck_viol to o_int_sys, maskable | 60.00 % | 60.00 % | 1.001 | 10 | engineering judgment: low; only locked pins, and a wrong copy replaces a good field | literature |
 | SM-05 | Hardware safe state | safe-state reaction | i_safe_req forces the selected pins to the programmed level without a clock; an optional flag holds it. It is a reaction and detects nothing. | gpio_sraw.safe | 0.00 % | 0.00 % | 0.002 | n/a | reaction, no diagnostic coverage claimed | literature |
-| SM-07 | Register and control lockstep (DCLS) | hardware redundancy | Second copy of u_csr, the control logic and u_cap in the bus clock. Synchronizers stay outside. Inputs of the copy are 2 cycles late; main outputs are delayed only for the compare. The copy has its own reset synchronizer. | alarm block, safe level on the safety pins | 99.41 % | 99.00 % | 0.011 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
+| SM-07 | Register and control lockstep (DCLS) | hardware redundancy | Second copy of u_csr, the control logic and u_cap in the bus clock. Synchronizers stay outside. Inputs of the copy are 2 cycles late; main outputs are delayed only for the compare. The copy has its own reset synchronizer. | alarm block, safe level on the safety pins | 99.39 % | 99.00 % | 0.011 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
 | SM-08 | Always-on lockstep (DCLS) | hardware redundancy | Second copy of filter, debounce and wake-up in the AON clock, 2 cycles late, behind the synchronizers and with its own reset synchronizer. | alarm block | 95.00 % | 99.00 % | 0.011 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
-| SM-09 | Pad output monitor | output monitoring | A second pad mux, fed by the SM-07 copy, gives the expected level and enable; a filtered compare with o_pad_out and o_pad_oe. | alarm block, safe level on the safety pins | 81.39 % | 99.00 % | 0.011 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
-| SM-10 | Alarm block and error injection | fault collection | Sticky alarms that software cannot mask, a two-wire output with opposite levels, keyed one-shot injection for every detector, and the automatic safe level on pins with gpio_safe_en. | o_safety_alarm_p/n | 0.00 % | 78.18 % | 0.011 | n/a | measured with the software self-test in the netlist: 441 of 540 stuck-at faults of the alarm block are found, lower 95 % bound; no credit against single faults | literature |
-| SM-11 | Duplicate synchronizers | hardware redundancy | Second synchronizer for each input and crossing bit. The logic takes a new level only when both agree; a difference of 4 cycles is an alarm. | alarm block | 92.29 % | 99.00 % | 0.02 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
+| SM-09 | Pad output monitor | output monitoring | A second pad mux, fed by the SM-07 copy, gives the expected level and enable; a filtered compare with o_pad_out and o_pad_oe. | alarm block, safe level on the safety pins | 65.61 % | 99.00 % | 0.011 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
+| SM-10 | Alarm block and error injection | fault collection | Sticky alarms that software cannot mask, a two-wire output with opposite levels, keyed one-shot injection for every detector, and the automatic safe level on pins with gpio_safe_en. | o_safety_alarm_p/n | 0.00 % | 77.92 % | 0.011 | n/a | measured with the software self-test in the netlist: 462 of 568 stuck-at faults of the alarm block are found, lower 95 % bound; no credit against single faults | literature |
+| SM-11 | Duplicate synchronizers | hardware redundancy | Second synchronizer for each input and crossing bit. The logic takes a new level only when both agree; a difference of 4 cycles is an alarm. | alarm block | 92.44 % | 99.00 % | 0.02 | 10 | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | measured |
 | SM-14 | External clock monitors (at integration, AOU-04) | monitoring (external) | EXTERNAL: built by the SoC integrator, not part of this IP. Checks i_clk_apb and i_clk_aon for stop and frequency against an independent clock. | SoC alarm, not through the IP | 90.00 % | 90.00 % | 2 | n/a | ISO 26262-5 Annex D, clock monitoring: medium | literature |
 | SM-15 | External reset monitor (at integration, AOU-05) | monitoring (external) | EXTERNAL: built by the SoC integrator, not part of this IP. Checks i_rst_n_apb and i_rst_n_aon for reset without request and for missing release. | SoC alarm, not through the IP | 90.00 % | 90.00 % | 2 | n/a | ISO 26262-5 Annex D: medium | literature |
 | SM-16 | External start-up LBIST (at integration, AOU-06) | monitoring (external) | EXTERNAL: built by the SoC integrator, not part of this IP. Logic self-test of the IP at each start. | SoC alarm, not through the IP | 0.00 % | 90.00 % | 101 | n/a | assumed stuck-at coverage of at least 90 %, latent faults only | literature |
@@ -239,11 +239,11 @@ A mechanism that runs only at start-up or on demand gets no credit for transient
 | SM-03 | Output loopback check | continuous | 60.00 % | 60.00 % | 60.00 % | expert | engineering judgment: low; it compares with the pad flop, not with the register, and stops for a pin whose enable is lost | - | literature |
 | SM-04 | Pin lock with restore | continuous | 60.00 % | 60.00 % | 60.00 % | expert | engineering judgment: low; only locked pins, and a wrong copy replaces a good field | - | literature |
 | SM-05 | Hardware safe state | continuous | 0.00 % | 0.00 % | 0.00 % | expert | reaction, no diagnostic coverage claimed | - | literature |
-| SM-07 | Register and control lockstep (DCLS) | continuous | 99.41 % | 99.41 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-01, FI-09 | measured |
+| SM-07 | Register and control lockstep (DCLS) | continuous | 99.39 % | 99.39 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-01, FI-09 | measured |
 | SM-08 | Always-on lockstep (DCLS) | continuous | 95.00 % | 95.00 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-02, FI-10 | measured |
-| SM-09 | Pad output monitor | continuous | 81.39 % | 81.39 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-03, FI-11 | measured |
-| SM-10 | Alarm block and error injection | continuous | 0.00 % | 0.00 % | 78.18 % | expert | measured with the software self-test in the netlist: 441 of 540 stuck-at faults of the alarm block are found, lower 95 % bound; no credit against single faults | - | literature |
-| SM-11 | Duplicate synchronizers | continuous | 92.29 % | 98.10 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-04, FI-05, FI-06, FI-07, FI-12, FI-13, FI-14, FI-15 | measured |
+| SM-09 | Pad output monitor | continuous | 65.61 % | 65.61 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-03, FI-11 | measured |
+| SM-10 | Alarm block and error injection | continuous | 0.00 % | 0.00 % | 77.92 % | expert | measured with the software self-test in the netlist: 462 of 568 stuck-at faults of the alarm block are found, lower 95 % bound; no credit against single faults | - | literature |
+| SM-11 | Duplicate synchronizers | continuous | 92.44 % | 96.95 % | 99.00 % | fault_injection | lowest 95 % lower bound of the campaigns of this mechanism; the rows carry the value of their own part. Latent: a detected fault sets a sticky alarm that software cannot mask, so it is not latent | FI-04, FI-05, FI-06, FI-07, FI-12, FI-13, FI-14, FI-15 | measured |
 | SM-14 | External clock monitors | continuous | 90.00 % | 90.00 % | 90.00 % | expert | ISO 26262-5 Annex D, clock monitoring: medium | - | literature |
 | SM-15 | External reset monitor | continuous | 90.00 % | 90.00 % | 90.00 % | expert | ISO 26262-5 Annex D: medium | - | literature |
 | SM-16 | External start-up LBIST | startup | 0.00 % | 0.00 % | 90.00 % | expert | assumed stuck-at coverage of at least 90 %, latent faults only | - | literature |
@@ -255,14 +255,14 @@ Software uses these controls on the real chip to prove that each mechanism still
 | ID | Mechanism | State | Scope | Software control | Injected error | Expected reaction | Return to normal | Guard against unintended use | Hardware, evidence or reason |
 |---|---|---|---|---|---|---|---|---|---|
 | SM-01 | APB interface parity | implemented | detector | gpio_sfty_inj.det = 11 | inverts the select check bit of the next access | the access is answered with an error, gpio_sfty_sts bit 11, both alarm wires; no safe level | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_bus.sv:88 |
-| SM-02 | Configuration parity | implemented | detector | gpio_cchk_ctrl.inj | inverts the stored parity of gpio_oe | gpio_sraw.cfg_err and gpio_sfty_sts bit 10 | the stored parity reloads by itself; software clears the status bit | reset value off and edge triggered; no key; an unintended injection gives one false error report | m_gpio_pad.sv:560 |
-| SM-03 | Output loopback check | implemented | detector | gpio_sfty_inj.det = 9 | inverts the compared pad level of the lowest watched pin | gpio_sfty_sts bit 9, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_pad.sv:457 |
+| SM-02 | Configuration parity | implemented | detector | gpio_cchk_ctrl.inj | inverts the stored parity of gpio_oe | gpio_sraw.cfg_err and gpio_sfty_sts bit 10 | the stored parity reloads by itself; software clears the status bit | reset value off and edge triggered; no key; an unintended injection gives one false error report | m_gpio_pad.sv:589 |
+| SM-03 | Output loopback check | implemented | detector | gpio_sfty_inj.det = 9 | inverts the compared pad level of the lowest watched pin | gpio_sfty_sts bit 9, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_pad.sv:486 |
 | SM-04 | Pin lock with restore | implemented | detector | a write that changes a locked bit | the field differs from its copy for one cycle | gpio_sraw.lck_viol and the old value of the field | the field is restored by hardware; software clears the status bit | needs a register write by software; the pad value does not change | m_gpio_ctrl.sv:1327 |
 | SM-05 | Hardware safe state | not applicable | - | - | - | - | - | - | it is a reaction, not a detector; the start-up test asserts i_safe_req from the SoC and reads gpio_safe_sts and the pins |
-| SM-07 | Register and control lockstep (DCLS) | implemented | detector | gpio_sfty_inj.det = 0 | inverts one bit at the comparator u_dcls_core | gpio_sfty_sts bit 0, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_dcls.sv:217 |
-| SM-08 | Always-on lockstep (DCLS) | implemented | detector | gpio_sfty_inj.det = 1 | inverts one bit at the comparator u_dcls_aon | gpio_sfty_sts bit 1, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_dcls.sv:217 |
+| SM-07 | Register and control lockstep (DCLS) | implemented | detector | gpio_sfty_inj.det = 0 | inverts one bit at the comparator u_dcls_core | gpio_sfty_sts bit 0, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_dcls.sv:250 |
+| SM-08 | Always-on lockstep (DCLS) | implemented | detector | gpio_sfty_inj.det = 1 | inverts one bit at the comparator u_dcls_aon | gpio_sfty_sts bit 1, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_dcls.sv:250 |
 | SM-09 | Pad output monitor | implemented | detector | gpio_sfty_inj.det = 6 | inverts one expected bit until the filter reports | gpio_sfty_sts bit 6, both alarm wires, safe level on pins with gpio_safe_en | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_mon.sv:224 |
-| SM-10 | Alarm block and error injection | implemented | detector | gpio_sfty_inj.det = 0 to 11 | each detector in turn; the test reads the status and both wires and clears them | the bit of each detector, both alarm wires, then no alarm after the clear | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_alarm.sv:169 |
+| SM-10 | Alarm block and error injection | implemented | detector | gpio_sfty_inj.det = 0 to 11 | each detector in turn; the test reads the status and both wires and clears them | the bit of each detector, both alarm wires, then no alarm after the clear | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_alarm.sv:176 |
 | SM-11 | Duplicate synchronizers | implemented | detector | gpio_sfty_inj.det = 4 or 5 | makes one bit of the two channels differ | gpio_sfty_sts bit 4 or 5, both alarm wires, safe level | the injection ends by itself; software clears the bit with gpio_sfty_clr | reset value 0, one shot, accepted only as the next access after the key 0x5AFEC0DE in gpio_sfty_key | m_gpio_sync.sv:108 |
 | SM-14 | External clock monitors | by the integrator | - | - | - | SoC alarm, not through the IP | - | - | AOU-04 |
 | SM-15 | External reset monitor | by the integrator | - | - | - | SoC alarm, not through the IP | - | - | AOU-05 |
@@ -287,18 +287,24 @@ Software test sequence, for each row: bring the element into the state that the 
 | ID | Name | State in the RTL | Evidence | Note |
 |---|---|---|---|---|
 | SM-01 | APB interface parity | implemented | m_gpio_bus.sv:104, m_gpio_bus.sv:127, m_gpio_bus.sv:166 |  |
-| SM-02 | Configuration parity | implemented | m_gpio_pad.sv:539, m_gpio_pad.sv:559 |  |
-| SM-03 | Output loopback check | implemented | m_gpio_pad.sv:403, m_gpio_pad.sv:429 |  |
+| SM-02 | Configuration parity | implemented | m_gpio_pad.sv:568, m_gpio_pad.sv:588 |  |
+| SM-03 | Output loopback check | implemented | m_gpio_pad.sv:432, m_gpio_pad.sv:458 |  |
 | SM-04 | Pin lock with restore | implemented | m_gpio_ctrl.sv:1212, m_gpio_ctrl.sv:1265, m_gpio_ctrl.sv:1327 |  |
-| SM-05 | Hardware safe state | implemented | m_gpio_pad.sv:161, m_gpio_pad.sv:186 |  |
+| SM-05 | Hardware safe state | implemented | m_gpio_pad.sv:166, m_gpio_pad.sv:191 |  |
 | SM-07 | Register and control lockstep (DCLS) | implemented | m_gpio_top.sv:879, m_gpio_top.sv:926, m_gpio_dcls.sv:163 |  |
-| SM-08 | Always-on lockstep (DCLS) | implemented | m_gpio_top.sv:1010, m_gpio_dcls.sv:163 |  |
+| SM-08 | Always-on lockstep (DCLS) | implemented | m_gpio_top.sv:1011, m_gpio_dcls.sv:163 |  |
 | SM-09 | Pad output monitor | implemented | m_gpio_mon.sv:121, m_gpio_mon.sv:151, m_gpio_mon.sv:200 |  |
-| SM-10 | Alarm block and error injection | implemented | m_gpio_alarm.sv:112, m_gpio_alarm.sv:146 |  |
+| SM-10 | Alarm block and error injection | implemented | m_gpio_alarm.sv:118, m_gpio_alarm.sv:152 |  |
 | SM-11 | Duplicate synchronizers | implemented | m_gpio_sync.sv:59, m_gpio_sync.sv:81, m_gpio_sync.sv:101 |  |
 | SM-14 | External clock monitors | external | - |  |
 | SM-15 | External reset monitor | external | - |  |
 | SM-16 | External start-up LBIST | external | - |  |
+
+### Answers to the findings of the RTL scan
+
+| ID | Answer |
+|---|---|
+| RF-001 | no redundant pair: the synchronizer of the filtered output of the copy (DEC-047) and the reset level synchronizer use the same library cell for different signals |
 
 ### Answers to the mechanism candidates of the RTL scan
 
@@ -358,8 +364,8 @@ Software test sequence, for each row: bring the element into the state that the 
 | m_gpio_top/u_sync_lvl, u_sync_wake, first | covered | SM-11 | - |
 | m_gpio_top/u_sync_lvl, u_sync_wake, second | safety mechanism | - | - |
 | m_gpio_top/u_aon | covered | SM-08 | - |
-| m_gpio_top/u_pad/Safe request synchronizer | covered | SM-09 | - |
-| m_gpio_top/u_pad/Pad mux and checks | partly covered | SM-02, SM-03, SM-09 | FM-083, FM-084, FM-092 |
+| m_gpio_top/u_pad/Safe request synchronizer | partly covered | SM-09 | FM-094, FM-095, FM-096, FM-097, FM-098, FM-099, FM-100, FM-101 |
+| m_gpio_top/u_pad/Pad mux and checks | partly covered | SM-02, SM-03, SM-09 | FM-081, FM-082, FM-083, FM-084, FM-090, FM-091, FM-092 |
 | m_gpio_top/Core copy | safety mechanism | - | - |
 | m_gpio_top/u_dcls_core | safety mechanism | - | - |
 | m_gpio_top/AON copy | safety mechanism | - | - |
@@ -420,8 +426,8 @@ Software test sequence, for each row: bring the element into the state that the 
 
 | From | To | Protected by | Note |
 |---|---|---|---|
-| SoC fault manager | Safe request synchronizer | UNPROTECTED | one safe path at this level; SM-09 sees a wrong pad level |
-| Safe request synchronizer | Pad mux and checks | UNPROTECTED | one safe path at this level; SM-09 sees a wrong pad level |
+| SoC fault manager | Safe request synchronizer | UNPROTECTED | one safe path at this level; SM-09 uses the same hold flag and does not see a wrong one (OI-12) |
+| Safe request synchronizer | Pad mux and checks | UNPROTECTED | one safe path at this level; SM-09 uses the same hold flag and does not see a wrong one (OI-12) |
 | Pad mux and checks | Pads and board | SM-03 |  |
 
 ## 7. Dependent failure analysis
@@ -448,15 +454,15 @@ The method counts the hardware of the mechanisms in the total failure rate. This
 
 | Case | SPFM permanent | SPFM transient | LFM |
 |---|---|---|---|
-| As counted by the method | 99.43 % | 99.25 % | 93.41 % |
-| GPIO hardware only | 98.87 % | 98.17 % | 98.54 % |
-| Bus host does not check the response parity (AOU-12 not met) | 99.36 % | 99.25 % | 93.44 % |
-| Direct readback flops not used by any safety pin (AOU-09), counted as safe | 99.52 % | 99.38 % | 93.41 % |
-| SM-16 finds 80 % instead of 90 % | 99.43 % | 99.25 % | 87.02 % |
-| SM-16 finds 60 % | 99.43 % | 99.25 % | 75.64 % |
-| No SM-14 to SM-16 in the SoC | 99.43 % | 99.25 % | 70.66 % |
+| As counted by the method | 99.33 % | 99.22 % | 93.38 % |
+| GPIO hardware only | 98.67 % | 98.30 % | 98.44 % |
+| Bus host does not check the response parity (AOU-12 not met) | 99.26 % | 99.22 % | 93.40 % |
+| Direct readback flops not used by any safety pin (AOU-09), counted as safe | 99.43 % | 99.35 % | 93.38 % |
+| SM-16 finds 80 % instead of 90 % | 99.33 % | 99.22 % | 86.94 % |
+| SM-16 finds 60 % | 99.33 % | 99.22 % | 75.57 % |
+| No SM-14 to SM-16 in the SoC | 99.33 % | 99.22 % | 70.29 % |
 
-All four goals together in one sum, which the gates do not use: 99.38 % permanent and 98.89 % transient.
+All four goals together in one sum, which the gates do not use: 99.22 % permanent and 98.86 % transient.
 
 ### Measured faults
 
@@ -464,26 +470,27 @@ Faults with a wrong output, given as: alarm / only the response parity at the ho
 
 | Part | Permanent | Transient |
 |---|---|---|
-| Registers u_csr | 1118 / 0 / 0 | 525 / 0 / 0 |
-| Pin control u_ctrl | 2782 / 0 / 0 | 96 / 0 / 0 |
-| Capture u_cap | 371 / 0 / 0 | 23 / 0 / 0 |
-| Always-on logic u_aon | 1265 / 0 / 0 | 63 / 0 / 0 |
+| Registers u_csr | 1139 / 0 / 0 | 504 / 0 / 0 |
+| Pin control u_ctrl | 2771 / 0 / 0 | 104 / 0 / 0 |
+| Capture u_cap | 370 / 0 / 0 | 23 / 0 / 0 |
+| Always-on logic u_aon | 1277 / 0 / 0 | 63 / 0 / 0 |
 | Bus reset synchronizer | 3 / 0 / 0 | 4 / 0 / 0 |
-| AON reset synchronizers | 11 / 0 / 0 | 10 / 0 / 0 |
-| Synchronizers to the bus clock, first channel | 46 / 0 / 0 | 0 / 0 / 0 |
-| Synchronizers to the bus clock, second channel | 158 / 0 / 0 | 0 / 0 / 1 |
-| Synchronizers to the AON clock, first channel | 113 / 0 / 0 | 0 / 0 / 1 |
-| Synchronizers to the AON clock, second channel | 135 / 0 / 0 | 0 / 0 / 2 |
+| AON reset synchronizers | 9 / 0 / 0 | 10 / 0 / 0 |
+| Synchronizers to the bus clock, first channel | 47 / 0 / 0 | 0 / 0 / 0 |
+| Synchronizers to the bus clock, second channel | 168 / 0 / 0 | 0 / 0 / 0 |
+| Synchronizers to the AON clock, first channel | 105 / 0 / 0 | 0 / 0 / 0 |
+| Synchronizers to the AON clock, second channel | 136 / 0 / 0 | 0 / 0 / 5 |
 | Pad mux | 324 / 0 / 0 | - |
-| Pad function selection | 63 / 0 / 0 | 28 / 0 / 1 |
-| Safe control | 18 / 0 / 0 | 5 / 0 / 1 |
+| Pad function selection | 63 / 0 / 0 | 27 / 0 / 0 |
+| Safe control | 0 / 0 / 18 | 0 / 0 / 6 |
 | Alternate input gates | 0 / 0 / 32 | - |
 | Direct readback flops | 0 / 0 / 16 | 0 / 0 / 0 |
-| Bus response and access gate | 122 / 96 / 4 | 4 / 0 / 2 |
+| Bus response and access gate | 116 / 96 / 13 | 4 / 0 / 2 |
 
 - **Direct readback flops** have no check. They matter only for pins with `gpio_sync_en` = 0, which AOU-09 excludes for safety inputs. The model still counts them as undetected.
 - **Alternate input gates** have no check at ASIL B; SM-17 exists at level 2 only.
-- **Few faults, low bound:** a part with four detected faults and none missed gets only 51 %. The low values of the reset and safe control rows come mainly from this, not from missed faults.
+- **Safe control:** no check at this level; the pad monitor uses the same hold flag (OI-12).
+- **Few faults, low bound:** a part with four detected faults and none missed gets only 51 %. The low values of the reset rows come mainly from this, not from missed faults.
 
 ### Self-test
 
@@ -491,13 +498,13 @@ Stuck-at faults that the software self-test finds in the check logic:
 
 | Part | Found |
 |---|---|
-| Alarm block | 441 of 540 |
+| Alarm block | 462 of 568 |
 | Comparator of the bus clock | 2195 of 3902 |
-| Comparator of the AON clock | 253 of 900 |
+| Comparator of the AON clock | 250 of 890 |
 | Pad monitor | 329 of 656 |
 | AON copy | 402 of 2310 |
 
-The self-test finds 82 % of the faults in the alarm block. It reaches only part of the comparators, because it cannot make each compared bit differ. SM-16 has to find the rest.
+The self-test finds 81 % of the faults in the alarm block. It reaches only part of the comparators, because it cannot make each compared bit differ. SM-16 has to find the rest.
 
 ### Inputs
 
@@ -513,19 +520,19 @@ Selected configuration, failure modes ranked by residual failure rate:
 |---|---|---|---|---|---|---|
 | FM-092 | PADL | transient | Bit wrong or stuck | 0.01200 | 0.00 % | 0.012000 |
 | FM-037 | AONL | transient | Counter or prescaler wrong or stuck | 0.14127 | 94.25 % | 0.008123 |
-| FM-024 | CTRLL | transient | Copy bit wrong, or restore of a good field | 0.16378 | 96.15 % | 0.006306 |
-| FM-125 | AONS2 | transient | Level wrong, late or stuck | 0.21700 | 98.10 % | 0.004123 |
-| FM-008 | CSR | transient | Count bit wrong or stuck | 0.52864 | 99.27 % | 0.003859 |
+| FM-125 | AONS2 | transient | Level wrong, late or stuck | 0.21700 | 96.95 % | 0.006618 |
+| FM-024 | CTRLL | transient | Copy bit wrong, or restore of a good field | 0.16314 | 96.43 % | 0.005824 |
+| FM-008 | CSR | transient | Count bit wrong or stuck | 0.52864 | 99.24 % | 0.004018 |
+| FM-090 | PADL | transient | Hold flag or request lost | 0.00360 | 0.00 % | 0.003600 |
 | FM-039 | AONL | transient | Wake status or request wrong | 0.05729 | 94.25 % | 0.003294 |
 | FM-036 | AONL | transient | Level wrong or stuck | 0.05023 | 94.25 % | 0.002888 |
-| FM-086 | PADL | transient | Selection bit wrong | 0.01680 | 82.82 % | 0.002886 |
-| FM-009 | CSR | transient | Setting bit wrong or stuck | 0.34485 | 99.27 % | 0.002517 |
-| FM-028 | CTRLL | transient | Edge or level missed or false | 0.06334 | 96.15 % | 0.002438 |
-| FM-048 | CAP | transient | Word wrong | 0.01425 | 85.68 % | 0.002041 |
-| FM-090 | PADL | transient | Hold flag or request lost | 0.00360 | 43.64 % | 0.002029 |
-| FM-029 | CTRLL | transient | Output stuck, lost or false | 0.04926 | 96.15 % | 0.001897 |
-| FM-026 | CTRLL | transient | Level or enable flop wrong or stuck | 0.04095 | 96.15 % | 0.001576 |
-| FM-072 | AONS | transient | Setting bit wrong | 0.15615 | 99.04 % | 0.001499 |
+| FM-009 | CSR | transient | Setting bit wrong or stuck | 0.34485 | 99.24 % | 0.002621 |
+| FM-091 | PADL | transient | Safe level without request | 0.00240 | 0.00 % | 0.002400 |
+| FM-028 | CTRLL | transient | Edge or level missed or false | 0.06309 | 96.43 % | 0.002252 |
+| FM-086 | PADL | transient | Selection bit wrong | 0.01680 | 87.54 % | 0.002093 |
+| FM-072 | AONS | transient | Setting bit wrong | 0.31087 | 99.35 % | 0.002021 |
+| FM-048 | CAP | transient | Word wrong | 0.01400 | 85.68 % | 0.002005 |
+| FM-029 | CTRLL | transient | Output stuck, lost or false | 0.04907 | 96.43 % | 0.001752 |
 
 The complete tables are in the workbook.
 
@@ -533,10 +540,10 @@ The complete tables are in the workbook.
 
 | Goal | Text | ASIL | SPFM perm. | SPFM trans. | LFM | PMHF (FIT) | Limits (SPFM, LFM, PMHF) | Unused allowance | Own modes controlled | Verdict | Failed gates |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| SG-01 | The GPIO shall not drive a pin with a wrong level, direction or source without an indication. | B | 99.93 % | 99.71 % | 93.41 % | 0.0169 | >= 90 %, >= 60 %, < 10 FIT | 83.54 % | 99.64 % | PASS | - |
-| SG-02 | The GPIO shall not fail to reach or hold the safe level on request, or release it early, without an indication. | B | 99.94 % | 99.74 % | 93.43 % | 0.0148 | >= 90 %, >= 60 %, < 10 FIT | 83.58 % | 99.68 % | PASS | - |
-| SG-03 | The GPIO shall not deliver a wrong pin level, captured word or edge count without an indication. | B | 99.43 % | 99.25 % | 94.27 % | 0.0521 | >= 90 %, >= 60 %, < 10 FIT | 85.69 % | 99.16 % | PASS | - |
-| SG-04 | The GPIO shall not lose, delay or falsely create an enabled event without an indication. | B | 99.61 % | 99.38 % | 94.12 % | 0.0413 | >= 90 %, >= 60 %, < 10 FIT | 85.31 % | 99.28 % | PASS | - |
+| SG-01 | The GPIO shall not drive a pin with a wrong level, direction or source without an indication. | B | 99.92 % | 99.74 % | 93.38 % | 0.0152 | >= 90 %, >= 60 %, < 10 FIT | 83.45 % | 99.68 % | PASS | - |
+| SG-02 | The GPIO shall not fail to reach or hold the safe level on request, or release it early, without an indication. | B | 99.86 % | 99.70 % | 93.39 % | 0.0177 | >= 90 %, >= 60 %, < 10 FIT | 83.47 % | 99.62 % | PASS | - |
+| SG-03 | The GPIO shall not deliver a wrong pin level, captured word or edge count without an indication. | B | 99.33 % | 99.22 % | 94.38 % | 0.0570 | >= 90 %, >= 60 %, < 10 FIT | 85.95 % | 99.13 % | PASS | - |
+| SG-04 | The GPIO shall not lose, delay or falsely create an enabled event without an indication. | B | 99.50 % | 99.35 % | 94.21 % | 0.0458 | >= 90 %, >= 60 %, < 10 FIT | 85.53 % | 99.25 % | PASS | - |
 
 Each safety goal is judged on its own and the weakest one decides. A goal counts all failure modes of the blocks that can violate it; modes without effect on it are safe faults. `Own modes controlled` leaves these safe faults out: a low value next to a PASS means that the logic of this goal is weak and only small compared with its blocks. `Unused allowance` is the part of the permitted uncovered failure rate that is still free.
 
@@ -546,18 +553,18 @@ A block without protection stays visible here, also when the total passes.
 
 | Block | Name | SPFM perm. | SPFM trans. | Residual (FIT) | Part of all residual | Note |
 |---|---|---|---|---|---|---|
-| PADL | Pad mux and checks | 95.41 % | 89.07 % | 0.020153 | 26.35 % | below the target |
-| CTRLL | u_ctrl and agreement logic | 99.86 % | 96.15 % | 0.014846 | 19.41 % | - |
-| AONL | u_aon | 99.69 % | 94.25 % | 0.014618 | 19.11 % | - |
-| CSR | u_csr | 99.66 % | 99.29 % | 0.009227 | 12.06 % | - |
-| AONS2 | u_sync_lvl, u_sync_wake, second | 97.23 % | 98.10 % | 0.004267 | 5.57 % | mechanism, counted in the LFM |
-| CAP | u_cap | 98.97 % | 85.68 % | 0.004094 | 5.35 % | below the target |
-| AONS | u_sync_lvl, u_sync_wake, first | 96.71 % | 99.04 % | 0.002492 | 3.25 % | - |
-| CTRLS | u_sync_apb, first channel | 92.29 % | 98.34 % | 0.002097 | 2.74 % | - |
-| CTRLS2 | u_sync_apb, second channel | 97.62 % | 98.52 % | 0.001537 | 2.00 % | mechanism, counted in the LFM |
-| RSTS | Reset synchronizers | 67.40 % | 67.52 % | 0.001503 | 1.96 % | below the target |
-| TOPL | Bus logic u_bus | 97.76 % | 90.45 % | 0.001073 | 1.40 % | - |
-| PADS1 | Safe request synchronizer | 82.41 % | 43.64 % | 0.000568 | 0.74 % | weak |
+| PADL | Pad mux and checks | 94.34 % | 88.24 % | 0.021879 | 26.47 % | below the target |
+| AONL | u_aon | 99.70 % | 94.25 % | 0.014620 | 17.69 % | - |
+| CTRLL | u_ctrl and agreement logic | 99.86 % | 96.43 % | 0.013718 | 16.60 % | - |
+| CSR | u_csr | 99.67 % | 99.26 % | 0.009586 | 11.60 % | - |
+| AONS2 | u_sync_lvl, u_sync_wake, second | 97.25 % | 96.95 % | 0.006762 | 8.18 % | mechanism, counted in the LFM |
+| CAP | u_cap | 98.97 % | 85.68 % | 0.004022 | 4.86 % | below the target |
+| CTRLS | u_sync_apb, first channel | 92.44 % | 98.34 % | 0.003913 | 4.73 % | - |
+| AONS | u_sync_lvl, u_sync_wake, first | 96.47 % | 99.35 % | 0.003425 | 4.14 % | - |
+| RSTS | Reset synchronizers | 64.26 % | 67.52 % | 0.001508 | 1.82 % | below the target |
+| TOPL | Bus logic u_bus | 95.26 % | 90.45 % | 0.001103 | 1.33 % | - |
+| CTRLS2 | u_sync_apb, second channel | 97.76 % | 98.99 % | 0.001064 | 1.28 % | mechanism, counted in the LFM |
+| PADS1 | Safe request synchronizer | 0.00 % | 0.00 % | 0.001024 | 1.23 % | UNPROTECTED |
 | LSA | Core copy | 100.00 % | 100.00 % | 0.000000 | 0.00 % | mechanism, counted in the LFM |
 | LSAC | u_dcls_core | 100.00 % | 100.00 % | 0.000000 | 0.00 % | mechanism, counted in the LFM |
 | LSN | AON copy | 100.00 % | 100.00 % | 0.000000 | 0.00 % | mechanism, counted in the LFM |
@@ -571,17 +578,17 @@ Verdict of CFG-B with other inputs:
 
 | Changed input | SPFM perm. | SPFM trans. | LFM | PMHF (FIT) | Weakest goal | Verdict |
 |---|---|---|---|---|---|---|
-| As modelled | 99.43 % | 99.25 % | 93.41 % | 0.0521 | SG-01 | PASS |
-| Equal shares for all failure modes of a block | 98.78 % | 99.09 % | 93.63 % | 0.0646 | SG-01 | PASS |
-| No safe faults | 99.43 % | 99.25 % | 93.41 % | 0.0521 | SG-01 | PASS |
-| All base failure rates doubled | 99.43 % | 99.25 % | 93.41 % | 0.1043 | SG-01 | PASS |
+| As modelled | 99.33 % | 99.22 % | 93.38 % | 0.0570 | SG-01 | PASS |
+| Equal shares for all failure modes of a block | 98.62 % | 98.98 % | 93.62 % | 0.0694 | SG-02 | PASS |
+| No safe faults | 99.33 % | 99.22 % | 93.38 % | 0.0570 | SG-01 | PASS |
+| All base failure rates doubled | 99.33 % | 99.22 % | 93.38 % | 0.1139 | SG-01 | PASS |
 
 Coverage of one mechanism that may be lost, as a fraction of its value, while every gate still passes. A mechanism that decides the verdict needs evidence first:
 
 | Mechanism | Name | Coverage that may be lost | Meaning | Coverage method |
 |---|---|---|---|---|
-| SM-07 | Register and control lockstep (DCLS) | 42.06 % | - | fault_injection |
-| SM-11 | Duplicate synchronizers | 97.75 % | - | fault_injection |
+| SM-07 | Register and control lockstep (DCLS) | 43.33 % | - | fault_injection |
+| SM-11 | Duplicate synchronizers | 68.16 % | - | fault_injection |
 | SM-01 | APB interface parity | none is needed | - | fault_injection |
 | SM-02 | Configuration parity | none is needed | - | expert |
 | SM-03 | Output loopback check | none is needed | - | expert |
@@ -616,14 +623,14 @@ Coverage of one mechanism that may be lost, as a fraction of its value, while ev
 
 CFG-B is the design as built and the approved set. CFG-1 is the same RTL with `PARA_ASIL_TARGET` = 0. CFG-BN shows the result when the SoC part is missing.
 
-The added area is 123 % of the functional logic of the same build. That logic already contains the difference filters of the synchronizers; compared with the build of level 0 the total grows by about 152 %.
+The added area is 117 % of the functional logic of the same build. That logic already contains the difference filters of the synchronizers; compared with the build of level 0 the total grows by about 161 %.
 
 | Config | Name | SPFM perm. | SPFM trans. | LFM | PMHF (FIT) | Area | Score | Verdict | Failed gates | Weakest goal | Worst row | At integration | Element alone |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CFG-0 | No mechanism | 31.33 % | 30.33 % | 83.28 % | 1.8114 | 0.00 % | 64.3 | FAIL (estimate) | SPFM permanent, SPFM transient | SG-03 | FM-008 | - | same |
-| CFG-1 | PARA_ASIL_TARGET = 0 | 31.64 % | 30.35 % | 90.76 % | 1.8105 | 0.00 % | 74.3 | FAIL (estimate) | SPFM permanent, SPFM transient | SG-03 | FM-008 | SM-14, SM-15, SM-16 | FAIL (estimate), 74.3 |
-| CFG-B | As built, level 1 | 99.43 % | 99.25 % | 93.41 % | 0.0521 | 123.16 % | 92.8 | PASS (estimate) | - | SG-01 | FM-092 | SM-14, SM-15, SM-16 | PASS (estimate), 92.8 |
-| CFG-BN | As built, SoC part missing | 99.43 % | 99.25 % | 70.66 % | 0.0521 | 123.16 % | 92.8 | PASS (estimate) | - | SG-01 | FM-092 | - | same |
+| CFG-0 | No mechanism | 30.87 % | 26.84 % | 82.02 % | 2.1355 | 0.00 % | 64.1 | FAIL (estimate) | SPFM permanent, SPFM transient | SG-03 | FM-008 | - | same |
+| CFG-1 | PARA_ASIL_TARGET = 0 | 31.18 % | 26.85 % | 90.62 % | 2.1345 | 0.00 % | 74.1 | FAIL (estimate) | SPFM permanent, SPFM transient | SG-03 | FM-008 | SM-14, SM-15, SM-16 | FAIL (estimate), 74.1 |
+| CFG-B | As built, level 1 | 99.33 % | 99.22 % | 93.38 % | 0.0570 | 116.98 % | 93.0 | PASS (estimate) | - | SG-01 | FM-092 | SM-14, SM-15, SM-16 | PASS (estimate), 93.0 |
+| CFG-BN | As built, SoC part missing | 99.33 % | 99.22 % | 70.29 % | 0.0570 | 116.98 % | 93.0 | PASS (estimate) | - | SG-02 | FM-092 | - | same |
 
 > **Note:** Mechanisms under `At integration` are implemented outside this element, by the integrator, and are credited in the metrics, score and verdict. The credit is valid only when the integrator fulfils the named Assumption of Use; `Element alone` shows the result without it. Their hardware, failure rate and area are not in this FMEDA.
 
@@ -648,10 +655,10 @@ Designs that reach every gate:
 
 | Design | Aim | Mechanisms | Area | Latency (cycles) | Unused allowance | Weakest goal | Verdict | Proof |
 |---|---|---|---|---|---|---|---|---|
-| Selected: CFG-B | choice of the user | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-14, SM-15, SM-16 | 123.16 % | 0 | 83.54 % | SG-01 | PASS | - |
-| Smallest area | least added area that passes | SM-07, SM-10, SM-11 | 102.06 % | 0 | 30.17 % | SG-01 | PASS | proven minimum |
-| Balanced | least added area that keeps 25 % of every allowance unused | SM-07, SM-10, SM-11 | 102.06 % | 0 | 30.17 % | SG-01 | PASS | proven minimum |
-| Largest margin | largest margin that was found | SM-07, SM-08, SM-09, SM-10, SM-11, SM-16 | 123.16 % | 0 | 83.67 % | SG-01 | PASS | best found |
+| Selected: CFG-B | choice of the user | SM-01, SM-02, SM-03, SM-04, SM-05, SM-07, SM-08, SM-09, SM-10, SM-11, SM-14, SM-15, SM-16 | 116.98 % | 0 | 83.45 % | SG-01 | PASS | - |
+| Smallest area | least added area that passes | SM-07, SM-10, SM-11 | 96.43 % | 0 | 29.00 % | SG-01 | PASS | proven minimum |
+| Balanced | least added area that keeps 25 % of every allowance unused | SM-07, SM-10, SM-11 | 96.43 % | 0 | 29.00 % | SG-01 | PASS | proven minimum |
+| Largest margin | largest margin that was found | SM-07, SM-08, SM-09, SM-10, SM-11, SM-16 | 116.98 % | 0 | 83.58 % | SG-01 | PASS | best found |
 
 The search obeys every gate of every goal, the fault tolerant time, the alarm path, `requires` and `excludes`, the measures against dependent failures, and the limits in `optimize`. It cannot know a reason that is missing in the model: a mechanism that serves availability, debug or a customer requirement belongs in `optimize.must`.
 
@@ -659,12 +666,12 @@ What each mechanism of CFG-B buys:
 
 | Mechanism | Name | Added kgate | Latency (cycles) | Power | Verification effort | Residual FIT it removes | FIT per kgate | What fails without it |
 |---|---|---|---|---|---|---|---|---|
-| SM-07 | Register and control lockstep (DCLS) | 72.22 | 0 | low | done in simulation, see dv_spec | 1.540658 | 0.021333 | SPFM permanent, SPFM transient, SM-09 needs it |
-| SM-08 | Always-on lockstep (DCLS) | 13.24 | 0 | low | done in simulation, see dv_spec | 0.254874 | 0.019255 | extra: without it the wake-up path has no check |
-| SM-11 | Duplicate synchronizers | 3.80 | 0 | low | done in simulation, see dv_spec | 0.326902 | 0.085936 | SM-07 needs it, SM-08 needs it |
-| SM-09 | Pad output monitor | 2.69 | 0 | low | done in simulation, see dv_spec | 0.009525 | 0.003542 | extra: the lockstep ends before the pad mux |
-| SM-10 | Alarm block and error injection | 0.99 | 0 | low | done in simulation, see dv_spec | 0.000000 | 0.000000 | SM-07 needs it, SM-08 needs it, SM-09 needs it, alarm path |
-| SM-01 | APB interface parity | 0.00 | 0 | low | done in simulation, see dv_spec | 0.000922 | no gates | extra: the error answer blocks a bad access |
+| SM-07 | Register and control lockstep (DCLS) | 72.92 | 0 | low | done in simulation, see dv_spec | 1.540184 | 0.021120 | SPFM permanent, SPFM transient, SM-09 needs it |
+| SM-08 | Always-on lockstep (DCLS) | 13.88 | 0 | low | done in simulation, see dv_spec | 0.256103 | 0.018450 | extra: without it the wake-up path has no check |
+| SM-11 | Duplicate synchronizers | 3.80 | 0 | low | done in simulation, see dv_spec | 0.646216 | 0.169878 | SPFM transient, SM-07 needs it, SM-08 needs it |
+| SM-09 | Pad output monitor | 2.69 | 0 | low | done in simulation, see dv_spec | 0.007483 | 0.002777 | extra: the lockstep ends before the pad mux |
+| SM-10 | Alarm block and error injection | 1.09 | 0 | low | done in simulation, see dv_spec | 0.000000 | 0.000000 | SM-07 needs it, SM-08 needs it, SM-09 needs it, alarm path |
+| SM-01 | APB interface parity | 0.00 | 0 | low | done in simulation, see dv_spec | 0.000948 | no gates | extra: the error answer blocks a bad access |
 | SM-02 | Configuration parity | 0.00 | 0 | low | done in simulation, see dv_spec | 0.000000 | no gates | extra: watches the pad settings in the main logic |
 | SM-03 | Output loopback check | 0.00 | 0 | low | done in simulation, see dv_spec | 0.000000 | no gates | extra: the only check that reaches the pad |
 | SM-04 | Pin lock with restore | 0.00 | 0 | low | done in simulation, see dv_spec | 0.000000 | no gates | extra: protects locked settings against software |
@@ -675,7 +682,7 @@ What each mechanism of CFG-B buys:
 
 ## 10. Verification and fault injection plan
 
-The campaigns ran on 2026-12-29 on a generic gate netlist of the 8-pin build (CFG-ASILB). Every gate and flop of the functional blocks was tested with both stuck-at faults; u_csr and the copies by random samples. The sample sizes were fixed before the run. The script is `verification_v2/scripts/run_fi.py`, the results are in `verification_v2/logs/fault_injection_summary.csv`.
+The campaigns ran on 2026-12-30 on a generic gate netlist of the 8-pin build (CFG-ASILB). Every gate and flop of the functional blocks was tested with both stuck-at faults; u_csr and the copies by random samples. The sample sizes were fixed before the run. The script is `verification_v2/scripts/run_fi.py`, the results are in `verification_v2/logs/fault_injection_summary.csv`.
 
 An earlier campaign, which `verification_v2/dv_spec.md` reported until 2026-12-29, counted pins that the alarm itself had put into the safe state as wrong outputs. It showed too many detected faults. None of its values is used here.
 
@@ -683,21 +690,21 @@ The coverage values do not contain faults in the clock tree, in the reset source
 
 | ID | Target | Fault model | Level | Mechanism | Faults / fault list | Faults needed | Confidence | Workload | Observation points | Diagnostic points | Window (ms) | Pass criterion | Measured coverage |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FI-01 | u_csr, u_ctrl, u_cap, bus reset | stuck-at 0 and 1 | netlist | SM-07 | 7910 / 7910 | 367 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | u_csr: random sample of 2000, size fixed before the run; other blocks: every fault of the list | 100.00 %, lower bound 99.91 % |
-| FI-02 | u_aon, AON resets | stuck-at 0 and 1 | netlist | SM-08 | 2332 / 2332 | 330 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 99.69 % |
-| FI-03 | pad mux and selection, safe control | stuck-at 0 and 1 | netlist | SM-09 | 410 / 410 | 199 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 99.06 % |
-| FI-04 | first synchronizers AONS | stuck-at 0 and 1 | netlist | SM-11 | 2252 / 2252 | 329 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 96.71 % |
-| FI-05 | first synchronizers CTRLS | stuck-at 0 and 1 | netlist | SM-11 | 832 / 832 | 264 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 92.29 % |
-| FI-06 | second synchronizers AONS2 | stuck-at 0 and 1 | netlist | SM-11 | 380 / 292 | 167 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | random sample, size fixed before the run | 100.00 %, lower bound 97.23 % |
-| FI-07 | second synchronizers CTRLS2 | stuck-at 0 and 1 | netlist | SM-11 | 380 / 112 | 87 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | random sample, size fixed before the run | 100.00 %, lower bound 97.62 % |
-| FI-08 | bus response and access gate | stuck-at 0 and 1 | netlist | SM-01 | 298 / 298 | 169 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n or the response parity at the bus host | 0.018 | every fault of the list once | 98.19 %, lower bound 95.45 % |
-| FI-09 | u_csr, u_ctrl, u_cap, bus reset | bit flip in a flop | netlist | SM-07 | 2318 / 2318 | 330 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | u_csr: random sample of 1726, size fixed before the run; other blocks: every fault of the list | 100.00 %, lower bound 99.41 % |
+| FI-01 | u_csr, u_ctrl, u_cap, bus reset | stuck-at 0 and 1 | netlist | SM-07 | 7938 / 7938 | 367 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | u_csr: random sample of 2000, size fixed before the run; other blocks: every fault of the list | 100.00 %, lower bound 99.91 % |
+| FI-02 | u_aon, AON resets | stuck-at 0 and 1 | netlist | SM-08 | 2332 / 2332 | 330 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 99.70 % |
+| FI-03 | pad mux and selection, safe control | stuck-at 0 and 1 | netlist | SM-09 | 410 / 410 | 199 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 95.55 %, lower bound 93.08 % |
+| FI-04 | first synchronizers AONS | stuck-at 0 and 1 | netlist | SM-11 | 2252 / 2252 | 329 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 96.47 % |
+| FI-05 | first synchronizers CTRLS | stuck-at 0 and 1 | netlist | SM-11 | 832 / 832 | 264 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every fault of the list once | 100.00 %, lower bound 92.44 % |
+| FI-06 | second synchronizers AONS2 | stuck-at 0 and 1 | netlist | SM-11 | 380 / 292 | 167 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | random sample, size fixed before the run | 100.00 %, lower bound 97.25 % |
+| FI-07 | second synchronizers CTRLS2 | stuck-at 0 and 1 | netlist | SM-11 | 380 / 112 | 87 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | random sample, size fixed before the run | 100.00 %, lower bound 97.76 % |
+| FI-08 | bus response and access gate | stuck-at 0 and 1 | netlist | SM-01 | 298 / 298 | 169 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n or the response parity at the bus host | 0.018 | every fault of the list once | 94.22 %, lower bound 90.36 % |
+| FI-09 | u_csr, u_ctrl, u_cap, bus reset | bit flip in a flop | netlist | SM-07 | 2318 / 2318 | 330 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | u_csr: random sample of 1726, size fixed before the run; other blocks: every fault of the list | 100.00 %, lower bound 99.39 % |
 | FI-10 | u_aon, AON resets | bit flip in a flop | netlist | SM-08 | 356 / 356 | 186 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every flop at least twice at random times | 100.00 %, lower bound 95.00 % |
-| FI-11 | pad mux and selection, safe control | bit flip in a flop | netlist | SM-09 | 40 / 40 | 37 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every flop at least twice at random times | 94.28 %, lower bound 81.39 % |
-| FI-12 | first synchronizers AONS | bit flip in a flop | netlist | SM-11 | 592 / 592 | 234 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; every flop at least twice at random times | 99.83 %, lower bound 99.04 % |
+| FI-11 | pad mux and selection, safe control | bit flip in a flop | netlist | SM-09 | 40 / 40 | 37 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | every flop at least twice at random times | 81.81 %, lower bound 65.61 % |
+| FI-12 | first synchronizers AONS | bit flip in a flop | netlist | SM-11 | 592 / 592 | 234 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; every flop at least twice at random times | 100.00 %, lower bound 99.35 % |
 | FI-13 | first synchronizers CTRLS | bit flip in a flop | netlist | SM-11 | 228 / 228 | 144 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; every flop at least twice at random times | 100.00 %, lower bound 98.34 % |
-| FI-14 | second synchronizers AONS2 | bit flip in a flop | netlist | SM-11 | 380 / 146 | 106 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; random sample, size fixed before the run | 99.47 %, lower bound 98.10 % |
-| FI-15 | second synchronizers CTRLS2 | bit flip in a flop | netlist | SM-11 | 380 / 56 | 49 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; random sample, size fixed before the run | 99.73 %, lower bound 98.52 % |
+| FI-14 | second synchronizers AONS2 | bit flip in a flop | netlist | SM-11 | 380 / 146 | 106 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; random sample, size fixed before the run | 98.68 %, lower bound 96.95 % |
+| FI-15 | second synchronizers CTRLS2 | bit flip in a flop | netlist | SM-11 | 380 / 56 | 49 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n | 0.018 | controlled: no wrong output, or an alarm; random sample, size fixed before the run | 100.00 %, lower bound 98.99 % |
 | FI-16 | bus response and access gate | bit flip in a flop | netlist | SM-01 | 6 / 6 | 6 | 95 %, +/- 5 % | t_sfty_load at 8 pins, seeds 1 and 2: bus, pins, events, capture, wake-up and safe request, fault at a random time | all functional outputs, against the fault-free netlist; the reaction from the alarm to the pads is cut | o_safety_alarm_p/n or the response parity at the bus host | 0.018 | every flop at least twice at random times | 66.66 %, lower bound 29.99 % |
 
 The coverage counts detected faults against all dangerous faults; safe faults are left out. The model may claim at most the lower bound.
@@ -711,10 +718,10 @@ The coverage counts detected faults against all dangerous faults; safe faults ar
 | OI-03 | The campaigns used the 8-pin build, one workload with two seeds and a zero-delay netlist of generic gates. | verification | coverage must be confirmed with the final library netlist and the pin count of the product |
 | OI-04 | Specification section 12 says only that a configuration error is reported; it does not say that the reference reloads after an error, so an error is reported once. | designer | software may clear the error without repair |
 | OI-05 | SM-14 and SM-15 have no FMEDA row: the failure rate of clock and reset sources is outside the IP. They act on common causes (DFI-01, DFI-02). | integrator | no effect on the metrics, needed for the lockstep argument |
-| OI-06 | Bit flips in small groups (pad selection, safe control, resets) gave few dangerous faults, so their lower bounds are low although almost all were detected. | verification | pessimistic; more flips can raise the bound |
+| OI-06 | Bit flips in small groups (pad selection, safe control, resets) gave few dangerous faults, so their lower bounds are low. | verification | pessimistic; more flips can raise the bound |
 | OI-07 | Upsets in combinational logic were not injected and have no failure rate in the model. | safety engineer | transient failure rate is too low if pulses are captured often |
-| OI-08 | The size of the 32-pin build was measured before the last small change of the pad logic, which removed 12 cells. | designer | none on the verdict |
-| OI-09 | The sizes and the measured fault coverage are from the RTL before the fixes of BUG-019 to BUG-021 (2026-12-29). They add a ready flag, a synchronizer and a compare delay to the check logic (about 9 flops). | verification | expected to be small, not measured; repeat the fault injection before sign-off |
+| OI-10 | A single upset of the clear ready flag of the wake logic (reg_rdy_dly in m_gpio_aon, 4 flops) makes the output fall for one AON cycle. The comparator reports a difference of this output only after 4 cycles in a row, because the output may fall without a clock. One such upset gave two wrong bus reads without an alarm. | RTL designer | counted as undetected in the transient coverage of the always-on logic; decide whether to change the RTL |
+| OI-12 | The safe control (request synchronizer, edge detect and hold flag) has no check at this level. The pad monitor takes the same hold flag for its expected value, so it agrees with a wrong one. In the campaign none of the 24 faults with a wrong output raised an alarm: the safe level came without a request, or a latched safe level was released too early. | safety engineer | counted as undetected; SG-02 still passes because the logic is small (about 10 cells); decide whether to accept it, to use level 2, or to check the hold flag |
 
 ## 12. Improvement recommendations
 
@@ -740,7 +747,7 @@ Start: CFG-B As built, level 1
 
 | SPFM perm. | SPFM trans. | LFM | PMHF (FIT) | Area | Score | Failed gates |
 |---|---|---|---|---|---|---|
-| 99.43 % | 99.25 % | 93.41 % | 0.0521 | 123.16 % | 92.8 | none |
+| 99.33 % | 99.22 % | 93.38 % | 0.0570 | 116.98 % | 93.0 | none |
 
 CFG-B reaches every gate (estimate).
 
@@ -750,12 +757,12 @@ Largest residual failure modes that remain at the end of the path:
 |---|---|---|---|---|---|
 | FM-092 | Pad mux and checks | transient | Bit wrong or stuck | 0.00 % | 0.012000 |
 | FM-037 | u_aon | transient | Counter or prescaler wrong or stuck | 94.25 % | 0.008123 |
-| FM-024 | u_ctrl and agreement logic | transient | Copy bit wrong, or restore of a good field | 96.15 % | 0.006306 |
-| FM-125 | u_sync_lvl, u_sync_wake, second | transient | Level wrong, late or stuck | 98.10 % | 0.004123 |
-| FM-008 | u_csr | transient | Count bit wrong or stuck | 99.27 % | 0.003859 |
+| FM-125 | u_sync_lvl, u_sync_wake, second | transient | Level wrong, late or stuck | 96.95 % | 0.006618 |
+| FM-024 | u_ctrl and agreement logic | transient | Copy bit wrong, or restore of a good field | 96.43 % | 0.005824 |
+| FM-008 | u_csr | transient | Count bit wrong or stuck | 99.24 % | 0.004018 |
+| FM-090 | Pad mux and checks | transient | Hold flag or request lost | 0.00 % | 0.003600 |
 | FM-039 | u_aon | transient | Wake status or request wrong | 94.25 % | 0.003294 |
 | FM-036 | u_aon | transient | Level wrong or stuck | 94.25 % | 0.002888 |
-| FM-086 | Pad mux and checks | transient | Selection bit wrong | 82.82 % | 0.002886 |
 
 ## 13. Systematic faults and freedom from interference
 
@@ -769,10 +776,10 @@ Random hardware metrics say nothing about design errors. These activities contro
 | Robust design principles are kept: synchronous, modular, defined after reset | open | - | designer |
 | RTL coding rules are checked | done | RTL rule check of rtl_v2: PASS | - |
 | Lint is clean or every finding is explained | done | parameter check with Icarus and Verilator lint, verification_v2/dv_spec.md | - |
-| Clock domain crossings are reviewed | open | - | designer: review of 2026-12-26 is older than the safety logic |
-| Reset domain crossings are reviewed | open | - | designer: review of 2026-12-26 is older than the safety logic |
+| Clock domain crossings are reviewed | open | - | designer: review of 2026-12-29 covers the safety logic; findings X-04 and X-05 wait for a decision |
+| Reset domain crossings are reviewed | open | - | designer: review of 2026-12-29 covers the safety logic; findings X-04 and X-05 wait for a decision |
 | Third-party macros are validated and used within their constraints | open | - | designer |
-| Functional verification covers every requirement | done | verification_v2/dv_spec.md: 548 of 548 runs, 29 of 29 planted faults found; engineer sign-off open | - |
+| Functional verification covers every requirement | done | verification_v2/dv_spec.md: 560 of 560 runs, 31 of 31 planted faults found; engineer sign-off open | - |
 | Code and functional coverage are closed | open | - | verification: code coverage with the safety level on |
 | Timing constraints and timing are reviewed | open | - | designer: no SDC |
 | Netlist is equivalent to the RTL, safety logic is not optimised away | open | - | integrator |
@@ -783,7 +790,7 @@ Random hardware metrics say nothing about design errors. These activities contro
 | Design rules and layout against schematic are clean | open | - | integrator |
 | Manufacturing test coverage and screening of early failures are defined | open | - | integrator |
 | Characterisation, error injection and qualification are done on silicon | open | - | integrator |
-| Versions of specification, RTL, model and evidence are recorded | done | git, commit 5e2bec2 | - |
+| Versions of specification, RTL, model and evidence are recorded | done | git, commit 5319dea | - |
 | Confidence in the tools is assessed | open | - | safety engineer: no tool qualification |
 
 ### Redundancy in the netlist

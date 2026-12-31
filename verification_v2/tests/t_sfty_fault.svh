@@ -86,8 +86,8 @@ task automatic t_sfty_fault;
     sf_one(100, 12'h200, "pad stuck against the driver");
     sf_one(101, 12'h400, "flipped configuration flop");
     sf_one(102, 12'h800, "select wire of the bus");
+    sf_one(21, 12'h100, "hold flag of one safe control");
     if (P_ASIL_TARGET >= 2) begin
-      sf_one(21, 12'h100, "hold flag of one safe path");
       // either path alone, with the clock stopped
       for (k = 30; k <= 31; k = k + 1) begin
         alm_allow = 12'hFFF;

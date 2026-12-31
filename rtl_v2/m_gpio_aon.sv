@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-30
  * Description  : GPIO 2.0 always-on input path (spec M01): two-sample glitch
  *                filter with a valid flag, optional debounce (pins of PARA_DBNC_PINS) and
  *                optional wake-up detector with sticky status and a toggle-handshake clear.
@@ -12,7 +12,8 @@
  *                the synchronized request toggle changes (CDC-004). The level path (filter,
  *                debounce and its bank) has its own reset i_rst_n_lvl, which falls at least one
  *                AON cycle after i_rst_n_aon, so the valid flag always falls
- *                before the levels and rises after them (DEC-031).
+ *                before the levels and rises after them (DEC-031). At a safety level two flops
+ *                hold the clear ready flag (DEC-049).
  */
 `timescale 1ns/1ps
 
@@ -73,7 +74,7 @@ module m_gpio_aon #(
 
   // Handshake reset: asserted by a reset of either domain, released in CLK-AON
   input  wire                     i_rst_n_hs,
-  output logic                    o_clr_rdy,
+  output logic [1:0]              o_clr_rdy,
 
   // Filtered levels and wake status
   output logic [PARA_PIN_NUM-1:0] o_lvl_aon,
@@ -303,7 +304,6 @@ module m_gpio_aon #(
     logic                    reg_req_d;
     logic                    reg_req_d2;
     logic                    reg_ack_tgl;
-    logic [3:0]              reg_rdy_dly;
     logic                    w_clr;
     logic [PARA_PIN_NUM-1:0] w_rise;
     logic [PARA_PIN_NUM-1:0] w_fall;
@@ -346,15 +346,45 @@ module m_gpio_aon #(
     // Clear ready (DEC-029): falls with a reset of either domain and returns 4 cycles after the
     // synchronous release of i_rst_n_hs, when no old request toggle is left in the
     // synchronizer and the acknowledge has settled.
-    always_ff @(posedge i_clk_aon, negedge i_rst_n_hs) begin : p_ff_clr_rdy
-      if (!i_rst_n_hs)
-        reg_rdy_dly <= '0;
-      else
-        reg_rdy_dly <= {reg_rdy_dly[2:0], 1'b1};
-    end
+    if (PARA_DUAL_EN == 32'd1) begin : gen_rdy2
+      logic [2:0] reg_rdy_dly;
+      logic       reg_rdy;
+      logic       reg_rdy_n;
+      logic       w_rdy_nxt;
 
-    // The clear ready output is the last stage of the shift register.
-    assign o_clr_rdy = reg_rdy_dly[3];
+      // Safety level: two flops of opposite polarity hold the flag, one for each synchronizer of
+      // CLK-APB. Either one keeps the other set, so one upset does not take the flag away
+      // (DEC-049).
+      assign w_rdy_nxt = reg_rdy_dly[2] | reg_rdy | ~reg_rdy_n;
+      // Delay after the release and the two flops of the flag.
+      always_ff @(posedge i_clk_aon, negedge i_rst_n_hs) begin : p_ff_clr_rdy
+        if (!i_rst_n_hs) begin
+          reg_rdy_dly <= '0;
+          reg_rdy     <= 1'b0;
+          reg_rdy_n   <= 1'b1;
+        end
+        else begin
+          reg_rdy_dly <= {reg_rdy_dly[1:0], 1'b1};
+          reg_rdy     <= w_rdy_nxt;
+          reg_rdy_n   <= ~w_rdy_nxt;
+        end
+      end
+      // Both flops of the flag, true polarity.
+      assign o_clr_rdy = {~reg_rdy_n, reg_rdy};
+    end
+    else begin : gen_rdy1
+      logic [3:0] reg_rdy_dly;
+
+      // Delay after the release.
+      always_ff @(posedge i_clk_aon, negedge i_rst_n_hs) begin : p_ff_clr_rdy
+        if (!i_rst_n_hs)
+          reg_rdy_dly <= '0;
+        else
+          reg_rdy_dly <= {reg_rdy_dly[2:0], 1'b1};
+      end
+      // The clear ready output is the last stage of the shift register.
+      assign o_clr_rdy = {reg_rdy_dly[3], reg_rdy_dly[3]};
+    end
 
     // Wake outputs and the clear acknowledge follow their flops.
     assign o_wake_sts    = reg_wake_sts;
@@ -366,7 +396,7 @@ module m_gpio_aon #(
     assign o_wake_sts    = '0;
     assign o_int_wake    = 1'b0;
     assign o_clr_ack_tgl = 1'b0;
-    assign o_clr_rdy     = 1'b0;
+    assign o_clr_rdy     = 2'b00;
   end
 
 endmodule

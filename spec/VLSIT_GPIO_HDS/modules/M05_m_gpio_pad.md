@@ -15,7 +15,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Module | `m_gpio_pad` |
 | Parent and instance names | `m_gpio_top` / `u_pad` |
 | Purpose | Pad boundary of the IP: selects the pad source of each pin (GPIO, alternate function 0 or 1), forces the safe state without a clock, gives each alternate function its input or idle level, checks the pad level against the driven level and checks the parity of the pad configuration |
-| TOP requirements implemented | REQ-FUNC-021 to REQ-FUNC-026, REQ-FUNC-032 and REQ-FUNC-034 (safe level), REQ-PARAM-005 (selection copy), REQ-PARAM-006 (`u_sync_safe`) |
+| TOP requirements implemented | REQ-FUNC-021 to REQ-FUNC-026, REQ-FUNC-032 and REQ-FUNC-034 (safe level), REQ-PARAM-005 (selection copy), REQ-PARAM-006 (request synchronizers) |
 | Clock and reset domains | CLK-APB with RST-APB; the safe override and the alternate paths are combinational and need no clock |
 | Hierarchy decision | DEC-009 of the TOP specification: about 300 RTL lines in five function blocks; kept apart from `m_gpio_ctrl` (10 function blocks) so that the feedthrough paths of EXC-004 and EXC-005 sit at one module boundary |
 
@@ -29,7 +29,8 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MF-04 | Output loopback check | `PARA_OCHK_EN` = 1 | REQ-FUNC-025 |
 | MF-05 | Configuration parity check with injection | `PARA_CFG_CHK_EN` = 1 | REQ-FUNC-026 |
 | MF-06 | Safe level on an alarm, without a clock | PARA_ASIL_TARGET >= 1 | REQ-FUNC-032 |
-| MF-07 | Second safe path from the settings of the lockstep copy, with compare | PARA_ASIL_TARGET = 2 | REQ-FUNC-034 |
+| MF-07 | Second control of the safe state: majority of three request synchronizers, second hold flag, compare | PARA_ASIL_TARGET = 1 or 2 | REQ-FUNC-034 |
+| MF-08 | Second override on the pads from the settings of the lockstep copy | PARA_ASIL_TARGET = 2 | REQ-FUNC-034 |
 | MF-08 | Loopback alarm of the watched pins and its test injection | PARA_ASIL_TARGET >= 1 | REQ-FUNC-032, REQ-FUNC-033 |
 
 ## 3. Functions
@@ -40,13 +41,13 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | MFN-02 | Pass alternate signals | Change of `i_alt0_out`, `i_alt0_oe`, `i_alt1_out`, `i_alt1_oe` | Pads follow | 0 (combinational) | REQ-FUNC-021 |
 | MFN-03 | Alternate input | Change of `i_pad_in` or of the selection | `o_alt0_in`, `o_alt1_in` show the pad or `i_alt_idle` | 0 (combinational) | REQ-FUNC-022 |
 | MFN-04 | Safe override | `i_safe_req` = 1 or hold = 1 | Safe pins show `i_safe_oe`, `i_safe_val` | 0 (combinational) | REQ-FUNC-023 |
-| MFN-05 | Safe hold | Rising edge of the synchronized request; at level 2 of either one of the two | hold set when `i_safe_latch` = 1; at level 2 both hold flags, with the setting of 2 cycles before (TOP DEC-045) | PARA_SYNC_STAGES + 1 | REQ-FUNC-024 |
-| MFN-06 | Safe release | `i_safe_rel_we` with the synchronized request 0; at level 2 with both requests 0 | Hold cleared | 1; 3 at level 2 (TOP DEC-045) | REQ-FUNC-024 |
+| MFN-05 | Safe hold | Rising edge of the synchronized request; with a safety level of the majority of three synchronizers (TOP DEC-048) | hold set when `i_safe_latch` = 1; with a safety level both hold flags, with the setting of 2 cycles before (TOP DEC-045) | PARA_SYNC_STAGES + 1 | REQ-FUNC-024 |
+| MFN-06 | Safe release | `i_safe_rel_we` with the synchronized request 0; with a safety level the majority | Hold cleared | 1; 3 with a safety level (TOP DEC-045, DEC-048) | REQ-FUNC-024 |
 | MFN-07 | Loopback check | Mismatch on `i_ochk_len` consecutive ticks | `o_ochk_set` bit, one cycle; the event of all pins is formed in u_core (DEC-042) | len x (presc + 1) + 1 | REQ-FUNC-025 |
 | MFN-08 | Configuration check | Parity of a protected value differs from its stored parity outside its update window | `o_cfg_err_evt` pulse | 1 | REQ-FUNC-026 |
 | MFN-09 | Safe level on an alarm | `i_force_p` = 1 | Pins with `i_safe_en` = 1 go to their safe state | 0 (combinational) | REQ-FUNC-032 |
-| MFN-10 | Second safe path | `i_safe_req` = 1, hold of the second path, or `i_force_n` = 0 | Pins with `i_safe_en_r` = 1 go to the safe state of the copy settings, also when the first path fails | 0 (combinational) | REQ-FUNC-034 |
-| MFN-11 | Compare of the two safe paths | The two hold flags or active terms differ, or `i_inj_dup` | `o_dup_err` = 1 for as long as the difference lasts; one cycle for an injection | 4 cycles of difference in a row + 1 | REQ-FUNC-034 |
+| MFN-10 | Second override (level 2) | `i_safe_req` = 1, second hold flag, or `i_force_n` = 0 | Pins with `i_safe_en_r` = 1 go to the safe state of the copy settings, also when the first override fails | 0 (combinational) | REQ-FUNC-034 |
+| MFN-11 | Compare of the safe control (level 1 and 2) | One of the three synchronizers differs from the majority, the two hold flags differ, or `i_inj_dup` | `o_dup_err` = 1 for as long as the difference lasts; one cycle for an injection | 4 cycles of difference in a row + 1 | REQ-FUNC-034 |
 
 ## 4. Architecture
 
@@ -54,10 +55,11 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync_safe | child instance (`m_vlsit_afifo_cell_sync`) | Synchronizes `i_safe_req` to CLK-APB with PARA_SYNC_STAGES flops (CDC-008) | PARA_SYNC_STAGES flops | `i_safe_req` (port) | `w_safe_req_s` (Safe control) |
-| Safe control | function | Edge detect of the synchronized request, hold flag with latch and release, clockless active term `w_safe_act` = (`i_safe_req` OR `reg_safe_hold`) AND PARA_SAFE_EN | `reg_safe_req_d`, `reg_safe_hold` | `w_safe_req_s`, `i_safe_req`, `i_safe_latch`, `i_safe_rel_we` | `w_safe_act` (Pad mux); `o_safe_req_s`, `o_safe_hold` (port) |
-| Safe path 2 | function | Second synchronizer of `i_safe_req`, hold flag and active term from the settings of the lockstep copy and `i_force_n`, in the reset of the copy; delay of the latch setting and the release write of Safe control by 2 cycles; compare with Safe control; present with PARA_ASIL_TARGET = 2 | hold flag, synchronizer, filter, 4 delay flops | `i_safe_req`, `i_safe_*_r`, `i_rst_n_r`, `i_force_n`, Safe control | Pad mux, `o_safe_hold_r`, `o_dup_err` |
-| Pad mux | function | Selection copy `reg_alt_sel` (reset value {`PARA_ALT_BOOT_HI`, `PARA_ALT_BOOT_LO`} cut to 2 x PARA_PIN_NUM bits, loads `i_alt_sel_nxt` every cycle); per pin 3-way source mux, then the safe override per pin with `i_safe_en` | `reg_alt_sel` (2 x PARA_PIN_NUM) | `i_gpio_out`, `i_gpio_oe`, alternate inputs, `w_safe_act`, `i_safe_en`, `i_safe_oe`, `i_safe_val` | `o_pad_out`, `o_pad_oe` (port); `reg_alt_sel` (Alt input gate, Config check); `w_chk_ok`, `w_drv_out`, `w_drv_oe` (Loopback check): the driven value from `i_gpio_*` and the safe state with `w_safe_req_s` or the hold flag, CLK-APB flops only (TOP DEC-030) |
+| u_sync_safe | child instance (`m_vlsit_afifo_cell_sync`) | Synchronizes `i_safe_req` to CLK-APB with PARA_SYNC_STAGES flops (CDC-008) | PARA_SYNC_STAGES flops | `i_safe_req` (port) | `w_req1_s` (Safe control, Safe path 2) |
+| u_dont_touch_sync_safe_r, u_dont_touch_sync_safe_v | child instances (`m_vlsit_afifo_cell_sync`), inside Safe path 2 in the diagram | Second and third synchronizer of `i_safe_req`, in the reset of the copy; present with PARA_ASIL_TARGET = 1 or 2 (TOP DEC-048) | PARA_SYNC_STAGES flops each | `i_safe_req` (port) | `w_req2_s`, `w_req3_s` (Safe path 2) |
+| Safe control | function | Edge detect of the synchronized request, hold flag with latch and release, clockless active term `w_safe_act` = (`i_safe_req` OR `reg_safe_hold`) AND PARA_SAFE_EN | `reg_safe_req_d`, `reg_safe_hold` | `w_req_v` (the majority from Safe path 2, or `w_req1_s` without a safety level), `i_safe_req`, `i_safe_latch`, `i_safe_rel_we` | `w_safe_act` (Pad mux); `o_safe_req_s`, `o_safe_hold` (port) |
+| Safe path 2 | function | Level 1 and 2: majority `w_req_v` of the three synchronizers, second hold flag from the settings of the lockstep copy in the reset of the copy, delay of the latch setting and the release write of Safe control by 2 cycles, compare of the majority with each synchronizer and of the two hold flags. Level 2 also: second override on the pads with the settings of the copy and `i_force_n` | hold flag, edge flop, filter (2), error, injection, 4 delay flops | `w_req1_s`, `i_safe_req`, `i_safe_*_r`, `i_rst_n_r`, `i_force_n`, Safe control | `w_req_v` (Safe control), Pad mux, `o_safe_hold_r`, `o_dup_err` |
+| Pad mux | function | Selection copy `reg_alt_sel` (reset value {`PARA_ALT_BOOT_HI`, `PARA_ALT_BOOT_LO`} cut to 2 x PARA_PIN_NUM bits, loads `i_alt_sel_nxt` every cycle); per pin 3-way source mux, then the safe override per pin with `i_safe_en` | `reg_alt_sel` (2 x PARA_PIN_NUM) | `i_gpio_out`, `i_gpio_oe`, alternate inputs, `w_safe_act`, `i_safe_en`, `i_safe_oe`, `i_safe_val` | `o_pad_out`, `o_pad_oe` (port); `reg_alt_sel` (Alt input gate, Config check); `w_chk_ok`, `w_drv_out`, `w_drv_oe` (Loopback check): the driven value from `i_gpio_*` and the safe state with `w_req_v` or the hold flag, CLK-APB flops only (TOP DEC-030) |
 | Alt input gate | function | Per pin and function: `o_altK_in` = selected ? `i_pad_in` : `i_alt_idle` | none | `reg_alt_sel`, `i_pad_in`, `i_alt_idle` | `o_alt0_in`, `o_alt1_in` (port) |
 | Loopback check | function | Tick prescaler, per-pin mismatch counter restarted by any change of the driven value or of the enable, report at `i_ochk_len` (0 treated as 1), saturating; at safety level 1 and 2 the test injection acts on the lowest watched pin under check, found in two stages: lowest group of 4 pins, then lowest pin in it (TOP DEC-044) | `reg_ochk_presc_cnt` (8 bits), `reg_ochk_cnt` (4 x PARA_PIN_NUM), `reg_drv_d` (2 x PARA_PIN_NUM) | `w_chk_ok`, `w_drv_out`, `w_drv_oe`, `i_pad_sync`, `i_ochk_en`, `i_ochk_presc`, `i_ochk_len` | `o_ochk_set` (port) |
 | Config check | function | Parity of 8 protected values (`i_reg_oe`, `i_reg_od`, `reg_alt_sel` low and high half, `i_reg_safe_en`, `i_reg_safe_oe`, `i_reg_safe_val`, `i_reg_safe_ctrl`); stored parity reloads while the check is off, during the 3-cycle window that starts with `i_cfg_upd[k]` (registered in `m_gpio_ctrl`, high in the first cycle with the new value, DEC-017) and in the cycle after a mismatch, so one corruption gives one `o_cfg_err_evt` pulse (DEC-016); injection inverts entry 0 on a rising edge of `i_cchk_inj` | `reg_par` (8), `reg_upd_win` (8 x 2-bit counters), `reg_inj_d` | `i_cchk_en`, `i_cchk_inj`, protected values, `i_cfg_upd`, `reg_alt_sel` | `o_cfg_err_evt` (port) |
@@ -193,7 +195,7 @@ Each disabled option keeps its ports; its function block is in a generate branch
       "row": 2,
       "col": 1,
       "row_name": "Safe path 2 (function)",
-      "function": "Second safe path from the settings of the lockstep copy, compared with the first (level 2).",
+      "function": "Second control of the safe state with vote and compare (level 1 and 2); second override (level 2).",
       "source": "Section 4.1",
       "block_type": "function"
     }
@@ -568,17 +570,17 @@ Each disabled option keeps its ports; its function block is in a generate branch
 | o_safe_req_s | output | 1 | level | CLK-APB | 0 | `gpio_safe_sts.req` | u_csr |
 | o_safe_hold | output | 1 | level | CLK-APB | 0 | `gpio_safe_sts.hold` | u_csr |
 | i_force_p | input | 1 | level | CLK-APB and CLK-AON | 0 | Safe level request of the alarm block, 1 = active; direct from flops | u_alarm |
-| i_force_n | input | 1 | level | CLK-APB and CLK-AON | 1 | Safe level request, 0 = active; second path | u_alarm |
+| i_force_n | input | 1 | level | CLK-APB and CLK-AON | 1 | Safe level request, 0 = active; second override (level 2) | u_alarm |
 | i_force_s | input | 1 | level | CLK-APB | 0 | Safe level request synchronous to CLK-APB, for the loopback check | u_alarm |
-| i_rst_n_r | input | 1 | reset | CLK-APB | 0 in reset | Reset of the second safe path | second reset synchronizer |
+| i_rst_n_r | input | 1 | reset | CLK-APB | 0 in reset | Reset of the second safe control and of its two synchronizers | second reset synchronizer |
 | i_safe_en_r | input | PARA_PIN_NUM | static | CLK-APB | 0 | Safe enable of the lockstep copy | u_dont_touch_core_r |
 | i_safe_oe_r | input | PARA_PIN_NUM | static | CLK-APB | 0 | Safe output enable of the copy | u_dont_touch_core_r |
 | i_safe_val_r | input | PARA_PIN_NUM | static | CLK-APB | 0 | Safe value of the copy | u_dont_touch_core_r |
 | i_safe_latch_r | input | 1 | static | CLK-APB | 0 | Hold selection of the copy | u_dont_touch_core_r |
 | i_safe_rel_we_r | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Release event of the copy | u_dont_touch_core_r |
-| i_inj_dup | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the compare of the two paths | u_core |
-| o_safe_hold_r | output | 1 | level | CLK-APB | 0 | Hold flag of the second path | u_mon |
-| o_dup_err | output | 1 | level | CLK-APB | 0 | The two safe paths differ | u_alarm |
+| i_inj_dup | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the compare of the safe control | u_core |
+| o_safe_hold_r | output | 1 | level | CLK-APB | 0 | Second hold flag; equal to `o_safe_hold` without a safety level | u_mon |
+| o_dup_err | output | 1 | level | CLK-APB | 0 | The safe control has a difference (MFN-11) | u_alarm |
 | i_sfty_pin | input | PARA_PIN_NUM | level | CLK-APB | 0 | Watched pins | u_core |
 | o_pad_dir | output | PARA_PIN_NUM | level | CLK-APB; async at level 0 | 0; pad at level 0 | Pad levels for the direct readback; one flop at a safety level, the pad itself at level 0 | u_core |
 | i_inj_ochk | input | 1 | pulse (1 cycle) | CLK-APB | 0 | Test request of the loopback check | u_core |
@@ -617,8 +619,8 @@ The lock-filtered inputs come from `m_gpio_ctrl`: for a locked pin they carry th
 | PARA_SAFE_EN | 1 | 0, 1 | 0: no `u_sync_safe`, no hold, `w_safe_act` = 0 |
 | PARA_OCHK_EN | 1 | 0, 1 | 0: no counters, `o_ochk_set` = 0 |
 | PARA_CFG_CHK_EN | 1 | 0, 1 | 0: no stored parity, `o_cfg_err_evt` = 0 |
-| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of `u_sync_safe`; status latency |
-| PARA_ASIL_TARGET | 0 | 0, 1, 2 | 1 or more: Safe level on an alarm and the loopback alarm; 2: the second safe path; 0: the ports of these functions are unused and the outputs 0 |
+| PARA_SYNC_STAGES | 2 | 2, 3 | Flops of each request synchronizer; status latency |
+| PARA_ASIL_TARGET | 0 | 0, 1, 2 | 1 or more: Safe level on an alarm and the loopback alarm, second control of the safe state with vote and compare; 2: also the second override; 0: the ports of these functions are unused and the outputs 0 |
 
 ## 7. FSMs
 

@@ -3,7 +3,9 @@
 // Lane 0 of each 64-bit word is the fault-free design, lanes 1 to 63 carry one fault each.  The port
 // activity of an Icarus VCD drives the inputs: at each time the clocks first, then the other inputs, so
 // an input that changes with a clock edge is sampled with its old value.  Unknown bits are driven 0.
-// The inputs do not react to a fault (open loop), which can only lower the measured coverage.
+// A pad follows the level that a faulty design drives, as in the testbench; a pad that is not driven keeps
+// the recorded level.  Without this the loopback check would report every wrong pad level, which it cannot
+// do on a chip when the expected level is wrong as well.  All other inputs do not react to a fault.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -111,7 +113,7 @@ int main(int ac, char** av) {
         W& y = v[g[it->first].y]; y = (y & ~it->second.first) | it->second.second; ++it;
       }
     };
-    auto settle = [&]() {
+    auto settle0 = [&]() {
       for (int k = 0; k < 12; ++k) {
         comb();
         bool ch = false;                        // asynchronous resets, then the stuck flops
@@ -125,6 +127,22 @@ int main(int ac, char** av) {
       }
       std::cerr << "the netlist does not settle\n"; std::exit(3);
     };
+    const std::vector<int> &pin = in.at("i_pad_in"), &pout = out.at("o_pad_out"), &poe = out.at("o_pad_oe");
+    std::vector<W> prec(pin.size(), 0);         // recorded pad levels
+    auto settle = [&]() {
+      for (int k = 0; k < 8; ++k) {
+        settle0();
+        bool ch = false;
+        for (size_t b = 0; b < pin.size(); ++b) {
+          const W o = v[pout[b]], oe = v[poe[b]], rr = prec[b];
+          // the fault-free design drives another level: the pad still changes or the test forces it
+          const W nv = (oe & 1) && ((o ^ rr) & 1) ? rr : (oe & o) | (~oe & rr);
+          if (nv != v[pin[b]]) { v[pin[b]] = nv; ch = true; }
+        }
+        if (!ch) return;
+      }
+      std::cerr << "the pads do not settle\n"; std::exit(3);
+    };
     settle();
     for (auto& e : rec) {
       bool any = false;
@@ -137,7 +155,13 @@ int main(int ac, char** av) {
           settle(); any = true;
         }
       }
-      if (!e.dat.empty()) { for (auto& c : e.dat) v[c.first] = c.second == '1' ? ~W(0) : 0; settle(); any = true; }
+      if (!e.dat.empty()) { for (auto& c : e.dat) {
+          const W nv = c.second == '1' ? ~W(0) : 0; bool pad = false;
+          for (size_t b = 0; b < pin.size(); ++b) if (pin[b] == c.first) { prec[b] = nv; pad = true; }
+          if (!pad) v[c.first] = nv;
+        }
+        settle(); any = true;
+      }
       bool inj = false;
       for (size_t i = 0; i < fl.size(); ++i) if (!on[i] && e.t >= fl[i].t) {
         W m = W(1) << (i + 1); on[i] = 1; live |= m; inj = true;

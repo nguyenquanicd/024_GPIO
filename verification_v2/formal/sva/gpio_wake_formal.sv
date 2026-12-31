@@ -34,8 +34,8 @@ module gpio_wake_formal #(parameter logic [31:0] P_S = 32'd2, parameter logic [3
   m_vlsit_rst_sync_scan #(.PARA_RST_SYNC_TYPE(P_S)) u_rst_aon (
     .i_clk_dst(i_clk_aon), .i_rst_n_src(i_rst_aon_pin), .i_scan_mode(1'b0), .o_rst_n_dst(i_rst_n_aon));
 
-  logic       w_req, w_ack, w_vld, w_rdy, w_rst_hs, w_rst_lvl;
-  logic [1:0] w_mask, w_lvl;
+  logic       w_req, w_ack, w_vld, w_rst_hs, w_rst_lvl;
+  logic [1:0] w_mask, w_lvl, w_rdy;
 
   fv_reset_start u_start0 (.i_rst_n(i_rst_apb_pin));
   fv_reset_start u_start1 (.i_rst_n(i_rst_aon_pin));

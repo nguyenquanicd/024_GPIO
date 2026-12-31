@@ -80,7 +80,7 @@ def cut_reaction(m):
 
 def parts(m):
     """cell of u_pad and u_bus -> function part, from the outputs of the block that the cell can reach."""
-    out, second = {}, {b for n, v in m["netnames"].items() if "gen_safe2" in n for b in v["bits"]}
+    out, second = {}, {b for n, v in m["netnames"].items() if "gen_safe2" in n or "gen_ovr2" in n for b in v["bits"]}
     for pre in ("u_pad.", "u_bus."):
         cells, port, use = [], {}, {}
         for n, c in m["cells"].items():
@@ -140,7 +140,7 @@ def netlist(d, cfg, syn, cut=False):
     clk = {ports["i_clk_apb"]["bits"][0]: 0, ports["i_clk_aon"]["bits"][0]: 1}
     ready = {"0", "1", "x", "z"} | {b for p in ports.values() if p["direction"] == "input" for b in p["bits"]}
     comb, flops = [], []
-    second = {b for n, v in m["netnames"].items() if "gen_safe2" in n for b in v["bits"]}   # second safe path of u_pad
+    second = {b for n, v in m["netnames"].items() if "gen_safe2" in n or "gen_ovr2" in n for b in v["bits"]}   # second safe path of u_pad
     for n, c in m["cells"].items():
         n = n.replace("$flatten", "").replace("\\", "").lstrip(".")
         if n.startswith("u_pad.") and c["connections"].get("Q", c["connections"].get("Y", [""]))[0] in second:

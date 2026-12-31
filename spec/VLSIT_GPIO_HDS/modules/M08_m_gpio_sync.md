@@ -29,7 +29,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 
 | Function ID | Function | Trigger | Observable result | Latency (cycles) | Requirement |
 |---|---|---|---|---|---|
-| MFN-01 | Synchronize a bit | `i_d` changes | `o_q`, `o_q_r` follow | `PARA_SYNC_STAGES`, one more when metastable | REQ-PARAM-006 |
+| MFN-01 | Synchronize a bit | `i_d` or `i_d_r` changes | `o_q` follows `i_d`; `o_q_r` follows `i_d_r`, or equals `o_q` with one synchronizer per bit | `PARA_SYNC_STAGES`, one more when metastable | REQ-PARAM-006 |
 | MFN-02 | Report a difference | `o_q` and `o_q_r` of a watched bit differ in 4 cycles in a row | `o_err` = 1 from the next cycle for as long as the difference lasts | 5 | REQ-FUNC-030 |
 | MFN-03 | Test the check | `i_inj` pulse | the compare of bit 0 is inverted until the check reports | 5 | REQ-FUNC-033 |
 
@@ -40,7 +40,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
 | u_sync | instance (`m_vlsit_afifo_cell_sync`) | First synchronizer of each bit | `PARA_SYNC_STAGES` flops per bit | `i_d` | `o_q` |
-| u_dont_touch_sync_r | instance (`m_vlsit_afifo_cell_sync`) | Second synchronizer of each bit | `PARA_SYNC_STAGES` flops per bit | `i_d` | `o_q_r` |
+| u_dont_touch_sync_r | instance (`m_vlsit_afifo_cell_sync`) | Second synchronizer of each bit | `PARA_SYNC_STAGES` flops per bit | `i_d_r` | `o_q_r` |
 | Difference check | function | Counts the cycles in which a watched bit differs; error in the fourth; one test injection | 2 flops per bit, error, injection | both synchronizers, `i_chk`, `i_inj` | `o_err` |
 
 ### 4.2 Block diagram
@@ -249,6 +249,7 @@ This file is one section of the IP specification (rules R-081 to R-084). The TOP
 | i_clk_dst | input | 1 | clock | destination clock | N/A: clock | Destination clock and reset | TOP: source signals, u_core or u_aon, u_alarm |
 | i_rst_n_dst | input | 1 | reset | destination clock | N/A: input | Destination clock and reset | TOP: source signals, u_core or u_aon, u_alarm |
 | i_d | input | PARA_WIDTH | level | async | N/A: input | Asynchronous input bits and the result of both synchronizers (equal with one per bit) | TOP: source signals, u_core or u_aon, u_alarm |
+| i_d_r | input | PARA_WIDTH | level | async | N/A: input | Input bits of the second synchronizers: the same signals as `i_d`, except the clear ready flag, which has its own flop (TOP DEC-049); not used with one synchronizer per bit | TOP: as `i_d` |
 | o_q | output | PARA_WIDTH | level | destination clock | 0 | Asynchronous input bits and the result of both synchronizers (equal with one per bit) | TOP: source signals, u_core or u_aon, u_alarm |
 | o_q_r | output | PARA_WIDTH | level | destination clock | 0 | Asynchronous input bits and the result of both synchronizers (equal with one per bit) | TOP: source signals, u_core or u_aon, u_alarm |
 | i_chk | input | PARA_WIDTH | level | destination clock | N/A: input | Difference check: watched bits, one-cycle error injection and the error | TOP: source signals, u_core or u_aon, u_alarm |

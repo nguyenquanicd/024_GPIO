@@ -48,7 +48,7 @@ task automatic t_sfty_ctrl;
     cyc_n(40);
     check_pads("C6", "before the first injection");
     for (d = 0; d < 12; d = d + 1) begin
-      has = !((d == 7 || d == 8) && P_ASIL_TARGET < 2);
+      has = !(d == 7 && P_ASIL_TARGET < 2);
       if (d != 10) begin                 // the configuration check has its own injection bit without a key
         wr(A_GPIO_SFTY_INJ, d); #(alm_lim(0));
         rd(A_GPIO_SFTY_STS, v);

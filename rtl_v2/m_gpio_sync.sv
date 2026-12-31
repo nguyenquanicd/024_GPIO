@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-30
  * Description  : GPIO 2.1 synchronizer bank: one library synchronizer cell for each bit, or two
  *                (SM-11). All synchronizers of the control, capture and always-on logic are in
  *                such banks, outside the logic that uses them. With two cells a difference of 4
@@ -32,8 +32,10 @@ module m_gpio_sync #(
   input  wire                   i_clk_dst,
   input  wire                   i_rst_n_dst,
 
-  // Asynchronous input bits and the result of both synchronizers (equal with one per bit)
+  // Asynchronous input bits of the first and of the second synchronizers (i_d_r is not used with
+  // one per bit) and the result of both (equal with one per bit)
   input  wire  [PARA_WIDTH-1:0] i_d,
+  input  wire  [PARA_WIDTH-1:0] i_d_r,
   output logic [PARA_WIDTH-1:0] o_q,
   output logic [PARA_WIDTH-1:0] o_q_r,
 
@@ -72,7 +74,7 @@ module m_gpio_sync #(
       ) u_dont_touch_sync_r (
         .i_clk_dst   (i_clk_dst),
         .i_rst_n_dst (i_rst_n_dst),
-        .i_d         (i_d[gen_idx]),
+        .i_d         (i_d_r[gen_idx]),
         .o_q         (o_q_r[gen_idx])
       );
 

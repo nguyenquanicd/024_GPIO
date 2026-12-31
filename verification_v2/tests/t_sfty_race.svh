@@ -24,7 +24,7 @@ task automatic rc_end(input string c, input integer k);
   begin
     cyc_n(24);
     ck(c, alarm_p === 1'b0 && alarm_n === 1'b1, $sformatf("offset %0d: alarm %b/%b status 0x%03h", k, alarm_p, alarm_n, probe_alarm_sts));
-    if (P_ASIL_TARGET >= 2)
+    if (P_ASIL_TARGET != 0)
       ck("C4", dut.u_pad.o_safe_hold === dut.u_pad.o_safe_hold_r, $sformatf("offset %0d: hold flags %b %b", k, dut.u_pad.o_safe_hold, dut.u_pad.o_safe_hold_r));
     rd(A_GPIO_SAFE_STS, v);
     if (v != 32'h0) ck("C4", ((pad_oe32 & pad_out32) & PINMASK) === PINMASK, $sformatf("offset %0d: gpio_safe_sts 0x%08h, pads oe 0x%08h out 0x%08h", k, v, pad_oe32, pad_out32));

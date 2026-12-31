@@ -125,9 +125,7 @@ generate
     // one path of the safe state without its enable bits
     `TB_SF(30, dut.u_core.u_csr.reg_gpio_safe_en_en, 32'h0)
     `TB_SF(31, dut.gen_sfty.u_dont_touch_core_r.u_csr.reg_gpio_safe_en_en, 32'h0)
-  end
-  if (P_ASIL_TARGET >= 2) begin : g_sf2
-    `TB_SF(21, dut.u_pad.gen_safe.reg_safe_hold, 1'b1)                          // hold flag of the first path
+    `TB_SF(21, dut.u_pad.gen_safe.reg_safe_hold, 1'b1)                          // hold flag of the first control
   end
 endgenerate
 `endif
